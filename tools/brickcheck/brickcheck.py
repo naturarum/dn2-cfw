@@ -43,6 +43,7 @@ RECEIVE_MAX = 0x200000          # the OS's receive buffer 0x4038bee0-0x4058bee0 
 FLASH_AT = 0x80000
 FLASH_LIMIT = 0x380000          # the settings records (T1.4)
 MIN_GAP = 1                     # elekloader's rule: a gap <= 0 is refused (T1.6 ran gap 1 on the unit's code)
+MAX_PAD = 3                     # zero bytes allowed after section 3's stream, to a multiple of 4 (check 5)
 
 NAMES = {
     1: 'stock pinned; candidate parses (transport, per-message checksums, framing count)',
@@ -392,27 +393,63 @@ class Run:
                    'unread input there (stock %+d)' % (stage, label, g['gap'], MIN_GAP, stock_g))
         c.data['stock_gaps'] = sg
 
+    def stream_read(self, bp):
+        """Did the bootstrap's depacker read section 3 to the stream's own end? -> (ok, text).
+
+        The stream's end is its header's: 8 + the length word at its start. The stored section
+        may run on past it by up to MAX_PAD zero bytes that make its length a multiple of 4:
+        elekloader's writer pads it so, and stock 1.12's section happens to need none. The
+        depacker stops at the end marker and never reads them."""
+        last, end = bp.get('stage_last_byte_read'), bp.get('stage_stream_end')
+        if last is None and end is None:          # stage and output overlap: not measured
+            return True, 'stream read not measured (stage overlaps the output)'
+        if last is None or end is None:
+            return False, 'last stage byte read %s of %s' % (last, end)
+        s3 = self.cand.stored[3]
+        stage = int(bp['stage'], 16)
+        if len(s3) < 8 or int(end, 16) != stage + len(s3) - 1:
+            return False, 'stage end %s is not section 3\'s %d stored bytes from %s' \
+                % (end, len(s3), bp['stage'])
+        stream_end = 8 + struct.unpack_from('>I', s3, 0)[0]
+        pad = s3[stream_end:]
+        at = hx(stage + stream_end - 1)
+        if stream_end > len(s3):
+            return False, 'the stream header says %d bytes, past section 3\'s %d' \
+                % (stream_end, len(s3))
+        if int(last, 16) != stage + stream_end - 1:
+            return False, 'last stage byte read %s, but the stream (%d bytes by its header) ends ' \
+                'at %s' % (last, stream_end, at)
+        if not pad:
+            return True, 'read the stream to its last byte %s' % last
+        if len(pad) <= MAX_PAD and not any(pad) and len(s3) % 4 == 0:
+            return True, 'read the stream to its end marker %s; the %d byte%s after it %s zero ' \
+                'padding to a multiple of 4' % (last, len(pad), '' if len(pad) == 1 else 's',
+                                                'is' if len(pad) == 1 else 'are')
+        return False, 'read the stream to its end marker %s, but section 3 runs on %d bytes past ' \
+            'it (%s), not up to %d zero bytes to a multiple of 4' \
+            % (last, len(pad), pad[:16].hex(), MAX_PAD)
+
     def c5_device(self, c):
         dev = self.device()
         want = self.want
         bp = dev.boot_path(self.cand.stream, want)
         c.data['boot_path'] = bp
         entry = hx(struct.unpack_from('>I', want, 0)[0])
+        read_ok, read = self.stream_read(bp)
+        c.data['stream_read'] = {'ok': read_ok, 'text': read}
         c.need(bp['output_matches'] and bp['entered_main_at'] == entry and not bp['error']
                and bp['untouched_below_output'] and bp.get('untouched_between_output_and_stage', True)
-               and bp.get('stage_last_byte_read') == bp.get('stage_stream_end'),
+               and read_ok,
                'device: bootstrap boot path %s -> stage %s -> depacked to 0x40000400, %d bytes = '
-               'intended, entered the main OS at %s; read the stream to its last byte %s; nothing '
-               'below or past the output touched (%.1f s)'
+               'intended, entered the main OS at %s; %s; nothing below or past the output '
+               'touched (%.1f s)'
                % (hx(dev.R['boot_from'][0]), bp['stage'], bp['depack_returned'] or 0,
-                  bp['entered_main_at'], bp.get('stage_last_byte_read'), bp['seconds']),
+                  bp['entered_main_at'], read, bp['seconds']),
                'device: bootstrap boot path: entered %s (want %s), output matches %s (%d bytes '
-               'differ, first at %s), untouched below/between %s/%s, last stage byte read %s of %s, '
-               'error %s, stopped at %s'
+               'differ, first at %s), untouched below/between %s/%s, %s, error %s, stopped at %s'
                % (bp['entered_main_at'], entry, bp['output_matches'], bp['output_bytes_differing'],
                   bp['first_difference'], bp['untouched_below_output'],
-                  bp.get('untouched_between_output_and_stage'), bp.get('stage_last_byte_read'),
-                  bp.get('stage_stream_end'), bp['error'], bp['stopped_at']))
+                  bp.get('untouched_between_output_and_stage'), read, bp['error'], bp['stopped_at']))
         up = dev.section4_path(self.cand.stream, want)
         c.data['section4_path'] = up
         c.need(up['output_matches'] and up['entered_main_at'] == entry and not up['error'],

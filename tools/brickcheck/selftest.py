@@ -34,6 +34,10 @@ Negative controls (no emulated boot; each must FAIL the named check):
                 full run                                       -> accept
   n7-big        main OS + 300,000 random bytes, -l 0               -> 3
   n8-intended   stock, but --intended-main of n5's image           -> 5
+  c-pad         c-l0's section 3 with zero padding to a multiple of 4 after the
+                stream, resealed, no emulated boot             -> incomplete, 5 passes
+  n9-padnz      the same with the last padding byte 0x01       -> 5
+  n10-pad4      stock's section 3 with 4 more zero bytes       -> 5
 
 --quick runs every case with --no-emu-boot (cases a-d then expect
 "incomplete" with check 8 SKIP). Nothing here talks to hardware.
@@ -145,6 +149,46 @@ def build(only):
                                              'evidence': {5: 'in-place margin at 0x40200000'}})
     quick = ['--no-emu-boot']
     fast = ['--no-emu-boot', '--no-device']
+
+    def padded(name, src, pad):
+        """src's section 3 with `pad` appended to its stored length, in the zero gap the
+        container already leaves before the next section; nothing moves, resealed."""
+        s = bc_syx.Syx.load(src)
+        c = bytearray(s.container)
+        i = [t[0] for t in s.table].index(3)
+        _sid, off, ln, _dest = s.table[i]
+        nxt = min(t[1] for t in s.table if t[1] > off)
+        if off + ln + len(pad) > nxt or any(c[off + ln:off + ln + len(pad)]):
+            raise SystemExit('%s: no zero gap of %d bytes after section 3' % (name, len(pad)))
+        c[off + ln:off + ln + len(pad)] = pad
+        struct.pack_into('>I', c, bc_syx.TABLE_OFF + 16 * i + 8, ln + len(pad))
+        c = reseal(bytes(c), key)
+        open(P(name + '.syx'), 'wb').write(encode(stock, restream(c)))
+        log.write('%s: section 3 %d -> %d stored bytes, padding %s\n'
+                  % (name, ln, ln + len(pad), pad.hex()))
+        return P(name + '.syx')
+
+    if want('c-pad') or want('n9-padnz'):
+        tool(['-i', STOCK, '-c', '3', main_path, '-l', '0', '-o', P('c-pad-src.syx')], log)
+        src = bc_syx.Syx.load(P('c-pad-src.syx'))
+        ln3 = src.section_of(3)[2]
+        if not ln3 % 4:
+            raise SystemExit('c-pad: the -l 0 build\'s section 3 is %d bytes, already a multiple '
+                             'of 4; pick another source' % ln3)
+        n_pad = 4 - ln3 % 4
+    if want('c-pad'):
+        # zero padding to a multiple of 4 after the stream, as elekloader's writer adds
+        cases['c-pad'] = (padded('c-pad', P('c-pad-src.syx'), bytes(n_pad)), quick,
+                          {'verdict': 'incomplete', 'pass': [1, 2, 3, 4, 5, 6, 7, 9, 10, 11]})
+    if want('n9-padnz'):
+        cases['n9-padnz'] = (padded('n9-padnz', P('c-pad-src.syx'), bytes(n_pad - 1) + b'\x01'),
+                             quick, {'verdict': 'refuse', 'fail': [5], 'pass': [1, 2, 3, 4],
+                                     'evidence': {5: 'runs on'}})
+    if want('n10-pad4'):
+        # stock's section 3 is already a multiple of 4: four more zero bytes are not padding
+        cases['n10-pad4'] = (padded('n10-pad4', STOCK, bytes(4)), quick,
+                             {'verdict': 'refuse', 'fail': [5], 'pass': [1, 2, 3, 4],
+                              'evidence': {5: 'runs on'}})
 
     if want('n1-msgsum'):
         raw = bytearray(stock.raw)
