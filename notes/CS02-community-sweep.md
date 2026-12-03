@@ -80,3 +80,9 @@ dn2mk2, Wishes, Rift and terrain all use the same SHARC L1 as our effects (0x2dd
 - PTEM = VTEM with arp-modes 0.4 (pack_build `STAB` third field: link records read first). STEM and VTEM rebuild to their handed-over sha256s.
 - Not done: the other three tools (degree transpose, direct jump, keyboard hold); the owner gets a cost check before each.
 - PTEM: brick checker ACCEPT 12/12 (3 Dec), sha256 cc3d5b6dfa673c7874a6861765a72574d520d5359c68c6c67ce70c437c37edf7; out/device-tests-ptem/.
+
+## 6. DWK1 (2026-12-03)
+
+The single daily build: D04A (EFEM + the stability pack, vitel2's three, ARP OFS IN SCALE, delay WOW) with the stereo
+filter (SF1F) and SPRD. Built first as D04B; the owner named it DWK1 before handover. Brick checker ACCEPT 12/12 (DWK1
+and the fallback D04A). out/device-tests-dwk1/.

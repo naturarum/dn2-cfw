@@ -74,9 +74,10 @@ STAB['BMEM'] = ('EEEM', VT_MODS, ['BM1'])
 # D04A (12-03): the daily build's first candidate: EFEM (the flanger, Elektron's delay, MRB) with PTEM's mods and
 # delay-wow 0.1 (WOW on the delay page's G, notes/WOW01), pinned by DW1's link record (scripts/dw1_build.py)
 STAB['D04A'] = ('EFEM', VT_MODS + ['delay-wow'], ['PT1', 'DW1'])
-# D04B (12-03): the single daily build: D04A with the stereo filter (SF1F's DSP: EFEM + SF, SfSlot and the filter's
-# code moved to code3, tools/dspsplice/build.py) and its SPRD knob (filter-spread)
-STAB['D04B'] = ('SF1F', VT_MODS + ['delay-wow'], ['PT1', 'DW1'])
+# DWK1 (12-03): the single daily build (built first as D04B, renamed by the owner before handover): D04A with the
+# stereo filter (SF1F's DSP: EFEM + SF, SfSlot and the filter's code moved to code3, tools/dspsplice/build.py) and its
+# SPRD knob (filter-spread)
+STAB['DWK1'] = ('SF1F', VT_MODS + ['delay-wow'], ['PT1', 'DW1'])
 SF_KNOB = 'filter-spread'
 # where each mod file comes from: the build whose manifest pins it, and the folders that hold the files
 MOD_SRC = [('BA05', None), ('TE01', 'echo-names'), ('SP02', 'spring-names'), ('UM04', 'usb-multi'),

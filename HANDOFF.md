@@ -1762,3 +1762,18 @@ block SF1E 56.8 %, SF1M 58.8 %; audit no findings; pack_build ok; emulator: knob
 rows, smoothed into frame word 55 like FREQ (t60_cf_frame.py --any-main); brickcheck ACCEPT 12/12 both. Knob shows no
 picture (cosmetic). Device files out/device-tests-sf1/ (01-SF1M 78098ce2..., 02-SF1E c99ba6fb...), vault "Stereo filter
 SPRD tests (SF1M, SF1E)". Nothing committed. Next: the owner's round.
+
+## 2026-12-03: DWK1, the single daily build; a week of use, no new features
+
+The owner asked for one build they use every day, then a week of testing and fixing only ("try and escape the
+permanent improvement loop"). **DWK1** (scripts/pack_build.py `STAB['DWK1']`, first built as D04B): EFEM's DSP with the
+stereo filter (SF1F: SfSlot at 0x308400 and the filter's code in code3, as the flanger takes their SF1M places;
+sharcvm: SPRD 0 = EFEM bit for bit, spread exact, worst block 59.6 % against EFEM's 52.5 %) and every base mod:
+stability 0.1, lfo-dejavu 0.3, arp-modes 0.4 (ARP OFS IN SCALE), arp-midi, BLOCKS / POOL / MIDI LFO3 (vitel2),
+delay-wow 0.1 (WOW on the delay's G, notes/WOW01), filter-spread, the flanger's and MRB's names, usb-multi. **D04A** is
+the same without the stereo filter, the fallback. Both brick checker ACCEPT 12/12; out/device-tests-dwk1/ and the
+vault's "DWK1 - the daily build, a week of use". The test-guide session holds the week's list. Open issues to read the
+week's answers against: the old busy project that stopped SF1M's DSP at load (load it on D04A first), the OS UPGRADE
+freeze when the cable is plugged in after entering it, POOL's missing highlight in the DEST list. Parked until the owner
+asks: degree transpose, direct jump, keyboard hold, the sequencer study, the 6-op FM machine. The boot-screen session's
+boot-mark 0.3 (BMEM) comes after the week, as DWK2.
