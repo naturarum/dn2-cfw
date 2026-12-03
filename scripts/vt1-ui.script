@@ -1,0 +1,203 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# VT1 (notes/CS02, item 2; scripts/pack-emu.sh VT1 run t63b_live): vitel2's three mods on screen. Track 1 -> the MIDI
+# machine; MOD three and four times (LFO 1, 2, 3/3, then wrap); on LFO 3 knob B (DEST) up 3 and knob A (SPD) up 2.
+# Then FUNC + TRIG 3 (SETUP) and DOWN steps toward TRACK LAYERING's BLOCKS page. Then track 2 (audio): MOD (LFO 1),
+# DEST up 60 steps, the drawn texts showing where POOL is.
+wait-emu 0.3
+down space           # FUNC held
+wait-emu 0.1
+tap p                # + SYN = MACHINE SEL
+wait-emu 0.1
+up space
+wait-emu 0.4
+tap Down
+wait-emu 0.2
+tap Down             # MIDI
+wait-emu 0.2
+tap Return
+wait-emu 0.6
+tap Escape
+wait-emu 0.4
+png 00-midi
+tap semicolon        # MOD: LFO 1
+wait-emu 0.5
+png 01-lfo1
+tap semicolon        # LFO 2
+wait-emu 0.5
+png 02-lfo2
+tap semicolon        # LFO 3/3 (midi-lfo3)
+wait-emu 0.5
+png 03-lfo3
+tap 2                # B: DEST
+wait-emu 0.2
+tap 2
+wait-emu 0.2
+tap 2
+wait-emu 0.4
+png 04-lfo3-dest3
+tap 1                # A: SPD
+wait-emu 0.2
+tap 1
+wait-emu 0.4
+png 05-lfo3-spd
+tap semicolon        # MOD again: wraps?
+wait-emu 0.5
+png 06-mod-wrap
+down space           # FUNC held
+wait-emu 0.1
+tap e                # + TRIG 3: SETUP
+wait-emu 0.1
+up space
+wait-emu 0.6
+png 10-setup
+tap Down
+wait-emu 0.3
+png 11-setup-d1
+tap Return
+wait-emu 0.5
+png 12-setup-enter
+tap Down
+wait-emu 0.4
+png 13-down1
+tap Down
+wait-emu 0.4
+png 14-down2
+tap Escape
+wait-emu 0.3
+tap Escape
+wait-emu 0.3
+tap Escape
+wait-emu 0.3
+down Tab             # TRK held
+wait-emu 0.1
+tap w                # + TRIG 2: track 2
+wait-emu 0.1
+up Tab
+wait-emu 0.4
+tap semicolon        # MOD: LFO 1
+wait-emu 0.5
+png 20-t2-lfo1
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+png 21-dest15
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+png 22-dest30
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+png 23-dest45
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+tap 2
+wait-emu 0.12
+png 24-dest60

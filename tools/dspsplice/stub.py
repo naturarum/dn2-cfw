@@ -70,6 +70,29 @@ def gen(name, steps, save_base):
             for dst, src in zip(("R4", "R8", "R12"), st[2]):
                 L.append(f"    {dst} = DM (0x{slot(save_base, src):X});")
             target = f"{st[1]}." if st[0] == "c" else f"0x{st[1]:X}"
+        elif st[0] == "stockargs":
+            # SF01 (2026-11-18): call a stock routine that takes stack arguments, as its caller did: the caller's
+            # n words above our frame (DM(I6 + 1) .. DM(I6 + n), its pushes before the CJUMP into this stub) pushed
+            # again in the same order, R4/R8/R12 the caller's (src None) or the three words at the absolute address
+            # src (written by a "c" step before), MODE1 the caller's; after the call the n words are popped
+            _, sw, n, src = st
+            L.append(f"    R0 = DM (0x{slot(save_base, 'MODE1'):X});")
+            L.append("    MODE1 = R0;")
+            L.append("    NOP;")
+            for j in range(n, 0, -1):
+                L.append(f"    R2 = DM (0x{j:X},I6);")
+                L.append("    DM (I7,M7) = R2;")
+            for i, r in enumerate(("R4", "R8", "R12")):
+                a = slot(save_base, r) if src is None else src + 4 * i
+                L.append(f"    {r} = DM (0x{a:X});")
+            L.append("    R2 = I6;")
+            L.append(f"    CJUMP 0x{sw:X} (DB);")
+            L.append("    DM (I7,M7) = R2;")
+            L.append(f"    DM (I7,M7) = .L_{name}_r{k}-1;")
+            L.append(f".L_{name}_r{k}:")
+            L.append(f"    I7=MODIFY (I7,0x{n:X})(NW);")
+            k += 1
+            continue
         elif st[0] == "tail":
             tail = st[1]
             break

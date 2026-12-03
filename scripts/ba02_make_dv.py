@@ -223,8 +223,8 @@ site(0x401377fe, '2a81', 'bytes', 'B: move.l d1,(a5) (ONE\'s stop value) -> nop 
 
 mod = {
     'id': 'lfo-dejavu',
-    'version': '0.2',
-    'title': 'Deja vu LFO waves: stored random loops and scales; ONE and HALF from the start phase (base 0.2)',
+    'version': '0.3',
+    'title': 'Deja vu LFO waves: stored random loops and scales; ONE and HALF from the start phase; MIDI LFOs run',
     'category': 'Examples',
     'license': 'GPL-2.0-or-later',
     'author': 'naturarum',
@@ -242,7 +242,9 @@ mod = {
                    'load and p-lock as any stock value; the loops themselves are not saved (made anew after power-on). '
                    '0.2: on the stock waves the trig modes ONE and HALF run one cycle, or half a cycle, from the '
                    'start phase (SPH) and then hold their last value (stock stops them at fixed points of the cycle '
-                   'and jumps to a fixed value). For dn2-cfw\'s base 0.2.',
+                   'and jumps to a fixed value). 0.3: a MIDI track\'s LFO in FREE or TRIG no longer stays frozen after a '
+                   'new project until a note trig plays (a stock OS 1.12 bug; the fix is vitel2\'s, from '
+                   'digitone2-mods\' midi-lfo-run 1.0, GPL-2.0-or-later, on the same site). For dn2-cfw.',
     'device': 'digitone-mk2',
     'os': '1.12',
     'sources': ['dv.s', 'dejavu.c'],

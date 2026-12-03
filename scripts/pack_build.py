@@ -55,10 +55,34 @@ FX_MODS = {'C': ['param-grow', 'param-rows', 'comp-ui', 'comp-link'], 'F': ['fla
 REUSED = {'CFEE': ('DC02', '9fd315f922f4ea71952d3e0074132ac3df50ae532ba058da39bf032e677b1026'),
           'CFTE': ('TE01', '48993b82e1b6eccfaba02ca1dc4929ab69ced0646e2299527fe31b62b80ba458')}
 SAME_MAIN = {'CFTE': 'UM04'}
+# SF01 stage 2 (2026-11-18): the stereo Multimode probes: a pack's main OS (the base's mods and its effects') with a DSP
+# section of build.py's SF recipes (the pack's DSP plus the stereo filter's 12 hooks, src/sf_glue.c)
+# SF01 stage 3: SF1E and SF1M, the stereo filter with its SPRD knob (filter-spread, FLTR 2 knob B, pinned by SF1's link
+# record, scripts/sf1_names_build.py); the stage-2 probes SFP1 and SFPM were built from the stage-2 DSP recipes (removed)
+PROBES = {'SF1E': 'EEEE', 'SF1M': 'EEEM', 'SF1F': 'EFEM'}    # SF1F (12-03): the stereo filter on EFEM
+# ST1, the stability pack (notes/CS02-community-sweep.md, 2026-11-30): a pack's build with lfo-dejavu 0.3 (0.2 + the
+# MIDI LFO freeze fix) for 0.2 and stability 0.1 (song guard, the faster frame send) before usb-multi, both pinned by
+# ST1's link record (scripts/st1_build.py); the DSP is the named pack's. VT1 (12-03): the same plus vitel2's BLOCKS,
+# POOL (lfo-preset-shuffle) and MIDI LFO3 (1.0-dc1), pinned by VT1's link record (scripts/vt1_build.py).
+VT_MODS = ['blocks', 'lfo-preset-shuffle', 'midi-lfo3']
+# PT1 (12-03, the performance tools): arp-modes 0.4 (ARP OFS IN SCALE) for 0.3, pinned by PT1's link record
+# (scripts/pt1_build.py). The third field: link records read first, so their mods win over the same ids.
+STAB = {'STEM': ('EEEM', [], []), 'VTEM': ('EEEM', VT_MODS, []), 'PTEM': ('EEEM', VT_MODS, ['PT1'])}
+# BM1 (12-03, notes/BM01-boot-animation.md): boot-mark 0.3 (Digiwerk's own start-up animation, scan and wave) for 0.2,
+# pinned by BM1's link record (scripts/bm1_build.py), on VTEM's mods
+STAB['BMEM'] = ('EEEM', VT_MODS, ['BM1'])
+# D04A (12-03): the daily build's first candidate: EFEM (the flanger, Elektron's delay, MRB) with PTEM's mods and
+# delay-wow 0.1 (WOW on the delay page's G, notes/WOW01), pinned by DW1's link record (scripts/dw1_build.py)
+STAB['D04A'] = ('EFEM', VT_MODS + ['delay-wow'], ['PT1', 'DW1'])
+# D04B (12-03): the single daily build: D04A with the stereo filter (SF1F's DSP: EFEM + SF, SfSlot and the filter's
+# code moved to code3, tools/dspsplice/build.py) and its SPRD knob (filter-spread)
+STAB['D04B'] = ('SF1F', VT_MODS + ['delay-wow'], ['PT1', 'DW1'])
+SF_KNOB = 'filter-spread'
 # where each mod file comes from: the build whose manifest pins it, and the folders that hold the files
 MOD_SRC = [('BA05', None), ('TE01', 'echo-names'), ('SP02', 'spring-names'), ('UM04', 'usb-multi'),
-           ('MR03', 'morph-names')]
-WHERE = [os.path.join(OUT, d, 'mods') for d in ('BA05', 'TE01', 'SP02', 'UM04', 'DJ01', 'FL02', 'FL01', 'OB01', 'MR03')] + [
+           ('MR03', 'morph-names'), ('SF1', SF_KNOB)]
+WHERE = [os.path.join(OUT, d, 'mods') for d in ('BA05', 'TE01', 'SP02', 'UM04', 'DJ01', 'FL02', 'FL01', 'OB01', 'MR03', 'SF1',
+                                                 'ST1', 'VT1', 'PT1', 'BM1', 'DW1')] + [
     os.path.join(OUT, 'CMP4', 'main', 'mods')]
 log = T.log
 
@@ -67,10 +91,11 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
-def mod_files(checks):
-    """{id: (version, file, sha256)} for every mod a pack can have, each file found by its pinned sha256"""
+def mod_files(checks, stab=False, first=()):
+    """{id: (version, file, sha256)} for every mod a pack can have, each file found by its pinned sha256; stab: ST1's
+    first (lfo-dejavu 0.3, stability), then VT1's (vitel2's three)"""
     out = {}
-    for build, only in MOD_SRC:
+    for build, only in [(b, None) for b in first] + ([('ST1', None), ('VT1', None)] if stab else []) + MOD_SRC:
         man = json.load(open(os.path.join(OUT, build, 'build', build + '-main.syx.json')))
         for m in man['mods']:
             if (only and m['id'] != only) or m['id'] in out:
@@ -82,16 +107,20 @@ def mod_files(checks):
             out[m['id']] = (m['version'], hit[0], m['sha256'])
     checks['mod files: %s, each with the sha256 its build\'s manifest pins' % ', '.join(
         '%s %s (%s)' % (k, v[0], os.path.relpath(v[1], ROOT)) for k, v in out.items())] = (
-        set(out) == set(BASE) | {m for v in FX_MODS.values() for m in v})
+        set(out) == set(BASE) | {m for v in FX_MODS.values() for m in v} | {SF_KNOB} | ({'stability'} | set(VT_MODS) if stab else set()) | (
+            {'delay-wow'} if 'DW1' in first else set()))
     return out
 
 
 def dsp_of(name, checks):
     """(section7 path or None for Elektron's, the DSP .syx, its build record)"""
     import build as BD  # noqa: E402   (tools/dspsplice)
-    if name == 'EEEE':
+    src = STAB[name][0] if name in STAB else name          # a stability build has its pack's DSP
+    if src == 'EEEE':
         return None, None, None
-    d = os.path.join(OUT, REUSED[name][0] if name in REUSED else name)
+    base = PROBES.get(src, src)
+    extra = len(BD.SF_HOOKS) if (name in PROBES or src in PROBES) else 0
+    d = os.path.join(OUT, REUSED[src][0] if src in REUSED else src)
     sub = os.path.join(d, os.path.basename(d) + '-dsp')
     js = json.load(open(os.path.join(sub, 'build.json')))
     sec7 = os.path.join(sub, 'section7.bin')
@@ -100,21 +129,22 @@ def dsp_of(name, checks):
     checks['DSP %s: its record names section7.bin (%s...) and %s' % (
         os.path.relpath(sub, ROOT), s7[:8], js['syx']['path'])] = (
         js['section7']['sha256'] == s7 and js['syx']['sha256'] == sha(open(dsyx, 'rb').read())
-        and (name not in REUSED or s7 == REUSED[name][1]))
-    if name not in REUSED:
-        on = {o for ch, o in zip(name, 'CFTS') if ch != 'E'}
-        rec = BD.RECIPES[name]
+        and (src not in REUSED or s7 == REUSED[src][1]))
+    if src not in REUSED:
+        on = {o for ch, o in zip(base, 'CFTS') if ch != 'E'}
+        rec = BD.RECIPES[src]
         hooks = {p['why'].split(':')[0] for p in js['patches'] if not p['why'].startswith('fault tone')}
         checks['DSP %s: no layout problem, every code section where our code ran on the unit (%s), every function '
-               'reached (%d), %d hooks patched (the effects it has), %d stock hooks kept (every other slot)' % (
+               'reached (%d), %d hooks patched (the effects it has, and the stereo filter\'s in a probe), %d stock hooks '
+               'kept (every other slot)' % (
                    name, ', '.join('%s %s' % (r['section'], r['core']) for r in js['proven_check']), len(js['reach']),
                    len(hooks), len(js['stock_hooks'] or []))] = (
             not js['layout_check']['problems'] and all(r['proven'] for r in js['proven_check'])
-            and all(r['reached'] for r in js['reach']) and len(hooks) == 2 * len(on) == len(rec['hooks'])
+            and all(r['reached'] for r in js['reach']) and len(hooks) == 2 * len(on) + extra == len(rec['hooks'])
             and len(js['stock_hooks'] or []) == 2 * (4 - len(on))
             and all(h['stock_bytes_kept'] for h in js['stock_hooks'] or [])
             and not js['l2_patched'])
-        if name[3] == 'M':
+        if base[3] == 'M':
             # MR03: the fault tones: exactly the two park points patched (IDLE; JUMP self -> JUMP to our code; NOP),
             # each from the stock bytes to a JUMP at the symbol of its handler, both inside block 1's proven code
             sym = {k: int(v, 16) for k, v in js['symbols'].items()}
@@ -134,8 +164,10 @@ def dsp_of(name, checks):
 
 
 def build(name, env):
-    if name not in PACKS:
+    if name not in PACKS and name not in PROBES and name not in STAB:
         raise SystemExit('%s: not a pack' % name)
+    base = PROBES.get(name, STAB[name][0] if name in STAB else name)
+    base = PROBES.get(base, base)                       # D04B: a stability build on a probe's DSP (SF1F -> EFEM)
     out = os.path.join(OUT, name)
     build_dir = os.path.join(out, 'build')
     os.makedirs(build_dir, exist_ok=True)
@@ -143,13 +175,14 @@ def build(name, env):
     ba = os.path.join(OUT, 'BA05', 'BA05.syx')
     if sha(open(STOCK, 'rb').read()) != STOCK_SHA or sha(open(ba, 'rb').read()) != BA05_SYX_SHA:
         raise SystemExit('stock or BA05.syx: sha256 is not the expected one')
-    files = mod_files(checks)
+    files = mod_files(checks, name in STAB, STAB[name][2] if name in STAB else ())
     sec7, dsyx, js = dsp_of(name, checks)
-    on = [k for k, ch in zip('CFT', name[:3]) if ch != 'E'] + ([name[3]] if name[3] != 'E' else [])
+    on = [k for k, ch in zip('CFT', base[:3]) if ch != 'E'] + ([base[3]] if base[3] != 'E' else [])
     want = [m for m in json.load(open(os.path.join(OUT, 'BA05', 'build', 'BA05-main.syx.json')))['mods']
             if m['id'] in BASE + sum((FX_MODS[k] for k in on), [])]
     ids = [m['id'] for m in want] + (['echo-names'] if 'T' in on else []) + (['spring-names'] if 'S' in on else []) + (
-        ['morph-names'] if 'M' in on else []) + ['usb-multi']
+        ['morph-names'] if 'M' in on else []) + ([SF_KNOB] if (name in PROBES or (name in STAB and STAB[name][0] in PROBES)) else []) + (
+        ['stability'] + STAB[name][1] if name in STAB else []) + ['usb-multi']
     paths = [files[i][1] for i in ids]
     T.run([ELPY, '-m', 'elekloader.lint'] + paths + ['--stock', STOCK], cwd=EL, env=env)
     mainsyx = os.path.join(build_dir, name + '-main.syx')
@@ -159,7 +192,8 @@ def build(name, env):
     T.run(cmd + ['--version', name, '--out', mainsyx], cwd=EL, env=env)
     man = json.load(open(mainsyx + '.json'))
     mp = json.load(open(mainsyx + '.map.json'))
-    checks['mods: the base\'s and %s\'s, in BA05\'s order then echo-names, spring-names, morph-names, usb-multi (%s)' % (
+    checks['mods: the base\'s and %s\'s, in BA05\'s order then echo-names, spring-names, morph-names, filter-spread, '
+           'usb-multi (%s)' % (
         name, ', '.join('%s %s' % (m['id'], m['version']) for m in man['mods']))] = (
         [m['id'] for m in man['mods']] == ids
         and all(m['version'] == files[m['id']][0] and m['sha256'] == files[m['id']][2] for m in man['mods']))

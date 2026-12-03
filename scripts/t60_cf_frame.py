@@ -109,13 +109,14 @@ def main(argv=None):
     p.add_argument('--limit', type=lambda s: int(s, 0), default=5_000_000)
     p.add_argument('--out', required=True)
     p.add_argument('--poc', action='store_true')
+    p.add_argument('--any-main', action='store_true', help='a modded main OS (SF1: read the frame of our builds)')
     a = p.parse_args(argv)
 
     from emu import config
     from emu.longrun import build
     img = config.main_image()
     sha = hashlib.sha256(open(img, 'rb').read()).hexdigest()
-    if not sha.startswith(MAIN_SHA):
+    if not sha.startswith(MAIN_SHA) and not a.any_main:
         raise SystemExit('%s is not the 1.12 main OS (sha256 %s)' % (img, sha))
     os.makedirs(a.out, exist_ok=True)
     name = os.path.splitext(os.path.basename(a.snapshot))[0] + ('-poc' if a.poc else '-census')

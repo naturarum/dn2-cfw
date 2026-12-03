@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# VT1, pass 3: SETUP > TRACK LAYERING, its pages (DOWN twice to BLOCKS), track 2's key toggled there; then MOD, DEST
+# list turned left (the end of the list).
+wait-emu 0.3
+down space
+wait-emu 0.1
+tap bracketleft      # FUNC + FLTR: SETUP
+wait-emu 0.1
+up space
+wait-emu 0.6
+tap Down
+wait-emu 0.3
+tap Down             # TRACK LAYERING
+wait-emu 0.3
+png 40-menu
+tap Return
+wait-emu 0.6
+png 41-layer
+tap Down
+wait-emu 0.5
+png 42-layer-d1
+tap Down
+wait-emu 0.5
+png 43-layer-d2
+tap w                # TRIG 2: toggle track 2 here
+wait-emu 0.4
+png 44-blocks-t2
+tap Up
+wait-emu 0.5
+png 45-back-up
+tap Down
+wait-emu 0.5
+png 46-blocks-again
+tap Escape
+wait-emu 0.4
+tap Escape
+wait-emu 0.4
+tap Escape
+wait-emu 0.4
+tap semicolon        # MOD
+wait-emu 0.5
+png 60-mod
+tap dollar
+wait-emu 0.25
+png 6x-left01
+tap dollar
+wait-emu 0.25
+png 6x-left02
+tap dollar
+wait-emu 0.25
+png 6x-left03
+tap dollar
+wait-emu 0.25
+png 6x-left04
+tap dollar
+wait-emu 0.25
+png 6x-left05
+tap dollar
+wait-emu 0.25
+png 6x-left06
+tap dollar
+wait-emu 0.25
+png 6x-left07
+tap dollar
+wait-emu 0.25
+png 6x-left08
+tap dollar
+wait-emu 0.25
+png 6x-left09
+tap dollar
+wait-emu 0.25
+png 6x-left10
+tap dollar
+wait-emu 0.25
+png 6x-left11
+tap dollar
+wait-emu 0.25
+png 6x-left12

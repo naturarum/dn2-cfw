@@ -1709,3 +1709,56 @@ EFTM 392,926 (58.9 %); CFTE, shipped, 418,507. The new Mac needed digikit's patc
 (`vendor/digikit/tools/install-patched-unicorn.sh`): without it the brick checker refuses at checks 4, 5, 8, 9 and 12.
 Device-test files out/device-tests-0.4/ (01-CFEM ... 05-EETM, SHA256SUMS); guide in the vault, "Digiwerk 0.4 device
 tests". **Next: the owner plays them**; then 0.4.0 (packs, the patcher and web patcher, notes).
+
+**2026-11-18: UF01 section 7, digikit's module system** (notes/UF01-upstream-fit.md 7; upstream ElekLabs/digikit
+`0db5b63`, paper only). Its runtime's 17 hooks and 125 writes meet ours at 1 site in a base + MRB build (the SETTINGS
+tail `0x4009ff88`), plus the frame call and the parameter table in compressor builds; its DSP code is L2-only and its
+DSP sites (`0x1c244d`, `0x1c1f1e`, `0x1c9e5f`, the voice pipeline) miss ours, so our DSP code stays put. Open: RAM
+(its `cf.expansion` covers our core at `0x47e00000`), USB (usb-bulk-audio vs usb-multi), no DN2 unit run in its docs
+(DT2 only), AGPL-3 + UI attribution. Its effects are post-master inserts or one send bus, not the stock FX slots.
+
+**2026-11-18: SF01, the stereo filter study** (notes/SF01-stereo-filter-study.md; the owner's number one request: the
+Multimode filter made stereo, on every track). Feasible and light: about +2.4-3.9 % DSP for 16 voices [inferred from
+measured stages]. sharcvm, stock, idle default voices: the Multimode filter (dispatch case 1, `0xb82342`) 9,728
+instructions a block (608 a voice), the amp envelope 3,472, the pan split `0x1c9aea-0x1c9b30` 5,264. Design: the
+filter run twice (Elektron's code, a right state with an offset cutoff), the stages after it replayed on the right
+from state snapshots (digikit finding 96's inventory, facts only), the split given a second input; SPREAD 0 = stock.
+Open: the knob's row, sound slot and per-voice transport (upstream's G is slot 66 = MULTI-MODE's TYPE, not free),
+6 KB of L1 data, and notes in sharcvm (it runs voices idle only). Next: the owner's call on stage 1 (notes in the
+simulator), then a probe build. The Slink-like bank: about 2 % as a bus effect, a third of the DSP per voice.
+
+**2026-11-18: SF01 stage 1, notes in sharcvm** (notes/SF01 section 8a). The owner: the target is the Tonverk's dual
+filter; the signal flow is free as long as pan at the end behaves the same; the Slink-like bank waits for a concept
+study, the stereo filter first. digikit's coupled emulator rebuilt on the new Mac (`out/spring-stop-investigation/
+emu`; brew cargo, `--features coupled-audio`, 50 s; its firmware link repointed to elektron-firmware/; runs at 0.03x
+real time, no fast tier). A 1.6 s 16-trig chord on stock, dumped (`runs/sf-sf-chord-short.dsp`), replays in sharcvm
+through the new `tools/sharcvm/emudump.py`: the chord holds, RMS 0.10-0.11 (the emulator 0.10-0.12). Frame per voice:
+note `0x2+2v`, velocity `0x34+2v`, **filter machine `0xb4+2v`** (0 -> case 1 = MULTI-MODE, 608 a voice; 1 -> case 3,
+2,261; 2 -> case 2, 1,304; 3/5 -> the comb code, 1,648; 4 -> case 5, 670). With notes: 332,010 a block (49.8 %),
+filter cost unchanged, so the +2.4-3.9 % estimate stands. Next: SFP1, the probe build (fixed spread), after the
+owner's call on what 0.4.0 holds.
+
+**2026-11-18: SF01 stage 2, SFP1 and SFPM, the stereo filter probe** (notes/SF01 section 8b). The owner: "we can test
+it now". The MULTI-MODE filter stereo on every voice, right cutoff fixed 16 knob steps below the left, no knob: Elektron's
+coefficient routine, filter and amp envelope run a second time on our records (stub.py step `stockargs`: the caller's
+stack words pushed again), the ramp and kill fade repeated in C and assembly, plane B rewritten after the voice chain;
+hooks also on Elektron's record reset, init and smoother snap (0xb81d6d, found when SFP0 drifted 5e-5 after note-ons),
+and the late stages (block mono). src/sf_glue.c, src/sf_loops.s, build.py `sf_recipe` (SFP1 on EEEE, SFPM on EEEM,
+SFP0 = SFP1 with spread 0, emulator only), pack_build.py PROBES, verify_sfp1.py, tools/sharcvm/{emudump,stops,
+listing}.py. Checked: spread 0 = stock bit for bit in sharcvm (outputs and memory) and in the coupled emulator through a
+note scenario (chords, 16 voices, retriggers; stock CF + our DSP, ready/SFP0); spread on: the left stock's bit for bit
+(sharcvm and emulator), the right converging to stock at FREQ - 16; worst block SFP1 56.7 % (stock 49.8), SFPM 58.6 % (EEEM 51.7); brickcheck ACCEPT 12/12 both; audit no
+findings. selcc: integer multiplies use MRF (not saved by the stubs) and `(v << 7) != off` was miscompiled (worked
+around). Device files out/device-tests-sf/, vault "Stereo filter probe tests (SFPM, SFP1)". Next: the owner's round.
+
+**2026-11-18: SF01 stage 3, SF1M and SF1E: the SPRD knob** (the owner on SFPM/SFP1: "both sound and play right. we
+need to add stereo control for the filter now"). notes/SF01 section 8c. SPRD = FLTR 2 knob B, the hidden stock row 0x3d
+("Delay Time", sound slot k 80: stored as id 86, sent in every voice row's frame word 55, never read by the stock DSP),
+placed and named by filter-spread-dn2 0.1 (vendor/elekloader/examples, scripts/sf1_make_mod.py, sf1_names_build.py ->
+out/SF1). DSP: sf_glue.c reads each voice's SPRD; left cutoff + SPRD/256, right - SPRD/256 (sf_cuts in sf_loops.s:
+selcc miscompiled the float); recipes SF1E/SF1M replace SFP1/SFPM/SFP0. Checked: SPRD 0 = reference bit for bit
+(outputs, memory); SPRD 32 = stock at FREQ +16 left / -16 right bit for bit (verify_sf1.py); extremes finite; worst
+block SF1E 56.8 %, SF1M 58.8 %; audit no findings; pack_build ok; emulator: knob on the page, value in all 16 voice
+rows, smoothed into frame word 55 like FREQ (t60_cf_frame.py --any-main); brickcheck ACCEPT 12/12 both. Knob shows no
+picture (cosmetic). Device files out/device-tests-sf1/ (01-SF1M 78098ce2..., 02-SF1E c99ba6fb...), vault "Stereo filter
+SPRD tests (SF1M, SF1E)". Nothing committed. Next: the owner's round.

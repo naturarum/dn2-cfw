@@ -19,6 +19,12 @@ Then follow the <a href="#install">install steps</a>.</p>
 
 Digiwerk is a separate project from [Modwerk](https://modwerk.app), the community hub for Elektron firmware mods, and a contributor to it.
 
+**A personal build.** I make Digiwerk for my own Digitone II: it's the instrument I want to play. It's built from my
+own ideas and from what other people have found and shared: research findings from other firmware projects, and in
+places their code, credited and under compatible licences. So it's a patchwork. Modding these instruments is spread
+over many projects right now, and Digiwerk doesn't try to bring them together. I share it as it is, in case it's
+useful to someone else.
+
 **Not made or supported by Elektron.**
 
 - [What's in it](#whats-in-it)

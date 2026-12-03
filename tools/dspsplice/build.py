@@ -698,10 +698,11 @@ FAULT_PARKS = [(0x1c07c7, "ft_fault", "the ILOPI, PARI, EMUI and default handler
                                       "0x1cd96a -> 0xb8b538, and main's end")]
 
 
-def pack_recipe(name):
-    """the recipe of pack NAME (four letters: C or E, F or E, T or E, S, M or E)"""
+def pack_recipe(name, allow_eeee=False):
+    """the recipe of pack NAME (four letters: C or E, F or E, T or E, S, M or E); EEEE only as the base of another
+    recipe (SF01)"""
     if (len(name) != 4 or any(ch not in (o, "E") for ch, o in zip(name[:3], "CFT")) or name[3] not in "SME"
-            or name == "EEEE"):
+            or (name == "EEEE" and not allow_eeee)):
         raise SystemExit(f"{name}: not a pack name")
     on = {o for ch, o in zip(name[:3], "CFT") if ch != "E"} | ({name[3]} if name[3] != "E" else set())
     what = [w for k, w in (("C", "the 3-band compressor"), ("F", "the flanger"), ("T", "the tape echo"),
@@ -784,6 +785,99 @@ def pack_recipe(name):
 
 for _n in PACKS:
     RECIPES[_n] = pack_recipe(_n)
+
+# SF01 stage 2 (2026-11-18), SFP1: the probe of a stereo Multimode filter on every voice (tools/dspsplice/src/sf_glue.c,
+# notes/SF01 section 8b). The right channel's state (SfSlot, 6.4 KB) at 0x300000, where the flanger's state ran on the
+# unit (free in a build without the flanger); the code with the hook stubs in L1 block 1. Hooks: the voice chain's
+# calls of the Multimode coefficient routine, the filter, the amp envelope, Elektron's record reset and init, the
+# stages placed after the filter, and the call after the voice chain. SFP1 on Elektron's four effects, SFP1M on EEEM.
+SF_ARGS = 0x300000              # SfSlot.args: R4, R8, R12 of the second stock call (sf_glue.c writes them)
+SF_LARGS = 0x300038             # SfSlot.largs: those of the left call of the coefficient routine (SF1: SPRD)
+SF_STUBS_AT = 0x300000          # the SfSlot address SF_STUBS were written for (sf_stubs() moves them)
+SF_STUBS = [
+    ("sfh_setup", [("c", "sf_setup_pre", ["R4", "R8", "R12"]), ("stockargs", 0xb82096, 2, SF_LARGS),
+                   ("stockargs", 0xb82096, 2, SF_ARGS)]),
+    ("sfh_filter", [("c", "sf_filter_pre", ["R4", "R8"]), ("stockargs", 0xb82342, 2, None),
+                    ("stockargs", 0xb82342, 2, SF_ARGS)]),
+    ("sfh_amp", [("c", "sf_amp_pre", ["R4", "R8"]), ("stockargs", 0xb80345, 4, None),
+                 ("stockargs", 0xb80345, 4, SF_ARGS), ("c", "sf_amp_post", ["R8", "R9", "R11"])]),
+    ("sfh_post", [("c", "sf_post", []), ("tail", 0x1c1738)]),
+    ("sfh_reset", [("c", "sf_reset", ["R4"]), ("tail", 0xb82440)]),
+    ("sfh_init", [("c", "sf_init", ["R4"]), ("tail", 0xb81fa4)]),
+    ("sfh_snap", [("c", "sf_snap_pre", ["R4"]), ("stockargs", 0xb81d6d, 0, None), ("stockargs", 0xb81d6d, 0, SF_ARGS)]),
+    ("sfh_late1", [("c", "sf_late", []), ("tail", 0x1cdb56)]),
+    ("sfh_late2", [("c", "sf_late", []), ("tail", 0xb81368)]),
+    ("sfh_late3", [("c", "sf_late", []), ("tail", 0xb8265b)]),
+]
+SF_HOOKS = [(0x1c9268, 0xb82096, "sfh_setup"), (0x1c98af, 0xb82342, "sfh_filter"), (0x1c99cc, 0xb80345, "sfh_amp"),
+            (0x1c3054, 0x1c1738, "sfh_post"),
+            (0x1c8d07, 0xb82440, "sfh_reset"), (0x1c8d10, 0xb82440, "sfh_reset"), (0x1c91c5, 0xb82440, "sfh_reset"),
+            (0x1c96a3, 0xb82440, "sfh_reset"), (0x1c8d2b, 0xb81fa4, "sfh_init"),
+            (0x1c964b, 0xb81d6d, "sfh_snap"), (0x1c9716, 0xb81d6d, "sfh_snap"),
+            (0x1c9935, 0x1cdb56, "sfh_late1"), (0x1c9b7a, 0xb81368, "sfh_late2"), (0x1c9b8f, 0xb8265b, "sfh_late3")]
+
+
+def sf_stubs(slot):
+    """SF_STUBS with their SfSlot addresses (stockargs destinations) moved from SF_STUBS_AT to slot"""
+    out = []
+    for nm, steps in SF_STUBS:
+        st = []
+        for step in steps:
+            if step[0] == "stockargs" and step[3] is not None:
+                step = step[:3] + (step[3] - SF_STUBS_AT + slot,)
+            st.append(step)
+        out.append((nm, st))
+    return out
+
+
+# SF1F (2026-12-03, the daily build): the stereo filter on a flanger build. The flanger's state (FlgSlot) fills
+# 0x300000-0x308400, SfSlot's place in SF1E/SF1M, and the flanger's code fills L1 block 1; so SfSlot goes to the start
+# of code3 (SF_SLOT_F, 0x308400-0x30a400: our code ran there on the unit, the compressor's, in the C builds; free in an
+# F build without C) and code3 begins after it; sf_glue.c, sf_loops.s and the SF stubs go to code3 (seg_t38c3).
+SF_SLOT_F = (0x308400, 0x30a400)
+
+
+def sf_recipe(name, base):
+    rec = pack_recipe(base, allow_eeee=True)
+    if "F" in base[1]:
+        if "C" in base[0]:
+            raise SystemExit(f"{name}: the compressor's code fills code3, SfSlot's place in a flanger build")
+        slot, end = SF_SLOT_F
+        rec["what"] = f"{name}: the stereo Multimode filter (SF01) on " + rec["what"]
+        rec["cdefs"] = [f"SF_SLOT_ADDR=0x{slot:x}u"]
+        rec["c3"] = rec["c3"] + ["tools/dspsplice/src/sf_glue.c"]
+        rec["asm2"] = rec.get("asm2", []) + ["tools/dspsplice/src/sf_loops.s"]
+        rec["asm2_subst"] = {"sf_loops": [
+            (".SECTION/SW seg_swco;", ".SECTION/SW seg_t38c3;", 1),
+            ("DM (0x300030)", f"DM (0x{slot + 0x30:X})", 1), ("DM (0x300034)", f"DM (0x{slot + 0x34:X})", 1),
+            ("DM (0x30003C)", f"DM (0x{slot + 0x3c:X})", 1), ("DM (0x300004)", f"DM (0x{slot + 0x04:X})", 1)]}
+        rec["stubs3"] = sf_stubs(slot)
+        rec["stubs3_seg"] = "seg_t38c3"
+        rec["hooks"] = rec["hooks"] + SF_HOOKS
+        rec["fills_sym"] = rec["fills_sym"] + [((slot, end), "sf_slot_bytes",
+                                                "the stereo filter's state (SfSlot), zeroed at boot")]
+        rec["code3"] = (end, rec["code3"][1])
+        rec["fit"] = [(r, sec, (end if r == "c3" else lo), hi) for r, sec, lo, hi in rec["fit"]]
+        rec.update(outdir=f"out/{name}/{name}-dsp", syx=f"{name}-dsp.syx", version=name)
+        return rec
+    rec["what"] = f"{name}: the stereo Multimode probe (SF01) on " + rec["what"]
+    rec["c"] = rec["c"] + ["tools/dspsplice/src/sf_glue.c"]
+    rec["asm2"] = rec.get("asm2", []) + ["tools/dspsplice/src/sf_loops.s"]
+    rec["stubs"] = rec["stubs"] + SF_STUBS
+    rec["hooks"] = rec["hooks"] + SF_HOOKS
+    rec["fills_sym"] = rec["fills_sym"] + [((0x300000, 0x308400), "sf_slot_bytes",
+                                            "the stereo filter's state (SfSlot), zeroed at boot")]
+    rec.update(outdir=f"out/{name}/{name}-dsp", syx=f"{name}-dsp.syx", version=name)
+    return rec
+
+
+# SF01 stage 3 (2026-11-18), SF1: the SPRD knob. The DSP reads each voice's SPRD from its frame row (k 80) and spreads
+# the two cutoffs around the voice's own (the left call's arguments from SfSlot.largs). The stage-2 probes SFP1, SFPM
+# and SFP0 (a fixed spread, a data word) were built from the stage-2 sf_glue.c (on the unit 2026-11-18: "both sound and
+# play right"); their outputs stay in out/SFP*. SF1E on Elektron's four effects, SF1M on EEEM.
+RECIPES["SF1E"] = sf_recipe("SF1E", "EEEE")
+RECIPES["SF1M"] = sf_recipe("SF1M", "EEEM")
+RECIPES["SF1F"] = sf_recipe("SF1F", "EFEM")
 
 # SX05 (2026-11-07, diagnostic): EEES's DSP with a floor of 1e-12 (-240 dB) kept inside the spring (a DC into its input,
 # +-1e-12 at 12 kHz into the pre-delay ring), so that no state of it decays to zero or to the underflow range after the
@@ -1162,7 +1256,8 @@ def fit_place(rec, e1, place):
 
 def compile_link(name, rec, bdir, log):
     bdir.mkdir(parents=True, exist_ok=True)
-    flags = ["-proc", "ADSP-21569", "-char-size-8", "-O1"] + [f"-I{ROOT / i}" for i in rec["inc"]]
+    flags = (["-proc", "ADSP-21569", "-char-size-8", "-O1"] + [f"-I{ROOT / i}" for i in rec["inc"]]
+             + [f"-D{d}" for d in rec.get("cdefs", [])])     # SF1F: key cdefs, -D for every C file
     objs = []
     rec["_placed_funcs"] = {}
     split_texts = {}        # TE01: a diet recipe's split files after the diet and the pass, split at link time
@@ -1227,7 +1322,18 @@ def compile_link(name, rec, bdir, log):
     # CMP2D: hand-written assembly (each file names its own section), after the C objects
     for src in rec.get("asm2", []):
         stem = Path(src).stem
-        run([SEL / "selas", "-proc", "ADSP-21569", "-o", bdir / f"{stem}.doj", ROOT / src], log)
+        path = ROOT / src
+        if rec.get("asm2_subst", {}).get(stem):
+            # SF1F: key asm2_subst, exact text swaps in a hand-written file (its section, its absolute addresses),
+            # each counted; the swapped copy is assembled from the build folder
+            t = path.read_text()
+            for old, new, count in rec["asm2_subst"][stem]:
+                if t.count(old) != count:
+                    raise SystemExit(f"{src}: asm2_subst {old!r} found {t.count(old)} times, not {count}")
+                t = t.replace(old, new)
+            path = bdir / f"{stem}.subst.s"
+            path.write_text(t)
+        run([SEL / "selas", "-proc", "ADSP-21569", "-o", bdir / f"{stem}.doj", path], log)
         objs.append(bdir / f"{stem}.doj")
     (bdir / "stubs.s").write_text(stub.module(rec["stubs"], SAVE))
     run([SEL / "selas", "-proc", "ADSP-21569", "-o", bdir / "stubs.doj", bdir / "stubs.s"], log)
@@ -1798,6 +1904,10 @@ def build(name, out_root=ROOT / "out/T3.8", odir=None):
         allowed.append((E.sw_to_byte(lo), E.sw_to_byte(hi)))
     if rec.get("dmda_ddr"):
         allowed.append(tuple(rec["dmda_ddr"]))
+    for (lo, hi), _sym, _why in rec.get("fills_sym", []):
+        # SF1F: a state block the recipe places outside the state region (SfSlot at the start of code3), zeroed by
+        # its fill; its size is checked against the symbol where the fill is made
+        allowed.append((ldr.loader_addr(lo), ldr.loader_addr(hi)))
     for lo, data, why, slot in scan_blocks:
         allowed.append((ldr.loader_addr(lo), ldr.loader_addr(lo + len(data))))
     merged = []                          # touching ranges as one (SE01's code2 starts where its state ends)
@@ -1882,11 +1992,15 @@ def function_table(rec, bdir, e):
     fm = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(fm)
     stem = lambda xs: [bdir / f"{Path(s).stem}.s" for s in xs]   # noqa: E731
-    asm1 = [ROOT / a for a in rec.get("asm2", []) if ".SECTION/SW seg_swco;" in (ROOT / a).read_text()]
+    # each asm2 file as assembled (SF1F: the asm2_subst copy in the build folder) and the section it names
+    asm_eff = [bdir / f"{Path(a).stem}.subst.s" if rec.get("asm2_subst", {}).get(Path(a).stem) else ROOT / a
+               for a in rec.get("asm2", [])]
+    asm1 = [p for p in asm_eff if ".SECTION/SW seg_swco;" in p.read_text()]
+    asm3 = [p for p in asm_eff if ".SECTION/SW seg_t38c3;" in p.read_text()]
     order = {"t38_code": [bdir / "stubs.s"] + stem(rec["c"]) + asm1,      # MR03: block-1 assembly (faulttone.s)
              "t38_code2": stem(rec.get("c2", [])) + stem(rec.get("c2_tail", []))
              + ([bdir / "stubs2.s"] if rec.get("stubs2") else []),
-             "t38_code3": stem(rec.get("c3", [])) + ([bdir / "stubs3.s"] if rec.get("stubs3") else []),
+             "t38_code3": stem(rec.get("c3", [])) + asm3 + ([bdir / "stubs3.s"] if rec.get("stubs3") else []),
              "t38_code4": stem(rec.get("c4", []))}
     if rec.get("fit"):
         # TE01: the split files' functions of each region last, in the link's order

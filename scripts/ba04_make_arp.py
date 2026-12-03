@@ -140,14 +140,30 @@ need(0x400190a4, '48701800 2f2a022c2f03'.replace(' ', ''), 'knob E: pea (a0,d1.l
 site(0x400190ae, '4eb94004bc84', 'jsr', 'knob E: jsr 0x4004bc84 (setOffset) -> jsr am_knob_e (in TM, LOOP CHANGE '
      '0..100)', target='am_knob_e')
 
+# ---- 0.4: ARP OFS IN SCALE: the common tail's offset add, and the PERSONALIZE row (core's ev_personalize)
+need(0x4002a37a, '2228001c2401e58a2140000ce989d3c3928275290166', 'the tail: move.l 0x1c(a0),d1 (the octave); move.l d1,d2; '
+     'lsl.l #2,d2; move.l d0,0x0c(a0); lsl.l #4,d1; adda.l d3,a1; sub.l d2,d1 (12 x the octave); mvs.b 0x166(a1),d2 '
+     '(the step\'s offset)')
+site(0x4002a390, 'd081d0826006', 'jmp', 'the tail: add.l d1,d0; add.l d2,d0; bra.s 0x4002a39c -> jmp am_tail (the note '
+     '+ 12 x octave + the offset, in semitones or, with ARP OFS IN SCALE, in degrees of the track\'s scale)',
+     target='am_tail')
+need(0x4002a39c, '4cd71cfc4fef00244e75', 'the end: movem.l (sp),d2-d7/a2-a4; lea 36(sp),sp; rts')
+need(0x400bb67e, '202f00040c80405ce86c650a0c80412199706402', 'the settings writer: an address from 0x405ce86c on goes '
+     'to 0x400bb65c (copy, then the record\'s size, version and checksum)')
+need(0x401ceab8, '4e56', 'std::string(this, const char *, alloc) (the stock rows\' labels, e.g. 0x40096528)')
+need(0x40096538, '24082f084eb9401ceab8', 'a stock PERSONALIZE label: move.l a0,d2; move.l a0,-(sp); jsr 0x401ceab8')
+need(0x40096738, '487940294710' + '2f2e00104eb940115948', 'a stock PERSONALIZE value: pea 0x40294710 (the menu font); '
+     'move.l 16(fp),-(sp) (the bitmap); jsr 0x40115948 (the text box)')
+need(0x400987fe, '4ef94011ca9a', 'a stock PERSONALIZE change ends: jmp 0x4011ca9a (View::invalidate)')
+
 # ---- every reader of MODE (sound + 0x15f) by its encodings, so no other one meets 7..107 unseen
 readers = {'0x40029cf4': 'the note set: zero or not', '0x4002a114': 'the step (above)',
            '0x4004be98': 'getMode (menu text, LEDs: zero or not)'}
 
 mod = {
     'id': 'arp-modes',
-    'version': '0.3',
-    'title': 'Arp SHUF, RAND and TM, the Turing Machine loop (base 0.2)',
+    'version': '0.4',
+    'title': 'Arp SHUF, RAND and TM, the Turing Machine loop; ARP OFS IN SCALE',
     'category': 'Examples',
     'license': 'GPL-2.0-or-later',
     'author': 'naturarum',
@@ -162,12 +178,20 @@ mod = {
                    'step graph shows the loop\'s notes live; the steps\' offsets are not added in TM. TM is MODE '
                    '7..107 (LOOP CHANGE in the MODE byte), so kits keep their format. A kit saved with SHUF, RAND or TM opens on a stock OS with its arp '
                    'OFF. Inspired by research findings of dn2_firmware_explore (angellinares) on OS 1.11; TM after Tom '
-                   'Whitwell\'s Turing Machine; this is our own code. For dn2-cfw\'s base 0.2.',
+                   'Whitwell\'s Turing Machine; this is our own code. 0.4: SETTINGS > PERSONALIZE > ARP OFS IN SCALE (OFF by '
+                   'default): ON, a step\'s offset counts degrees of the track\'s KEYBOARD SETUP scale from its root (in '
+                   'C major, E + 2 plays G, + 7 the octave); a held note outside the scale first moves to the nearest '
+                   'scale note (the lower on a tie); offset 0 plays the held note as it is; RANGE still adds octaves; '
+                   'SCALE CHROMATIC and MODE CHORD MEMORY keep semitones. The switch is kept in Digiwerk\'s settings '
+                   'bytes (0x405ce940: D W 1 flags), in the stock settings record\'s unused tail, written through the '
+                   'stock settings writer. Inspired by research findings of dn2_firmware_explore (angellinares); the '
+                   'menu row after elekloader\'s core-dt2 value rows (rows.c/rows.s, GPL-2.0-or-later). For dn2-cfw.',
     'device': 'digitone-mk2',
     'os': '1.12',
     'sources': ['am.s', 'am.c'],
     'sites': [{k: v for k, v in s.items() if k != 'note'} for s in sites],
-    'resources': {'names': ['arp-step-dispatch', 'arp-mode-bounds', 'arp-menu']},
+    'resources': {'names': ['arp-step-dispatch', 'arp-mode-bounds', 'arp-menu', 'arp-step-tail', 'dw-settings']},
+    'subscribe': [{'event': 'ev_personalize', 'fn': 'am_personalize', 'order': 50}],
     'requires': ['core'],
 }
 
