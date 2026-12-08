@@ -1814,3 +1814,42 @@ digits** from now on (the owner; DWK1 counts as DW01). Their asks and what came 
 **DW03** (`STAB['DW03']` = SF2F, the same main OS byte for byte; brick checker ACCEPT 12/12, sha256 6c0f9c7c...): out/device-tests-dw03/ (TESTS.md, SHA256SUMS,
 preview/ the SPRD pictures). pack_build all ok. Next: the owner flashes DW03; then the commit and, after DW03 has run on
 the unit, the announcement of the direction (one build instead of picking effects) with the patcher reduced to it.
+
+**Later the same day, DW04** (the owner: "the base firmware needs to have the multi-band compressor. That's why I was
+looking to do something lighter with the delay and the reverb"): **SF3C** (`build.py sf_recipe_cf`, CFEM + the stereo
+filter): CFEM's code3 holds the compressor and part of MRB, so sf_glue.c, sf_loops.s (substituted to seg_t38c2) and the
+SF stubs (stubs3_seg seg_t38c2) go to code2 (23,224 of 24,460 B; the function table learned code2's asm and stubs), and
+SfSlot to DDR at 0x80050000 (6,424 B in an 8 KB slot, in the stock reverb's state past MrbSlot, which ends at
+0x8001983c, and before MRB's constant data at 0x80058000; key ddr_slot2 checks it; verify_sfp1's slot_of/ours read it).
+verify_sf1 SF3C **PASS** (SPRD 0 = CFEM bit for bit, output and memory; the spread exact with the right records in DDR;
+worst block 63.2 %, CFEM 56.2 %, CFTE 62.8 %); verify_sf_bwrt SF3C PASS; verify_sf3_fx PASS (the chord sent to the
+chorus, delay and reverb: SF3C = CFEM bit for bit; the compressor's, flanger's and stubs' 79 functions at CFEM's
+addresses, MRB's code2 functions moved, same sizes). CFEM's DSP rebuilt with MRB 0.2 for the reference. **DW04**
+(`STAB['DW04']`, adds comp-ui, param-grow, param-rows, comp-link): pack_build all ok; the emulator: SPRD's picture,
+WOW on the delay page and the compressor's pages drawn; brick checker ACCEPT 12/12 (sha256 e257adb0...); out/device-tests-dw04/, vault "DW04 - the daily build on the 3-band compressor". Unknown offline: the DDR latency of
+SfSlot (sharcvm counts instructions only): TESTS.md test 3 asks for a busy pattern with SPRD up on several tracks.
+
+**DW04 failed on the unit** (the owner, 12-08: "dw04 crashes on boot with a loud beep"): a fault tone at start-up;
+withdrawn (out/device-tests-dw04/ renamed, TESTS.md and the vault copy marked). Not yet known which: (a) SfSlot in DDR
+(new: no stock routine had worked on DDR state before; the stock Multimode filter, coefficient routine and amp
+envelope touch the right records and buffers every sample for 16 voices, about ten times MRB's DDR traffic, and
+sharcvm counts no memory wait; strict alignment in sharcvm runs clean), or (b) CFEM itself (the compressor with MRB),
+which never ran on the unit (the 0.4 device round was not played). **T001** = DW04 without the stereo filter (CFEM's
+DSP, `STAB['T001']`; test builds are T + three digits from now on, the owner's naming) tells them apart. If (a): an all-L1 SfSlot needs about 5.7 KB in proven places next to the
+compressor; the free pieces are 1.9 to 2 KB each (data region, hook save area, code2 tail, CmpTail, FlgSlot's 736 B
+tail; the flanger needs its whole ring, 77 ms); a design with one L1 work record swapped per call and only the record
+words the stock routines write kept per voice is the candidate.
+
+**T001 ran on the unit** (the owner: "t001 looks ok"), so DW04's fault was SfSlot in DDR. Test builds are named T + three
+digits (the owner; DW numbers only for daily builds; the brick checker's quick mode, `scripts/pack_brickcheck.sh -q`,
+for builds for the owner's unit, the full run before a public release). **SF4C** (`build.py sf_recipe_cf_l1`, `SF4`,
+sf_glue.c `SF_SCATTER`): every piece of the filter's state in L1, in the gaps of the compressor build, per voice a
+332 B chunk (its right record and channel): voices 0-4 and the spare record at 0x2e6080 (the data block's tail),
+the scratch channel at 0x2e6870 and the head (76 B) at 0x2e6900 behind the stubs' save area, voices 5-9 at 0x2e6950,
+voices 10-11 at 0x315cf0 (code2's tail; code2 now ends there), voices 12-13 and the amp record copy at 0x2e2500
+(CmpTail's slot tail), voices 14-15 at 0x308140 (FlgSlot's tail; its fill 0x8140). Layout check: 19 blocks, no overlap.
+verify_sf1 SF4C PASS (worst block 64.0 %), verify_sf_bwrt SF4C PASS, verify_sf3_fx SF4C PASS. **T002** = DW04's main OS
+on SF4C: pack_build all ok, quick brick check 7 PASS 0 FAIL; out/device-tests-t002/.
+**T002 on the unit (12-08):** the owner: "t002 boots fine, stereo works, playing it seems stable!!" The compressor
+daily build with the stereo filter works with its state in L1 gaps (SF4). Next daily build DW05 = T002's content (after
+more playing), then the one-build announcement.

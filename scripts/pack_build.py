@@ -59,7 +59,7 @@ SAME_MAIN = {'CFTE': 'UM04'}
 # section of build.py's SF recipes (the pack's DSP plus the stereo filter's 12 hooks, src/sf_glue.c)
 # SF01 stage 3: SF1E and SF1M, the stereo filter with its SPRD knob (filter-spread, FLTR 2 knob B, pinned by SF1's link
 # record, scripts/sf1_names_build.py); the stage-2 probes SFP1 and SFPM were built from the stage-2 DSP recipes (removed)
-PROBES = {'SF1E': 'EEEE', 'SF1M': 'EEEM', 'SF1F': 'EFEM', 'SF2F': 'EFEM'}    # SF1F (12-03): the stereo filter on EFEM; SF2F (12-08) its BW.RT fix
+PROBES = {'SF1E': 'EEEE', 'SF1M': 'EEEM', 'SF1F': 'EFEM', 'SF2F': 'EFEM', 'SF3C': 'CFEM', 'SF4C': 'CFEM'}    # SF1F (12-03): the stereo filter on EFEM; SF2F (12-08) its BW.RT fix
 # ST1, the stability pack (notes/CS02-community-sweep.md, 2026-11-30): a pack's build with lfo-dejavu 0.3 (0.2 + the
 # MIDI LFO freeze fix) for 0.2 and stability 0.1 (song guard, the faster frame send) before usb-multi, both pinned by
 # ST1's link record (scripts/st1_build.py); the DSP is the named pack's. VT1 (12-03): the same plus vitel2's BLOCKS,
@@ -84,6 +84,16 @@ STAB['DW02'] = ('SF1F', VT_MODS + ['delay-wow'], ['PT1', 'DW1', 'BM1', 'SF2'])
 # DW03 (12-08): DW02 on SF2F's DSP (tools/dspsplice: a voice whose base-width filter runs after the filter, BW.RT on
 # POST, stays mono alone; in SF1F it made every voice mono, the owner's report on DWK1)
 STAB['DW03'] = ('SF2F', VT_MODS + ['delay-wow'], ['PT1', 'DW1', 'BM1', 'SF2'])
+# DW04 (12-08, the owner: "the base firmware needs to have the multi-band compressor"): DW03 on SF3C, CFEM's DSP (the
+# 3-band compressor, the flanger, Elektron's delay, MRB) with the stereo filter, its code in code2, its state in DDR
+STAB['DW04'] = ('SF3C', VT_MODS + ['delay-wow'], ['PT1', 'DW1', 'BM1', 'SF2'])
+# Test builds are T + three digits from 12-08 (the owner: DW numbers only for daily builds). T001 (12-08): DW04 crashed at
+# boot on the unit with a fault tone; T001 is DW04 without the stereo filter (CFEM's DSP; SPRD shows but does nothing),
+# to tell CFEM itself from SfSlot in DDR (built first as DW05, renamed before handover)
+STAB['T001'] = ('CFEM', VT_MODS + ['delay-wow'], ['PT1', 'DW1', 'BM1'])
+# T002 (12-08): T001 ran on the unit, so DW04's fault was SF3C's state in DDR; T002 is DW04 on SF4C (the stereo filter's
+# state scattered over L1 gaps where ours ran, build.py SF4), the same main OS as DW04
+STAB['T002'] = ('SF4C', VT_MODS + ['delay-wow'], ['PT1', 'DW1', 'BM1', 'SF2'])
 SF_KNOB = 'filter-spread'
 # where each mod file comes from: the build whose manifest pins it, and the folders that hold the files
 MOD_SRC = [('BA05', None), ('TE01', 'echo-names'), ('SP02', 'spring-names'), ('UM04', 'usb-multi'),

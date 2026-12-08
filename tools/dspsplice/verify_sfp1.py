@@ -38,7 +38,11 @@ SLOT = 0x300000
 
 
 def slot_of(info):
-    """SfSlot's address in a build: its FILL row in the layout check (SF1F: 0x308400), else 0x300000"""
+    """SfSlot's address in a build: its FILL row in the layout check (SF1F: 0x308400), its DDR slot (SF3C), else
+    0x300000"""
+    sec = ((info.get("ddr_slot") or {}).get("second") or {})
+    if "SfSlot" in sec.get("what", ""):
+        return int(sec["core"].split("-")[0], 16)
     for r in info["layout_check"]["rows"]:
         if "SfSlot" in r.get("what", "") or "SfSlot" in json.dumps(r):
             return int(r["core"].split("-")[0], 16)
@@ -64,7 +68,7 @@ def make(name, spread=None, cut=None, res=None):
     if spread is not None:
         vm.wrf(int(info["symbols"]["sf_spread"], 16), [spread])
     # MRB's state and constants (the stock reverb's DDR region) stay as its init left them: the dump is stock's
-    keep = [(0x80000018, 0x8005912c), (0x80058000, 0x80059000)] if name in ("EEEM", "SFPM", "SF1M", "EFEM", "SF1F", "SF2F") else []
+    keep = [(0x80000018, 0x8005912c), (0x80058000, 0x80059000)] if name in ("EEEM", "SFPM", "SF1M", "EFEM", "SF1F", "SF2F", "CFEM", "SF3C", "SF4C") else []
     d, ok, skipped = emudump.from_dump(DUMP, vm=vm, keep=keep)
     vm.lib.vm_set_align_strict(vm.h, 0)
     for r in range(16):
@@ -81,6 +85,10 @@ def ours(info):
     for r in info["layout_check"]["rows"]:
         lo, hi = (int(x, 16) for x in r["core"].split("-"))
         rows.append((lo, hi))
+    sec = ((info.get("ddr_slot") or {}).get("second") or {})
+    if sec:                                     # SF3C: SfSlot in DDR
+        lo = int(sec["core"].split("-")[0], 16)
+        rows.append((lo, lo + sec["slot_bytes"]))
     for lo, hi in info["image_diff_ranges"]:
         lo, hi = int(lo, 16) - 0x28000000, int(hi, 16) - 0x28000000
         rows.append((lo & ~3, (hi + 3) & ~3))

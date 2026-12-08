@@ -64,6 +64,14 @@ typedef struct {
     float gain_g;                        /* sf_gain32's start gain (0x300030) and step (0x300034): sf_loops.s */
     float gain_inc;
     uint32_t largs[3];                   /* R4, R8, R12 of the left call of the coefficient routine (0x300038) */
+#ifdef SF_SCATTER
+    /* SF4 (DW04's fault, 2026-12-08: the state in DDR stopped the DSP at boot on the unit): every piece in L1, in the
+     * gaps of a compressor build (build.py sf_recipe_cf_l1): this head, then per voice a chunk of its right record
+     * (51 words) and its right channel (32 floats) at sf_vchunk(v), and the amp record copy, the spare record and the
+     * scratch channel each at its own address (SF_AREC_ADDR, SF_DUMMY_ADDR, SF_SCRATCH_ADDR) */
+    uint32_t late_voice;
+    uint32_t late_unknown;
+#else
     float rrec[SF_NV][MM_WORDS];         /* the right Multimode records */
     float dummy_rec[MM_WORDS];           /* for a call with a record outside the table */
     uint32_t arec[SF_NV][AMP_WORDS];     /* the copies of the amp envelope records */
@@ -72,6 +80,7 @@ typedef struct {
 #ifdef SF_LATE_PER_VOICE
     uint32_t late_voice;                 /* SF2: post-filter stages seen with their voice found */
     uint32_t late_unknown;               /* ... and without (that block stays mono, as SF1) */
+#endif
 #endif
 } SfSlot;
 
@@ -150,6 +159,52 @@ static uint32_t sf_buf_voice(uint32_t buf)
     return v;
 }
 
+#ifdef SF_SCATTER
+/* a voice's chunk: its right record (204 B) then its right channel (128 B), 332 B; voices 0-4 at SF_PA, 5-9 at SF_PB,
+ * 10-11 at SF_PC, 12-13 at SF_PD, 14-15 at SF_PE (no integer multiply: x 332 = 256 + 64 + 8 + 4) */
+#define SF_CHUNK 332u
+static uint32_t sf_x332(uint32_t v) { return (v << 8) + (v << 6) + (v << 3) + (v << 2); }
+static uint32_t sf_vchunk(uint32_t v)
+{
+    if (v < 5u)
+        return SF_PA + sf_x332(v);
+    if (v < 10u)
+        return SF_PB + sf_x332(v - 5u);
+    if (v < 12u)
+        return SF_PC + sf_x332(v - 10u);
+    if (v < 14u)
+        return SF_PD + sf_x332(v - 12u);
+    return SF_PE + sf_x332(v - 14u);
+}
+/* the pieces' sizes as this build computes them (build.py's fills read them) */
+const uint32_t sf_pa_bytes = 5u * SF_CHUNK;
+const uint32_t sf_pb_bytes = 5u * SF_CHUNK;
+const uint32_t sf_pc_bytes = 2u * SF_CHUNK;
+const uint32_t sf_pd_bytes = 2u * SF_CHUNK;
+const uint32_t sf_pe_bytes = 2u * SF_CHUNK;
+const uint32_t sf_dummy_bytes = (uint32_t)MM_WORDS * 4u;
+const uint32_t sf_arec_bytes = (uint32_t)AMP_WORDS * 4u;
+const uint32_t sf_scratch_bytes = (uint32_t)SF_N * 4u;
+
+static uint32_t sf_rrec_addr(uint32_t v)
+{
+    return sf_vchunk(v);
+}
+
+static uint32_t sf_rb_addr(uint32_t v)
+{
+    return sf_vchunk(v) + 204u;
+}
+
+/* one copy: the stub runs the envelope on it at once, voice by voice */
+static uint32_t sf_arec_addr(uint32_t v)
+{
+    v = v;
+    return SF_AREC_ADDR;
+}
+#define SF_DUMMY ((float *)SF_DUMMY_ADDR)
+#define SF_SCRATCH ((float *)SF_SCRATCH_ADDR)
+#else
 static uint32_t sf_rrec_addr(uint32_t v)
 {
     return (uint32_t)&SLOT->rrec[0][0] + sf_x204(v);
@@ -164,6 +219,9 @@ static uint32_t sf_arec_addr(uint32_t v)
 {
     return (uint32_t)&SLOT->arec[0][0] + sf_x44(v);
 }
+#define SF_DUMMY (&SLOT->dummy_rec[0])
+#define SF_SCRATCH (&SLOT->scratch[0])
+#endif
 
 static void sf_check_magic(void)
 {
@@ -194,8 +252,8 @@ void sf_setup_pre(uint32_t rec, uint32_t cut_bits, uint32_t res_bits)
     v = sf_mm_voice(rec);
     if (v >= SF_NV) {
         s->n_bad = s->n_bad + 1;
-        sf_copy51((const uint32_t *)rec, (uint32_t *)&s->dummy_rec[0]);
-        s->args[0] = (uint32_t)&s->dummy_rec[0];
+        sf_copy51((const uint32_t *)rec, (uint32_t *)SF_DUMMY);
+        s->args[0] = (uint32_t)SF_DUMMY;
         s->args[1] = cut_bits;
         s->args[2] = res_bits;
         return;
@@ -225,11 +283,11 @@ void sf_filter_pre(uint32_t rec, uint32_t buf)
     if (v >= SF_NV || (s->inited & (1u << v)) == 0) {
         if (v >= SF_NV)
             s->n_bad = s->n_bad + 1;
-        sf_copy51((const uint32_t *)rec, (uint32_t *)&s->dummy_rec[0]);
-        sf_copy32((const uint32_t *)buf, (uint32_t *)&s->scratch[0]);
-        s->args[0] = (uint32_t)&s->dummy_rec[0];
-        s->args[1] = (uint32_t)&s->scratch[0];
-        s->args[2] = (uint32_t)&s->scratch[0];
+        sf_copy51((const uint32_t *)rec, (uint32_t *)SF_DUMMY);
+        sf_copy32((const uint32_t *)buf, (uint32_t *)SF_SCRATCH);
+        s->args[0] = (uint32_t)SF_DUMMY;
+        s->args[1] = (uint32_t)SF_SCRATCH;
+        s->args[2] = (uint32_t)SF_SCRATCH;
         return;
     }
     bit = 1u << v;
@@ -258,7 +316,7 @@ void sf_amp_pre(uint32_t rec, uint32_t buf)
     if (v >= SF_NV || back != rec) {
         s->n_bad = s->n_bad + 1;
         sf_copy11((const uint32_t *)rec, (uint32_t *)sf_arec_addr(0));
-        dst = (uint32_t)&s->scratch[0];
+        dst = (uint32_t)SF_SCRATCH;
         s->args[0] = sf_arec_addr(0);
         s->args[1] = dst;
         s->args[2] = dst;
@@ -268,7 +326,7 @@ void sf_amp_pre(uint32_t rec, uint32_t buf)
     if ((s->has_r & (1u << v)) != 0)
         dst = sf_rb_addr(v);
     else
-        dst = (uint32_t)&s->scratch[0];
+        dst = (uint32_t)SF_SCRATCH;
     s->args[0] = sf_arec_addr(v);
     s->args[1] = dst;
     s->args[2] = dst;
@@ -358,8 +416,8 @@ void sf_snap_pre(uint32_t rec)
     uint32_t v;
     v = sf_mm_voice(rec);
     if (v >= SF_NV || (s->inited & (1u << v)) == 0) {
-        sf_copy51((const uint32_t *)rec, (uint32_t *)&s->dummy_rec[0]);
-        s->args[0] = (uint32_t)&s->dummy_rec[0];
+        sf_copy51((const uint32_t *)rec, (uint32_t *)SF_DUMMY);
+        s->args[0] = (uint32_t)SF_DUMMY;
         return;
     }
     s->args[0] = sf_rrec_addr(v);

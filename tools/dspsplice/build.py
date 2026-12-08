@@ -888,9 +888,85 @@ def sf_recipe(name, base, late_per_voice=False):
 RECIPES["SF1E"] = sf_recipe("SF1E", "EEEE")
 RECIPES["SF1M"] = sf_recipe("SF1M", "EEEM")
 RECIPES["SF1F"] = sf_recipe("SF1F", "EFEM")
+SF_SLOT_DDR = 0x80050000      # SF3C: SfSlot in the stock reverb's DDR state (0x80000018-0x8005912c), after MrbSlot
+
+
+def sf_recipe_cf(name, base, slot=SF_SLOT_DDR):
+    """SF3C (DW04, 2026-12-08, the owner: the base needs the 3-band compressor): the stereo filter on a C + F + M pack,
+    whose code3 holds the compressor (and part of MRB): sf_glue.c, sf_loops.s and the SF stubs go to code2, where the
+    split puts the rest of MRB and about 11 KB were free; SfSlot to DDR, in the stock reverb's state past MrbSlot and
+    before MRB's constant data (key ddr_slot2; the boot stream zero-fills the region). The post-filter stages' mono kept
+    to their own voice (SF_LATE_PER_VOICE), as SF2F."""
+    rec = pack_recipe(base)
+    if "C" not in base[0] or "F" not in base[1] or "M" not in base[3]:
+        raise SystemExit(f"{name}: sf_recipe_cf is for a C + F + M pack")
+    rec["what"] = f"{name}: the stereo Multimode filter (SF01, its state in DDR) on " + rec["what"]
+    rec["cdefs"] = rec.get("cdefs", []) + [f"SF_SLOT_ADDR=0x{slot:x}u", "SF_LATE_PER_VOICE"]
+    rec["c2"] = rec["c2"] + ["tools/dspsplice/src/sf_glue.c"]
+    rec["asm2"] = rec.get("asm2", []) + ["tools/dspsplice/src/sf_loops.s"]
+    rec["asm2_subst"] = {"sf_loops": [
+        (".SECTION/SW seg_swco;", ".SECTION/SW seg_t38c2;", 1),
+        ("DM (0x300030)", f"DM (0x{slot + 0x30:X})", 1), ("DM (0x300034)", f"DM (0x{slot + 0x34:X})", 1),
+        ("DM (0x30003C)", f"DM (0x{slot + 0x3c:X})", 1), ("DM (0x300004)", f"DM (0x{slot + 0x04:X})", 1)]}
+    rec["stubs3"] = sf_late_stubs(sf_stubs(slot))
+    rec["stubs3_seg"] = "seg_t38c2"
+    rec["hooks"] = rec["hooks"] + SF_HOOKS
+    rec["ddr_slot2"] = ("sf_slot_bytes", slot, 0x2000, "SfSlot (the stereo filter's state) in the stock reverb's DDR "
+                                                      "state, after MrbSlot")
+    rec.update(outdir=f"out/{name}/{name}-dsp", syx=f"{name}-dsp.syx", version=name)
+    return rec
+
+
+# SF4C (T002, 2026-12-08): DW04 (SF3C, SfSlot in DDR) stopped the DSP at boot on the unit with a fault tone; T001 (the
+# same without the filter) runs. Every piece of the filter's state in L1, scattered over the free gaps of a compressor
+# build, each where our code or data ran on the unit (sf_glue.c SF_SCATTER; 332 B a voice: its right record and channel)
+SF4 = dict(
+    PA=0x2e6080,                # voices 0-4 and the spare record: the data block's tail (selcc's data 0x2e6000-0x2e6080)
+    SCRATCH=0x2e6870,           # the scratch channel (128 B), after the stubs' save area (108 B at 0x2e6800)
+    HEAD=0x2e6900,              # SfSlot's head (76 B): args, flags, counters, gains, largs
+    PB=0x2e6950,                # voices 5-9, up to 0x2e6fcc (dnfw's proven block-1 tail ends at 0x2e7000)
+    PC=0x315cf0,                # voices 10-11: code2's tail (code2 now ends at 0x315cf0; they end at 0x315f88)
+    PD=0x2e2500,                # voices 12-13 and the amp record copy: CmpTail's slot tail (CmpTail is 208 B)
+    PE=0x308140,                # voices 14-15: FlgSlot's tail (the flanger's state is 33,056 B; its fill now 0x8140)
+)
+SF4["DUMMY"] = SF4["PA"] + 5 * 332
+SF4["AREC"] = SF4["PD"] + 2 * 332
+
+
+def sf_recipe_cf_l1(name, base):
+    """SF4C: SF3C with no state in DDR (see SF4)"""
+    rec = sf_recipe_cf(name, base, slot=SF4["HEAD"])
+    rec["what"] = f"{name}: the stereo Multimode filter (SF01, its state in L1 gaps) on " + pack_recipe(base)["what"]
+    rec.pop("ddr_slot2")
+    rec["cdefs"] = [c for c in rec["cdefs"] if not c.startswith("SF_SLOT_ADDR")] + [
+        f"SF_SLOT_ADDR=0x{SF4['HEAD']:x}u", "SF_SCATTER"] + [
+        f"SF_{k}=0x{v:x}u" for k, v in SF4.items() if k != "HEAD"] + [
+        f"SF_{k}_ADDR=0x{SF4[k]:x}u" for k in ("DUMMY", "AREC", "SCRATCH")]
+    lo, hi = rec["code2"]
+    rec["code2"] = (lo, SF4["PC"])
+    rec["fit"] = [(r, sec, a, (SF4["PC"] if sec == "t38_code2" else b)) for r, sec, a, b in rec["fit"]]
+    rec["fills"] = [((a, 0x8140, w) if a == 0x300000 else (a, n, w)) for a, n, w in rec["fills"]]
+    P = SF4
+    rec["fills_sym"] = rec["fills_sym"] + [
+        ((P["HEAD"], P["PB"]), "sf_slot_bytes", "the stereo filter's head (SfSlot), zeroed at boot"),
+        ((P["PA"], P["DUMMY"]), "sf_pa_bytes", "the stereo filter's voices 0-4, zeroed at boot"),
+        ((P["PB"], 0x2e7000), "sf_pb_bytes", "the stereo filter's voices 5-9, zeroed at boot"),
+        ((P["PC"], 0x315f8c), "sf_pc_bytes", "the stereo filter's voices 10-11, zeroed at boot"),
+        ((P["DUMMY"], 0x2e6800), "sf_dummy_bytes", "the stereo filter's spare record, zeroed at boot"),
+        ((P["PD"], P["AREC"]), "sf_pd_bytes", "the stereo filter's voices 12-13, zeroed at boot"),
+        ((P["AREC"], 0x2e2800), "sf_arec_bytes", "the stereo filter's amp record copy, zeroed at boot"),
+        ((P["PE"], 0x308400), "sf_pe_bytes", "the stereo filter's voices 14-15, zeroed at boot"),
+        ((P["SCRATCH"], P["HEAD"]), "sf_scratch_bytes", "the stereo filter's scratch channel, zeroed at boot")]
+    return rec
+
+
 # SF2F (DW03, 2026-12-08): SF1F with the post-filter stages' mono kept to their own voice (sf_glue.c SF_LATE_PER_VOICE):
 # the owner's report (DWK1: the stereo gone) fits BW.RT on POST on one voice making every voice mono (verified in sharcvm)
 RECIPES["SF2F"] = sf_recipe("SF2F", "EFEM", late_per_voice=True)
+# SF3C (DW04, 2026-12-08): the stereo filter on CFEM (the 3-band compressor, the flanger, Elektron's delay, MRB)
+RECIPES["SF3C"] = sf_recipe_cf("SF3C", "CFEM")
+# SF4C (T002, 2026-12-08): the stereo filter on CFEM with its state in L1 gaps (SF3C's DDR state stopped the DSP at boot)
+RECIPES["SF4C"] = sf_recipe_cf_l1("SF4C", "CFEM")
 
 # SX05 (2026-11-07, diagnostic): EEES's DSP with a floor of 1e-12 (-240 dB) kept inside the spring (a DC into its input,
 # +-1e-12 at 12 kHz into the pre-delay ring), so that no state of it decays to zero or to the underflow range after the
@@ -1884,6 +1960,19 @@ def build(name, out_root=ROOT / "out/T3.8", odir=None):
             ddr_slot["constant_data"] = "%#x-%#x" % tuple(rec["dmda_ddr"])
             if not (dlo + dn <= rec["dmda_ddr"][0] and rec["dmda_ddr"][1] <= dlo + dsize):
                 problems.append(f"{dwhy}: the constant data {rec['dmda_ddr']} is not after the slot inside the region")
+    if rec.get("ddr_slot2"):
+        # SF3C: a second DDR slot (SfSlot) in the same region, after the first and before its constant data
+        dname2, dlo2, dsize2, dwhy2 = rec["ddr_slot2"]
+        dn2 = symbol_word(e, sym, dname2)
+        ddr_slot["second"] = {"what": dwhy2, "core": "%#x-%#x" % (dlo2, dlo2 + dn2), "bytes": dn2,
+                              "slot_bytes": dsize2}
+        dlo, dsize = rec["ddr_slot"][1], rec["ddr_slot"][2]
+        if dn2 > dsize2:
+            problems.append(f"{dwhy2}: {dn2} bytes, more than its {dsize2}")
+        if dlo2 < dlo + ddr_slot["bytes"]:
+            problems.append(f"{dwhy2}: starts inside the first slot ({ddr_slot['core']})")
+        if dlo2 + dsize2 > (rec["dmda_ddr"][0] if rec.get("dmda_ddr") else dlo + dsize):
+            problems.append(f"{dwhy2}: runs into the constant data or past the region")
     if problems:
         raise SystemExit("layout check failed:\n  " + "\n  ".join(problems))
     stream = st.to_bytes()
@@ -2010,10 +2099,14 @@ def function_table(rec, bdir, e):
                for a in rec.get("asm2", [])]
     asm1 = [p for p in asm_eff if ".SECTION/SW seg_swco;" in p.read_text()]
     asm3 = [p for p in asm_eff if ".SECTION/SW seg_t38c3;" in p.read_text()]
+    asm2c = [p for p in asm_eff if ".SECTION/SW seg_t38c2;" in p.read_text()]     # SF3C: sf_loops.s in code2
+    st3_in_c2 = rec.get("stubs3") and rec.get("stubs3_seg") == "seg_t38c2"      # SF3C: the SF stubs in code2
     order = {"t38_code": [bdir / "stubs.s"] + stem(rec["c"]) + asm1,      # MR03: block-1 assembly (faulttone.s)
-             "t38_code2": stem(rec.get("c2", [])) + stem(rec.get("c2_tail", []))
+             "t38_code2": stem(rec.get("c2", [])) + stem(rec.get("c2_tail", [])) + asm2c
+             + ([bdir / "stubs3.s"] if st3_in_c2 else [])
              + ([bdir / "stubs2.s"] if rec.get("stubs2") else []),
-             "t38_code3": stem(rec.get("c3", [])) + asm3 + ([bdir / "stubs3.s"] if rec.get("stubs3") else []),
+             "t38_code3": stem(rec.get("c3", [])) + asm3
+             + ([bdir / "stubs3.s"] if rec.get("stubs3") and not st3_in_c2 else []),
              "t38_code4": stem(rec.get("c4", []))}
     if rec.get("fit"):
         # TE01: the split files' functions of each region last, in the link's order
