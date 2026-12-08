@@ -837,21 +837,31 @@ def sf_stubs(slot):
 SF_SLOT_F = (0x308400, 0x30a400)
 
 
-def sf_recipe(name, base):
+def sf_late_stubs(stubs):
+    """SF2: the post-filter stages' stubs pass R8, R4, R12 to sf_late (its voice from the buffer)"""
+    out = []
+    for nm, steps in stubs:
+        if nm.startswith("sfh_late"):
+            steps = [("c", "sf_late", ["R8", "R4", "R12"])] + steps[1:]
+        out.append((nm, steps))
+    return out
+
+
+def sf_recipe(name, base, late_per_voice=False):
     rec = pack_recipe(base, allow_eeee=True)
     if "F" in base[1]:
         if "C" in base[0]:
             raise SystemExit(f"{name}: the compressor's code fills code3, SfSlot's place in a flanger build")
         slot, end = SF_SLOT_F
         rec["what"] = f"{name}: the stereo Multimode filter (SF01) on " + rec["what"]
-        rec["cdefs"] = [f"SF_SLOT_ADDR=0x{slot:x}u"]
+        rec["cdefs"] = [f"SF_SLOT_ADDR=0x{slot:x}u"] + (["SF_LATE_PER_VOICE"] if late_per_voice else [])
         rec["c3"] = rec["c3"] + ["tools/dspsplice/src/sf_glue.c"]
         rec["asm2"] = rec.get("asm2", []) + ["tools/dspsplice/src/sf_loops.s"]
         rec["asm2_subst"] = {"sf_loops": [
             (".SECTION/SW seg_swco;", ".SECTION/SW seg_t38c3;", 1),
             ("DM (0x300030)", f"DM (0x{slot + 0x30:X})", 1), ("DM (0x300034)", f"DM (0x{slot + 0x34:X})", 1),
             ("DM (0x30003C)", f"DM (0x{slot + 0x3c:X})", 1), ("DM (0x300004)", f"DM (0x{slot + 0x04:X})", 1)]}
-        rec["stubs3"] = sf_stubs(slot)
+        rec["stubs3"] = sf_late_stubs(sf_stubs(slot)) if late_per_voice else sf_stubs(slot)
         rec["stubs3_seg"] = "seg_t38c3"
         rec["hooks"] = rec["hooks"] + SF_HOOKS
         rec["fills_sym"] = rec["fills_sym"] + [((slot, end), "sf_slot_bytes",
@@ -878,6 +888,9 @@ def sf_recipe(name, base):
 RECIPES["SF1E"] = sf_recipe("SF1E", "EEEE")
 RECIPES["SF1M"] = sf_recipe("SF1M", "EEEM")
 RECIPES["SF1F"] = sf_recipe("SF1F", "EFEM")
+# SF2F (DW03, 2026-12-08): SF1F with the post-filter stages' mono kept to their own voice (sf_glue.c SF_LATE_PER_VOICE):
+# the owner's report (DWK1: the stereo gone) fits BW.RT on POST on one voice making every voice mono (verified in sharcvm)
+RECIPES["SF2F"] = sf_recipe("SF2F", "EFEM", late_per_voice=True)
 
 # SX05 (2026-11-07, diagnostic): EEES's DSP with a floor of 1e-12 (-240 dB) kept inside the spring (a DC into its input,
 # +-1e-12 at 12 kHz into the pre-delay ring), so that no state of it decays to zero or to the underflow range after the

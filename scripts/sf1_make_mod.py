@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""SF1 (notes/SF01 stage 3): write vendor/elekloader/examples/filter-spread-dn2/mod.json, filter-spread-dn2 0.1, the
+"""SF1 (notes/SF01 stage 3): write vendor/elekloader/examples/filter-spread-dn2/mod.json, filter-spread-dn2 0.2, the
 SPRD knob of the stereo Multimode filter, every site checked against the stock image first. Row 0x3d (sound slot
 k 80, "Delay Time" of the amp group, on no page in stock, stored as id 86, sent in each voice's frame row word 55,
 never read by the stock DSP): long name "Stereo Spread", group name "Filter" (the stock string FLTR rows use), knob
@@ -58,12 +58,20 @@ sites = [
      'note': 'row 0x3d +0x2c group name: "Amp" -> "Filter" (the stock string of the FLTR rows)'},
     {'addr': '0x%08x' % (a + SHORT), 'stock': rd(a + SHORT, 4).hex(), 'op': 'ptr', 'target': 'fsp_short',
      'note': 'row 0x3d +0x30 knob label: "DEL" -> "SPRD"'},
+    # 0.2 (DWK2): FLTR 2's draw (0x4006e7d4) asks for a knob picture for rows 44 + n, n <= 16, with bit n of 0x100c1
+    {'addr': '0x4006e946', 'stock': '7010', 'op': 'bytes', 'new': '7011',
+     'note': 'FLTR 2 draw: moveq #16 -> #17, the picture mask covers rows 44..61'},
+    {'addr': '0x4006e95a', 'stock': '000100c1', 'op': 'bytes', 'new': '000300c1',
+     'note': 'FLTR 2 draw: andi.l #0x100c1 -> #0x300c1, row 61 (0x3d, SPRD) gets its picture'},
 ]
+for s_ in sites[3:]:
+    if rd(int(s_['addr'], 16), len(s_['stock']) // 2).hex() != s_['stock']:
+        raise SystemExit('not stock at %s' % s_['addr'])
 
 strip = lambda ss: [{k: v for k, v in s.items() if k != 'note'} for s in ss]      # noqa: E731
 mod = {
     'id': 'filter-spread',
-    'version': '0.1',
+    'version': '0.2',
     'title': 'Stereo filter SPRD knob (SF1)',
     'category': 'Examples',
     'license': 'GPL-2.0-or-later',
@@ -72,12 +80,13 @@ mod = {
                    'filter page (FLTR 2) gets SPRD on knob B, "Stereo Spread", 0..127, default 0 (mono, as stock). '
                    'It is the hidden stock row "Delay Time" (sound slot 80), which Elektron\'s code already saves with '
                    'the sound, takes p-locks on and sends to the DSP per voice; the stock DSP never reads it. No MIDI '
-                   'CC, no LFO destination. On a stock DSP the knob does nothing.',
+                   'CC, no LFO destination. 0.2: its picture, the two channels\' peaks moving apart. On a stock DSP '
+                   'the knob does nothing.',
     'device': 'digitone-mk2',
     'os': '1.12',
     'sources': ['filter_spread.c'],
     'subscribe': [{'event': 'ev_tick', 'fn': 'fsp_tick', 'order': 50}],
-    'exports': ['fsp_state', 'fsp_ticks'],
+    'exports': ['fsp_state', 'fsp_ticks', 'fsp_gvalue', 'fsp_gx', 'fsp_gy', 'fsp_gflag', 'fsp_gcount'],
     'sites': strip(sites),
     'requires': ['core'],
 }

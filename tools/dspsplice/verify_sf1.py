@@ -10,7 +10,7 @@ and RESO to --res (default 64):
           the reference at FREQ - S/2 (largest difference over the second half of the run: the coefficient smoothers
           glide from the dump's cutoff in both, the sums are rounded differently); the two sides differ; n_bad 0;
   load    instructions a block against the reference, worst and mean.
-usage: verify_sf1.py [SF1E|SF1M|SF1F] [--blocks NB] [--cut C] [--res R] [--sprd S]
+usage: verify_sf1.py [SF1E|SF1M|SF1F|SF2F] [--blocks NB] [--cut C] [--res R] [--sprd S]
 """
 import argparse
 import json
@@ -25,7 +25,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
 import verify_sfp1 as P  # noqa: E402
 
-REF = {"SF1E": "EEEE", "SF1M": "EEEM", "SF1F": "EFEM"}    # SF1F: the daily build (12-03)
+REF = {"SF1E": "EEEE", "SF1M": "EEEM", "SF1F": "EFEM", "SF2F": "EFEM"}    # SF1F: the daily build (12-03); SF2F DW03
 SPRD_W = 0xda + 2 * 55           # every voice row's k 80 word: SPRD
 
 

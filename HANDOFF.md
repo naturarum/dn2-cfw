@@ -1777,3 +1777,40 @@ week's answers against: the old busy project that stopped SF1M's DSP at load (lo
 freeze when the cable is plugged in after entering it, POOL's missing highlight in the DEST list. Parked until the owner
 asks: degree transpose, direct jump, keyboard hold, the sequencer study, the 6-op FM machine. The boot-screen session's
 boot-mark 0.3 (BMEM) comes after the week, as DWK2.
+
+## 2026-12-03: BM01, Digiwerk's own start-up animation (boot-mark 0.3, BMEM)
+
+The owner asked to personalize the boot screen further. The power-on screen is the bootloader's (only its 4-letter
+version field is ours, already the build name). The main OS has **five** start-up animations (tunnel, boombox, MORE IS
+MORE, portrait, dither; lists at 0x4028c694..c6d4); nothing seeds the random generator, so only the tunnel ever plays.
+All five rendered offline and shown with three mockups; the owner picked **scan and wave with a version line** (vault
+code/Digitone2/Boot screen/). **boot-mark 0.3** (fork examples/boot-mark-dn2, generator scripts/bm1_make_boot.py, link
+record scripts/bm1_build.py -> out/BM1): the first list's pointer -> bm_intro, which calls the stock tunnel every frame
+(so the boot keeps its stock timeline) and draws over it; 175 frames; the line shows "0.4" and the build's name from the
+header cache. A first draft that replaced the tunnel was **refused by the brick checker** (check 8: the UI task started
+early and parked before the 400M rung; the harness never released it; out/BMEM-draft150/, notes/BM01 section 5).
+**BMEM** (pack_build.py `STAB['BMEM']` = VTEM's mods + `['BM1']`): offline frames = the model's; real boot in the
+emulator: the animation the right way up, "0.4  BMEM"; brick checker **ACCEPT 12/12**; out/device-tests-bmem/, vault
+"Boot animation test (BMEM)". For DWK2: add `'BM1'` to its STAB link records (boot-mark 0.3 wins over 0.2 by id).
+Nothing committed.
+
+## 2026-12-08: DW03, the daily build's third version (DW02 + the BW.RT fix)
+
+The owner, five days into the DWK1 week: "testing is going well ... stable as heck so far!" Builds are named **DW + two
+digits** from now on (the owner; DWK1 counts as DW01). Their asks and what came of them:
+- **SPRD's picture** ("just the peaks drifting apart", like the Tonverk's): filter-spread 0.2 (link record SF2,
+  `scripts/sf2_build.py`), two data sites in FLTR 2's draw and our own glyph invoker; notes/SF01 section 8e.
+- **The start-up animation** in the next build: boot-mark 0.3 (BM1, the boot session's BMEM, 12/12).
+- **The reverb's CHAR confined to character** ("size needs to be one parameter ... same goes for decay time"): MRB 0.2,
+  tables only (every character the hall's mean line length, one pre-delay and early-tap span, decay scale 1, the
+  output gains rebalanced); mrbcheck 39/39 bit-identical, cost unchanged; renders out/morph/char-only/; notes/MR02.
+- **"stereo gone after switching filters"**: not reproduced (sharcvm, the ColdFire emulator, digikit's coupled emulator
+  with DWK1 registered locally, all five filters and back). A cause that fits, verified: BW.RT on POST on one voice made
+  every voice mono (SF1's whole-block `late`). **SF2F** keeps only that voice mono (`SF_LATE_PER_VOICE`,
+  `verify_sf_bwrt.py`); the owner said do it for DW03.
+- "a few points above stock" was a guide for live stability, not a hard rule (memory updated).
+- Explained: MRB's knobs, WOW's rates (0.55 + 0.13 Hz, picked, not a standard; depth on purpose above a real deck's).
+**DW02** (`STAB['DW02']`, SF1F rebuilt with MRB 0.2) was built and brick-checked (ACCEPT 12/12) but superseded before handover by
+**DW03** (`STAB['DW03']` = SF2F, the same main OS byte for byte; brick checker ACCEPT 12/12, sha256 6c0f9c7c...): out/device-tests-dw03/ (TESTS.md, SHA256SUMS,
+preview/ the SPRD pictures). pack_build all ok. Next: the owner flashes DW03; then the commit and, after DW03 has run on
+the unit, the announcement of the direction (one build instead of picking effects) with the patcher reduced to it.

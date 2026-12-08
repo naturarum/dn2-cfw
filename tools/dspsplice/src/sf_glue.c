@@ -55,7 +55,8 @@ typedef struct {
     uint32_t inited;                     /* bit v: the right record of voice v has been copied from the left */
     uint32_t pending;                    /* bit v: Elektron initialised voice v's record: copy it again */
     uint32_t has_r;                      /* bit v: the right channel of voice v is valid this block */
-    uint32_t late;                       /* nonzero: a stage after the filter ran this block: stay mono */
+    uint32_t late;                       /* nonzero: a stage after the filter ran this block: stay mono (SF2: bit v
+                                            voice v stays mono, bit 16 the whole block) */
     uint32_t gate;                       /* nonzero: the ramp and the split run (Elektron's R9 != R11) */
     uint32_t n_post;                     /* blocks seen by sf_post */
     uint32_t n_stereo;                   /* voice-blocks written in stereo */
@@ -68,6 +69,10 @@ typedef struct {
     uint32_t arec[SF_NV][AMP_WORDS];     /* the copies of the amp envelope records */
     float rb[SF_NV][SF_N];               /* the right channels */
     float scratch[SF_N];
+#ifdef SF_LATE_PER_VOICE
+    uint32_t late_voice;                 /* SF2: post-filter stages seen with their voice found */
+    uint32_t late_unknown;               /* ... and without (that block stays mono, as SF1) */
+#endif
 } SfSlot;
 
 /* sf_loops.s */
@@ -314,14 +319,25 @@ void sf_post(void)
     uint32_t bits;
     const float *gp;
     float *dst;
+#ifdef SF_LATE_PER_VOICE
+    uint32_t late;
+#endif
     sf_check_magic();
     s->n_post = s->n_post + 1;
     bits = s->has_r;
     s->has_r = 0;
+#ifdef SF_LATE_PER_VOICE
+    late = s->late;
+    s->late = 0;
+    if ((late & 0x10000u) != 0 || s->gate == 0)
+        return;
+    bits = bits & ~late;
+#else
     if (s->late != 0 || s->gate == 0) {
         s->late = 0;
         return;
     }
+#endif
     for (v = 0; v < SF_NV; v++) {
         if ((bits & (1u << v)) == 0)
             continue;
@@ -378,8 +394,32 @@ void sf_init(uint32_t rec)
     s->pending = s->pending | (1u << v);
 }
 
+#ifdef SF_LATE_PER_VOICE
+/* SF2 (DW03, the owner's report 12-08: BW.RT on POST on one track made every track mono): a stage placed after the
+ * filter ran on a voice: that voice stays mono this block (the right channel does not get those stages), the others
+ * stay stereo. The voice from its buffer (0x804acf90 + 0x80 v), in R8, R12 or R4 of the stage's call; none of them:
+ * the whole block stays mono, as SF1 */
+void sf_late(uint32_t r8, uint32_t r4, uint32_t r12)
+{
+    SfSlot *s = SLOT;
+    uint32_t v;
+    v = sf_buf_voice(r8);
+    if (v >= SF_NV)
+        v = sf_buf_voice(r12);
+    if (v >= SF_NV)
+        v = sf_buf_voice(r4);
+    if (v >= SF_NV) {
+        s->late = s->late | 0x10000u;
+        s->late_unknown = s->late_unknown + 1;
+        return;
+    }
+    s->late = s->late | (1u << v);
+    s->late_voice = s->late_voice + 1;
+}
+#else
 /* a stage placed after the filter ran: this block stays mono (SFP1 does not copy those stages to the right) */
 void sf_late(void)
 {
     SLOT->late = 1;
 }
+#endif

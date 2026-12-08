@@ -65,3 +65,31 @@ compiler-fix pass), stack 592 B, state 104 KB of the stock reverb's 364 KB.
 - Code size: 22.5 KB, more than the spring's 13.6 KB in code2; fitting it in the proven code space is the
   build step's work.
 - Like the spring, MRB's output reaches exact 0 in silence (the flushes); see SP02 section 8 before a unit build.
+
+## MRB 0.2: CHAR is character only (DW02, 2026-12-08)
+
+The owner, after a few days with DWK1: "it seems like character also changes the size and that's what I feel like I'm
+hearing ... size needs to be one parameter and nothing else changes size. same goes for decay time. CHAR really needs
+to be confined to its character and nothing else." Right: each end point carried its own line lengths (room mean
+14.25 ms, hall 55.5, spring 67), pre-delay (2, 28, 18 ms), early-tap span (35, 70, 40 ms) and decay scale (0.35, 1,
+0.9), so CHAR moved the size, the pre-delay and the decay time with the character.
+
+The change (`fx/mrb.c`, tables only; the shipped tables kept in `out/morph/mrb_v2.c`):
+- every end point's lines at the hall's mean, 55.5 ms, their own ratios kept: room 31.2 / 44.8 / 60.4 / 85.7, spring
+  45.6 / 52.2 / 58.8 / 65.4 (hall unchanged);
+- the same built-in pre-delay (16 ms) and early-tap span (48 ms) everywhere, both still scaled gently by SIZE; PRE adds
+  on top as before;
+- decay scale 1 everywhere: T60 = 0.3 s x 2^(6.907 DEC) at every CHAR (the absorption is worked out per line from T60
+  and the line's own length, so the lines' lengths do not move it);
+- the output gain re-balanced (room 0.8 -> 1.41, spring 1.45 -> 1.42) so the characters are equally loud: the pad at
+  SIZE/DEC 64, TONE 70 measures -11.0, -11.4, -10.9, -12.3, -10.9 dB at CHAR 0, 32, 64, 96, 127 (before: -15.7,
+  -11.3, -11.0, -9.8, -12.5) [verified: the Mac build, renders through out/morph/ab/mrbr.c, measured with its compare.py].
+- CHAR keeps: the lines' ratios, the early taps' level, the coupling, the spring's dispersion, the line modulation,
+  the input band, the diffusion and the output gain.
+
+A small room is now CHAR 0 with SIZE low (SIZE 0 gives the old room's line lengths, 0.25 x 55.5 = 14 ms mean).
+
+Checked: mrphcheck `--src mrb` (39 cases, 1 s): every case and the state bit-identical SHARC = Mac, cost unchanged
+(19.0k still, 20.4-20.9k moving) [verified: `out/morph/mrbcheck_v3.json`]. EFEM and SF1F's DSP rebuilt with it;
+verify_sf1 SF1F PASS (SPRD 0 bit-exact against the new EFEM, the spread exact, worst block 59.6 %). Before/after
+renders (chords, drums, pluck; room, hall, spring; SIZE/DEC 64, TONE 70, dry + 0.6 wet): `out/morph/char-only/`.

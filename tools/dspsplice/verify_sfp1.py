@@ -64,7 +64,7 @@ def make(name, spread=None, cut=None, res=None):
     if spread is not None:
         vm.wrf(int(info["symbols"]["sf_spread"], 16), [spread])
     # MRB's state and constants (the stock reverb's DDR region) stay as its init left them: the dump is stock's
-    keep = [(0x80000018, 0x8005912c), (0x80058000, 0x80059000)] if name in ("EEEM", "SFPM", "SF1M", "EFEM", "SF1F") else []
+    keep = [(0x80000018, 0x8005912c), (0x80058000, 0x80059000)] if name in ("EEEM", "SFPM", "SF1M", "EFEM", "SF1F", "SF2F") else []
     d, ok, skipped = emudump.from_dump(DUMP, vm=vm, keep=keep)
     vm.lib.vm_set_align_strict(vm.h, 0)
     for r in range(16):

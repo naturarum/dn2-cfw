@@ -245,3 +245,36 @@ design, never called Slink in public.
 ## 8d. SF1M/SF1E on the unit (3 Dec 2026)
 
 SF1E: all good. SF1M: tests 1-6, 8, 9 ok (the owner: "panning behavior is perfect", "plock works great"); the knob has no picture (known). **Test 7 failed:** loading one old, very busy project (made on stock, before Digiwerk; "many full banks and patterns") stopped the DSP **during loading** with a very high tone (a fault tone; 6 kHz is "any other interrupt", e.g. a float error, or the abort's 1.5 + 6 kHz); a restart recovered, projects made on Digiwerk load fine. Not yet known: whether the same project loads on VTEM (EEEM's DSP, no stereo filter), which decides between the stereo filter and the base/MRB; a SysEx dump of the project is asked for. Candidates [inferred]: the old project's sounds carry nonzero k 80 (stored id 86, the old hidden "Delay Time") or other values that drive the new path into an untested state during the load's parameter changes; or a load-time transient MRB never met.
+
+## 8e. DW02 and DW03: SPRD's picture, the filter-switch report, BW.RT (2026-12-08)
+
+**The owner's report on DWK1:** "If I switch to a non-stereo filter on a track and switch back to the multi-mode, then
+it's lost its stereo. It doesn't come back."
+- **Not reproduced.** In sharcvm (the chord, `verify_sf_switch.py`: every voice's machine word 0 -> 1..5 -> 0) the
+  stereo comes back after each filter [verified]. In the ColdFire emulator (DWK1, `scripts/dw02-switch.script`):
+  SPRD 24, MACHINE SEL (FUNC + SYN on the FLTR page) LOWPASS 4, then MULTI-MODE: k 80 stays 24 in every voice row of
+  the parameter mirror, and no other mirror word differs [verified]. In digikit's coupled emulator (DWK1 registered
+  locally in its `devices/digitone-ii.toml`, ready state built with its existing binaries, `out/spring-stop-
+  investigation/emu/dw02-cycle.json`): SPRD set, a note, each of the five other filters with a note, MULTI-MODE again
+  with a note: left - right after every return the same as before (rms 0.00327 on rms 0.032), 0 on the others
+  [verified].
+- **A cause that fits: BW.RT on POST.** `sf_late` (the hooks at the three stages placed after the filter) kept the
+  whole block mono: one voice with its base-width filter after the filter (BW.RT, FLTR 2 knob G, k 78, row word 53,
+  0x100 = POST) made every voice of every track mono for as long as it sounded (`verify_sf_bwrt.py SF1F`: POST on voice
+  row 0 alone -> 16 stereo voice-blocks of 960, left = right) [verified]. The owner is asked whether a track had POST.
+- **The fix, SF2F** (`SF_LATE_PER_VOICE`, recipe SF2F): the late stubs pass R8, R4, R12; `sf_late` finds the voice
+  from its buffer (0x804acf90 + 0x80 v) and marks only that voice mono (bit v of `late`; bit 16, the whole block, when
+  no register holds a voice buffer, as SF1). `verify_sf_bwrt.py SF2F`: POST on voice row 0 -> 901 stereo voice-blocks,
+  left/right 0.47, every late stage's voice found (59 found, 0 not); POST everywhere -> mono, as it must (the right
+  channel does not get the stages after the filter) [verified]. `verify_sf1.py SF2F` PASS (SPRD 0 bit-exact against
+  EFEM, the spread exact, worst block 59.6 %). Known limit kept: on a voice with BW.RT on POST, SPRD does nothing.
+
+**SPRD's picture (filter-spread 0.2, SF2 link record `scripts/sf2_build.py`):** FLTR 2's own draw (FilterPageView
+vslot04 0x4006ef2a -> page 13's routine 0x4006e7d4) asks ParameterPageView's knob cell (0x4006448a) to skip the picture
+for every row except 44, 50, 51 and 60 (the mask 0x100c1 over rows 44..60); two data sites widen it to rows 44..61 and
+row 61 (0x3d). Row 0x3d's display entry's invoker (+0x20) is `fsp_glyph(functor, value 0..0x7f00, bmp, x, y, flag)`:
+two peaks (a 17-wide shape table), 0..5 px each way from the middle. Drawn on the real page in the emulator at SPRD 0,
+8, 32, 64, 127 (`out/SF2/emu/sf2-glyph/`; value, x 50, y 34 as read back) [verified]; the shape then made symmetric.
+
+**DW02** (DWK1 + boot-mark 0.3 + filter-spread 0.2 + MRB 0.2 on SF1F's rebuilt DSP) and **DW03** (the same on SF2F)
+were built by `pack_build.py`; their brick checks: see HANDOFF.

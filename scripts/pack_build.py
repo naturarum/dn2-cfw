@@ -59,7 +59,7 @@ SAME_MAIN = {'CFTE': 'UM04'}
 # section of build.py's SF recipes (the pack's DSP plus the stereo filter's 12 hooks, src/sf_glue.c)
 # SF01 stage 3: SF1E and SF1M, the stereo filter with its SPRD knob (filter-spread, FLTR 2 knob B, pinned by SF1's link
 # record, scripts/sf1_names_build.py); the stage-2 probes SFP1 and SFPM were built from the stage-2 DSP recipes (removed)
-PROBES = {'SF1E': 'EEEE', 'SF1M': 'EEEM', 'SF1F': 'EFEM'}    # SF1F (12-03): the stereo filter on EFEM
+PROBES = {'SF1E': 'EEEE', 'SF1M': 'EEEM', 'SF1F': 'EFEM', 'SF2F': 'EFEM'}    # SF1F (12-03): the stereo filter on EFEM; SF2F (12-08) its BW.RT fix
 # ST1, the stability pack (notes/CS02-community-sweep.md, 2026-11-30): a pack's build with lfo-dejavu 0.3 (0.2 + the
 # MIDI LFO freeze fix) for 0.2 and stability 0.1 (song guard, the faster frame send) before usb-multi, both pinned by
 # ST1's link record (scripts/st1_build.py); the DSP is the named pack's. VT1 (12-03): the same plus vitel2's BLOCKS,
@@ -78,12 +78,18 @@ STAB['D04A'] = ('EFEM', VT_MODS + ['delay-wow'], ['PT1', 'DW1'])
 # stereo filter (SF1F's DSP: EFEM + SF, SfSlot and the filter's code moved to code3, tools/dspsplice/build.py) and its
 # SPRD knob (filter-spread)
 STAB['DWK1'] = ('SF1F', VT_MODS + ['delay-wow'], ['PT1', 'DW1'])
+# DW02 (12-08, the owner: builds are DW + two digits from now on, DWK1 counting as DW01): DWK1 with boot-mark 0.3
+# (BM1, the scan-and-wave start-up) and filter-spread 0.2 (SF2: SPRD's picture, the two peaks)
+STAB['DW02'] = ('SF1F', VT_MODS + ['delay-wow'], ['PT1', 'DW1', 'BM1', 'SF2'])
+# DW03 (12-08): DW02 on SF2F's DSP (tools/dspsplice: a voice whose base-width filter runs after the filter, BW.RT on
+# POST, stays mono alone; in SF1F it made every voice mono, the owner's report on DWK1)
+STAB['DW03'] = ('SF2F', VT_MODS + ['delay-wow'], ['PT1', 'DW1', 'BM1', 'SF2'])
 SF_KNOB = 'filter-spread'
 # where each mod file comes from: the build whose manifest pins it, and the folders that hold the files
 MOD_SRC = [('BA05', None), ('TE01', 'echo-names'), ('SP02', 'spring-names'), ('UM04', 'usb-multi'),
            ('MR03', 'morph-names'), ('SF1', SF_KNOB)]
 WHERE = [os.path.join(OUT, d, 'mods') for d in ('BA05', 'TE01', 'SP02', 'UM04', 'DJ01', 'FL02', 'FL01', 'OB01', 'MR03', 'SF1',
-                                                 'ST1', 'VT1', 'PT1', 'BM1', 'DW1')] + [
+                                                 'ST1', 'VT1', 'PT1', 'BM1', 'DW1', 'SF2')] + [
     os.path.join(OUT, 'CMP4', 'main', 'mods')]
 log = T.log
 

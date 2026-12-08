@@ -43,24 +43,30 @@
 #define MB_HS11     0.850563043f
 
 /* the three end points of CHAR, in the order of the MBC_ fields (no negative numbers: selcc mis-emits them
-   in static tables). From MRPH's: lines 0-3 of its eight */
+   in static tables). From MRPH's: lines 0-3 of its eight. MRB 0.2 (DW02, the owner 2026-12-08: "size needs to be
+   one parameter and nothing else changes size. same goes for decay time. CHAR really needs to be confined to its
+   character"): every end point's lines have the hall's mean, 55.5 ms (room and spring scaled, their ratios kept),
+   the same pre-delay (16 ms) and early-tap span (48 ms), and decay scale 1, so SIZE alone sets the size, DEC alone
+   the decay time (T60 = 0.3 s x 2^(6.907 DEC)) and PRE the pre-delay; CHAR keeps the rest: the lines' ratios, the
+   early taps' level, the coupling, the spring's dispersion, the modulation, the input band, the diffusion and the
+   output gain, which keeps the characters equally loud */
 static const float MB_ROOM[MBC_N] = {
-    8.0f, 11.5f, 15.5f, 22.0f,
-    2.0f, 0.6f, 35.0f, 0.35f,
+    31.2f, 44.8f, 60.4f, 85.7f,
+    16.0f, 0.6f, 48.0f, 1.0f,
     1.0f, 1.0f, 0.0f,
-    0.08f, 0.35f, 90.0f, 16000.0f, 0.9f, 0.8f
+    0.08f, 0.35f, 90.0f, 16000.0f, 0.9f, 1.41f
 };
 static const float MB_HALL[MBC_N] = {
     31.0f, 47.0f, 61.0f, 83.0f,
-    28.0f, 0.3f, 70.0f, 1.0f,
+    16.0f, 0.3f, 48.0f, 1.0f,
     1.0f, 1.0f, 0.0f,
     0.45f, 0.5f, 25.0f, 14000.0f, 1.0f, 1.0f
 };
 static const float MB_SPRING[MBC_N] = {
-    55.0f, 63.0f, 71.0f, 79.0f,
-    18.0f, 0.0f, 40.0f, 0.9f,
+    45.6f, 52.2f, 58.8f, 65.4f,
+    16.0f, 0.0f, 48.0f, 1.0f,
     0.7f, 0.7f, 0.7f,
-    0.15f, 2.5f, 160.0f, 3200.0f, 0.25f, 1.45f
+    0.15f, 2.5f, 160.0f, 3200.0f, 0.25f, 1.42f
 };
 static const float MB_LFORATIO[MB_NL] = { 1.0f, 1.37f, 0.71f, 1.93f };
 static const float MB_SPREAD[MB_NSL] = { 1.0f, 0.93f };
