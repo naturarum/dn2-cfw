@@ -5,6 +5,8 @@
 #   make                       PACKS="OB01": the pack(s), then out/patcher/cli/OB01/digiwerk-patch
 #   make PACKS="CMP4 OB01 FL01"   three packs, listed in this order: out/patcher/cli/CMP4+OB01+FL01/digiwerk-patch
 #   make app PACKS="..."       the app with those packs, unsigned (app/build.sh): out/patcher/app/SET/Digiwerk Patcher.app
+#   make web                   the web patcher for web/release.json's build: its pack, the screens, out/patcher/web/,
+#                              then web/test.mjs
 #   make test                  test.sh: every pack byte for byte, one-pack and three-pack tools, the refusals, and the
 #                              app's core path (app/test.sh)
 #   make clean                 removes out/patcher/
@@ -39,10 +41,17 @@ $(ROOT)/out/patcher/%/patch.bin: $(ROOT)/out/$$*/$$*.syx mkpatch.py stockcheck.p
 app: $(PATCHES)
 	sh app/build.sh $(PACKS)
 
+# the web patcher for the one build (README.md, For the maintainer): web/release.json names it
+BUILD   := $(shell $(PYTHON) -c "import json; print(json.load(open('web/release.json'))['build'])")
+web: $(ROOT)/out/patcher/$(BUILD)/patch.bin
+	$(PYTHON) web/screens.py
+	node web/build.mjs
+	node web/test.mjs $(BUILD)
+
 test:
 	sh test.sh
 
 clean:
 	rm -rf $(ROOT)/out/patcher
 
-.PHONY: app test clean
+.PHONY: app test clean web

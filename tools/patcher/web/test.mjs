@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // test.mjs - the web patcher's core (dn2patch.js, unzip.js) against the C core's results, in Node:
-//   node tools/patcher/web/test.mjs [ID ...]          (default: all fourteen 0.3 packs; the release ships eight)
+//   node tools/patcher/web/test.mjs [ID ...]          (default: release.json's build, the one the page ships)
 // For every pack (out/patcher/ID/patch.bin, as `make` makes it): the build from Elektron's .syx and from Elektron's
 // .zip, byte for byte out/ID/ID.syx (the build the brick checker passed and the C core rebuilds); the pack's fields;
 // the build itself recognised; wrong files refused with the C core's message and no output.
@@ -11,9 +11,10 @@ import { dirname, join } from 'node:path';
 import * as core from './dn2patch.js';
 import { extract } from './unzip.js';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const REL = 'CFEE CFTE CFES EFTS CETE CEES EFTE EFES EETS CEEE EFEE EETE EEES EEEE'.split(' ');
+const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '..', '..', '..');
+const REL = [JSON.parse(readFileSync(join(HERE, 'release.json'), 'utf8')).build];
 const ids = process.argv.length > 2 ? process.argv.slice(2) : REL;
+const OTHERS = ['DW04', 'CFTE', 'EEEM', ...REL];   // another build of ours, for the refusal (the first one here)
 const read = p => new Uint8Array(readFileSync(join(ROOT, p)));
 const sha = b => createHash('sha256').update(b).digest('hex');
 let failed = 0;
@@ -56,7 +57,7 @@ for (const id of ids) {
         const r = core.run(pack, input);
         check(r.status === core.NOT_STOCK && !r.out && re.test(r.msg), `${id}: ${what} refused: "${r.msg.split('\n')[0]}"`);
     }
-    const other = REL.find(x => x !== id);
+    const other = OTHERS.find(x => x !== id && existsSync(join(ROOT, `out/${x}/${x}.syx`)));
     const r = core.run(pack, read(`out/${other}/${other}.syx`));
     check(r.status === core.NOT_STOCK && /a custom OS/.test(r.msg), `${id}: another build (${other}) refused`);
 }

@@ -79,7 +79,8 @@ HDR = 104
 META = (('title', 63), ('description', 159), ('record', 159), ('tested_on_unit', 31), ('brickcheck', 159),
         ('effects', 63), ('base', 63), ('dsp_code_bytes', 15), ('dsp_state_bytes', 15), ('dsp_load_percent', 15))
 # key, most bytes (dn2patch.h's dn2p_info)
-EFFECTS = {'cmp3': '3-band compressor', 'flng': 'flanger', 'tape': 'tape echo', 'spng': 'spring reverb'}
+EFFECTS = {'cmp3': '3-band compressor', 'flng': 'flanger', 'tape': 'tape echo', 'spng': 'spring reverb',
+           'mrb': 'MRB, the morphing reverb', 'sprd': 'stereo filter'}     # 0.4: mrb, sprd
 BASE = {'djvu': 'D\u00e9j\u00e0 vu LFO', 'key': 'KEY wave', 'onehalf': 'LFO ONE and HALF',
         'arp': 'Arp SHUF, RAND and TM', 'midiarp': 'Arp on MIDI tracks', 'intro': 'Digiwerk intro',
         'usb': 'Multitrack USB audio', 'overbridge': 'Overbridge works'}   # the base: light main-OS features (catalog.json has their manual entries)
