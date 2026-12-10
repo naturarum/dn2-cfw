@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# the arpeggiator: MODE stepped through to SHUF, RAND, TM; TM with one held note
+# run: scripts/pack-emu.sh DW04 run t63b_live scripts/web-arp.script
+# for tools/patcher/web (screens.py); a number in a screen's name counts the encoder detents sent, not the value shown (the firmware speeds up fast turns)
+wait-emu 0.5
+tap v                # ARP: the arpeggiator menu
+wait-emu 0.8
+wait-emu 0.2
+png a00
+tap 1
+wait-emu 0.2
+wait-emu 0.3
+png a01
+tap 1
+wait-emu 0.2
+wait-emu 0.3
+png a02
+tap 1
+wait-emu 0.2
+wait-emu 0.3
+png a03
+tap 1
+wait-emu 0.2
+wait-emu 0.3
+png a04
+tap 1
+wait-emu 0.2
+wait-emu 0.3
+png a05
+tap 1
+wait-emu 0.2
+wait-emu 0.3
+png a06
+tap 1
+wait-emu 0.2
+wait-emu 0.3
+png a07
+tap asterisk         # H: ARP LENGTH down
+wait-emu 0.15
+tap asterisk         # H: ARP LENGTH down
+wait-emu 0.15
+tap asterisk         # H: ARP LENGTH down
+wait-emu 0.15
+tap asterisk         # H: ARP LENGTH down
+wait-emu 0.15
+tap asterisk         # H: ARP LENGTH down
+wait-emu 0.15
+tap asterisk         # H: ARP LENGTH down
+wait-emu 0.15
+tap asterisk         # H: ARP LENGTH down
+wait-emu 0.15
+tap asterisk         # H: ARP LENGTH down
+wait-emu 0.15
+wait-emu 0.3
+png a10-len8
+midi-in 90 3c 64     # one note held on channel 1: C3
+wait-emu 0.2
+png a21-tm
+wait-emu 0.2
+png a22-tm
+wait-emu 0.2
+png a23-tm
+wait-emu 0.2
+png a24-tm
+wait-emu 0.2
+png a25-tm
+wait-emu 0.2
+png a26-tm
+wait-emu 0.2
+png a27-tm
+wait-emu 0.2
+png a28-tm
+wait-emu 0.2
+png a29-tm
+wait-emu 0.2
+png a2a-tm
+wait-emu 0.2
+png a2b-tm
+wait-emu 0.2
+png a2c-tm
+tap 5                # E: LOOP CHANGE up
+wait-emu 0.15
+tap 5                # E: LOOP CHANGE up
+wait-emu 0.15
+tap 5                # E: LOOP CHANGE up
+wait-emu 0.15
+tap 5                # E: LOOP CHANGE up
+wait-emu 0.15
+tap 5                # E: LOOP CHANGE up
+wait-emu 0.15
+tap 5                # E: LOOP CHANGE up
+wait-emu 0.15
+wait-emu 0.2
+png a31-tm-change
+wait-emu 0.2
+png a32-tm-change
+wait-emu 0.2
+png a33-tm-change
+wait-emu 0.2
+png a34-tm-change
+wait-emu 0.2
+png a35-tm-change
+wait-emu 0.2
+png a36-tm-change
+wait-emu 0.2
+png a37-tm-change
+wait-emu 0.2
+png a38-tm-change
+midi-in 80 3c 00

@@ -151,6 +151,82 @@ def djvu():
     return g
 
 
+def mrb():
+    """MRB, the morphing reverb: one tail whose character morphs from left to right, square (room) to sine
+    (hall) to zigzag (spring), dying away."""
+    g = blank(W, H)
+
+    def y_at(x):
+        a = 6.5 * math.exp(-x / 26.0)
+        ph = (x % 8) / 8.0
+        if x < 8:
+            v = 1.0 if ph < 0.5 else -1.0
+        elif x < 16:
+            v = math.sin(2 * math.pi * ph)
+        else:
+            v = 1 - 4 * abs(ph - 0.25) if ph < 0.75 else 4 * (ph - 0.75) - 1
+        return int(round(7.5 - a * v))
+
+    prev = None
+    for x in range(W):
+        y = y_at(x)
+        if prev is not None:
+            line(g, x, prev, x, y)
+        g[y][x] = 1
+        prev = y
+    return g
+
+
+def sprd():
+    """The stereo filter's SPRD: two filter peaks, left and right, drifting apart (as its knob draws them)."""
+    g = blank(W, H)
+    for p in (8.5, 14.5):
+        prev = None
+        for x in range(W):
+            y = int(round(14 - 12 * math.exp(-((x - p) / 2.4) ** 2)))
+            if prev is not None:
+                line(g, x - 1, prev, x, y)
+            prev = y
+    return g
+
+
+def wow():
+    """WOW on Elektron's delay: repeats, each quieter, under a slow wobble of pitch."""
+    g = blank(W, H)
+    prev = None
+    for x in range(W):
+        y = int(round(3 - 2.4 * math.sin(2 * math.pi * x / 16.0)))
+        if prev is not None:
+            line(g, x - 1, prev, x, y)
+        prev = y
+    for x0, h in ((1, 7), (7, 5), (13, 4), (19, 2)):
+        rect(g, x0, 15 - h, x0 + 3, 15, fill=True)
+    return g
+
+
+def arp():
+    """The arp's new modes: a run of notes going up, then the same notes shuffled."""
+    g = blank(W, H)
+    for i, y in enumerate((13, 10, 7, 4, 10, 4, 13, 7)):
+        line(g, i * 3, y, i * 3 + 1, y)
+        line(g, i * 3, y + 1, i * 3 + 1, y + 1)
+    return g
+
+
+def usb():
+    """Multitrack USB audio: the tracks as lanes, each with its own regions, as a recording shows them."""
+    g = blank(W, H)
+    lanes = ((0, (0, 9), (12, 23)), (3, (2, 17),), (6, (0, 5), (8, 13), (16, 21)), (9, (4, 23),),
+             (12, (0, 11), (14, 19)), (15, (6, 23),))
+    for lane in lanes:
+        y = lane[0]
+        for x0, x1 in lane[1:]:
+            line(g, x0, y, x1, y)
+            if y + 1 < H:
+                line(g, x0, y + 1, x1, y + 1)
+    return g
+
+
 def mark():
     """Digiwerk's mark: a cog ("werk") with a pixel in its hub."""
     n, g = 16, blank(16, 16)
@@ -165,9 +241,11 @@ def mark():
     return g
 
 
-ICONS = {'cmp3': cmp3, 'flng': flng, 'tape': tape, 'spng': spng, 'djvu': djvu, 'mark': mark}
+ICONS = {'cmp3': cmp3, 'flng': flng, 'tape': tape, 'spng': spng, 'djvu': djvu, 'mark': mark,
+         'mrb': mrb, 'sprd': sprd, 'wow': wow, 'arp': arp, 'usb': usb}
 LABELS = {'cmp3': '3-band compressor', 'flng': 'flanger: phaser to chorus', 'tape': 'tape echo',
-          'spng': 'spring reverb', 'djvu': 'Deja vu LFO', 'mark': 'Digiwerk'}
+          'spng': 'spring reverb', 'djvu': 'Deja vu LFO', 'mark': 'Digiwerk', 'mrb': 'MRB, the morphing reverb',
+          'sprd': 'the stereo filter\'s SPRD', 'wow': 'WOW on the delay', 'arp': 'arp modes', 'usb': 'multitrack USB'}
 
 
 # --- output -----------------------------------------------------------------
