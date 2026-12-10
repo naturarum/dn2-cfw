@@ -59,7 +59,7 @@ SAME_MAIN = {'CFTE': 'UM04'}
 # section of build.py's SF recipes (the pack's DSP plus the stereo filter's 12 hooks, src/sf_glue.c)
 # SF01 stage 3: SF1E and SF1M, the stereo filter with its SPRD knob (filter-spread, FLTR 2 knob B, pinned by SF1's link
 # record, scripts/sf1_names_build.py); the stage-2 probes SFP1 and SFPM were built from the stage-2 DSP recipes (removed)
-PROBES = {'SF1E': 'EEEE', 'SF1M': 'EEEM', 'SF1F': 'EFEM', 'SF2F': 'EFEM', 'SF3C': 'CFEM', 'SF4C': 'CFEM'}    # SF1F (12-03): the stereo filter on EFEM; SF2F (12-08) its BW.RT fix
+PROBES = {'SF1E': 'EEEE', 'SF1M': 'EEEM', 'SF1F': 'EFEM', 'SF2F': 'EFEM', 'SF3C': 'CFEM', 'SF4C': 'CFEM', 'SF5C': 'CFEM', 'SF6C': 'CFEM', 'SF7C': 'CFEM', 'SF8C': 'CFEM', 'SF9C': 'CFEM', 'SFGC': 'CFEM'}    # SF1F (12-03): the stereo filter on EFEM; SF2F (12-08) its BW.RT fix
 # ST1, the stability pack (notes/CS02-community-sweep.md, 2026-11-30): a pack's build with lfo-dejavu 0.3 (0.2 + the
 # MIDI LFO freeze fix) for 0.2 and stability 0.1 (song guard, the faster frame send) before usb-multi, both pinned by
 # ST1's link record (scripts/st1_build.py); the DSP is the named pack's. VT1 (12-03): the same plus vitel2's BLOCKS,
@@ -94,12 +94,34 @@ STAB['T001'] = ('CFEM', VT_MODS + ['delay-wow'], ['PT1', 'DW1', 'BM1'])
 # T002 (12-08): T001 ran on the unit, so DW04's fault was SF3C's state in DDR; T002 is DW04 on SF4C (the stereo filter's
 # state scattered over L1 gaps where ours ran, build.py SF4), the same main OS as DW04
 STAB['T002'] = ('SF4C', VT_MODS + ['delay-wow'], ['PT1', 'DW1', 'BM1', 'SF2'])
+# T003 (12-08): T002 stopped the DSP on a project change, T001 (no filter) did not; T003 is T002 on SF5C (sf_post's plane-B
+# write guarded: only voices whose split ran, only into their own plane B)
+STAB['T003'] = ('SF5C', VT_MODS + ['delay-wow'], ['PT1', 'DW1', 'BM1', 'SF2'])
+# T004 (12-09): T003 still stopped at a project change (one tone, at the load); T004 is T003 on SF6C (no C on the voice
+# set-up path: the reset hooks dropped, the init hook one store)
+STAB['T004'] = ('SF6C', VT_MODS + ['delay-wow'], ['PT1', 'DW1', 'BM1', 'SF2'])
+# T005 (12-09): T004 still stopped at a project change; T005 is T004 with the fault shown on the screen (SF7C's
+# faulttone_rep.s fills reply half-words 8..11; dsp-fault 0.1, pinned by DX1's link record, draws them)
+STAB['T005'] = ('SF7C', VT_MODS + ['delay-wow', 'dsp-fault'], ['PT1', 'DW1', 'BM1', 'SF2', 'DX1'])
+# T006 (12-09): T005's fault (0x507) named a C frame (mrb_set, knob 4), not a PC; T006 is T005 with the core's state
+# at the fault (SF8C's ft_capture.s, after MRB in code2, nothing else moved; dsp-fault 0.2, pinned by DX2's link
+# record, shows it on two pages)
+STAB['T006'] = ('SF8C', VT_MODS + ['delay-wow', 'dsp-fault'], ['PT1', 'DW1', 'BM1', 'SF2', 'DX2'])
+# T007 (12-09): T006's screen ran its last two rows together and never turned the page (the DN2 draws on request);
+# T007 is T006 (the same DSP, SF8C) with dsp-fault 0.3 (DX3): four rows with gaps, three pages every 3 s by ev_tick
+STAB['T007'] = ('SF8C', VT_MODS + ['delay-wow', 'dsp-fault'], ['PT1', 'DW1', 'BM1', 'SF2', 'DX3'])
+# T008 (12-09): T007 stopped in mrb_set (a jump to vector slot 0, no interrupt, no breakpoint) when several reverb
+# knobs changed in one block; T008 is T007 with the branch predictor off while MRB applies its knobs (SF9C)
+STAB['T008'] = ('SF9C', VT_MODS + ['delay-wow', 'dsp-fault'], ['PT1', 'DW1', 'BM1', 'SF2', 'DX3'])
+# DW01 (12-09): the first daily build for release 0.5 (the owner: the first published one is DW01): T008's DSP (the
+# branch predictor off while MRB runs) without the test-only fault capture (SFGC), T004's mods (no dsp-fault screen)
+STAB['DW01'] = ('SFGC', VT_MODS + ['delay-wow'], ['PT1', 'DW1', 'BM1', 'SF2'])
 SF_KNOB = 'filter-spread'
 # where each mod file comes from: the build whose manifest pins it, and the folders that hold the files
 MOD_SRC = [('BA05', None), ('TE01', 'echo-names'), ('SP02', 'spring-names'), ('UM04', 'usb-multi'),
            ('MR03', 'morph-names'), ('SF1', SF_KNOB)]
 WHERE = [os.path.join(OUT, d, 'mods') for d in ('BA05', 'TE01', 'SP02', 'UM04', 'DJ01', 'FL02', 'FL01', 'OB01', 'MR03', 'SF1',
-                                                 'ST1', 'VT1', 'PT1', 'BM1', 'DW1', 'SF2')] + [
+                                                 'ST1', 'VT1', 'PT1', 'BM1', 'DW1', 'SF2', 'DX1', 'DX2', 'DX3')] + [
     os.path.join(OUT, 'CMP4', 'main', 'mods')]
 log = T.log
 
@@ -125,7 +147,7 @@ def mod_files(checks, stab=False, first=()):
     checks['mod files: %s, each with the sha256 its build\'s manifest pins' % ', '.join(
         '%s %s (%s)' % (k, v[0], os.path.relpath(v[1], ROOT)) for k, v in out.items())] = (
         set(out) == set(BASE) | {m for v in FX_MODS.values() for m in v} | {SF_KNOB} | ({'stability'} | set(VT_MODS) if stab else set()) | (
-            {'delay-wow'} if 'DW1' in first else set()))
+            {'delay-wow'} if 'DW1' in first else set()) | ({'dsp-fault'} if {'DX1', 'DX2', 'DX3'} & set(first) else set()))
     return out
 
 
@@ -136,7 +158,10 @@ def dsp_of(name, checks):
     if src == 'EEEE':
         return None, None, None
     base = PROBES.get(src, src)
-    extra = len(BD.SF_HOOKS) if (name in PROBES or src in PROBES) else 0
+    # the stereo filter's hooks: SF_HOOKS, or the recipe's own set (SF6C drops the four reset hooks)
+    sf_set = {h[2] for h in BD.SF_HOOKS}
+    extra = (len([h for h in BD.RECIPES[src]['hooks'] if h[2] in sf_set]) if src in BD.RECIPES else len(BD.SF_HOOKS)) \
+        if (name in PROBES or src in PROBES) else 0
     d = os.path.join(OUT, REUSED[src][0] if src in REUSED else src)
     sub = os.path.join(d, os.path.basename(d) + '-dsp')
     js = json.load(open(os.path.join(sub, 'build.json')))
@@ -164,19 +189,22 @@ def dsp_of(name, checks):
         if base[3] == 'M':
             # MR03: the fault tones: exactly the two park points patched (IDLE; JUMP self -> JUMP to our code; NOP),
             # each from the stock bytes to a JUMP at the symbol of its handler, both inside block 1's proven code
+            # SF8C (T006): the recipe's own parks, the handlers' park to ft_capture (which goes on to ft_fault)
             sym = {k: int(v, 16) for k, v in js['symbols'].items()}
             parks = [p for p in js['patches'] if p['why'].startswith('fault tone')]
+            rparks = rec.get('parks') or []
             want = [('fault tone at SW %#x' % site, (b'\x81\x00' + BD.jump_bytes(site)).hex(),
-                     (BD.jump_bytes(sym[label]) + b'\x01\x00').hex()) for site, label, _ in BD.FAULT_PARKS]
+                     (BD.jump_bytes(sym[label]) + b'\x01\x00').hex()) for site, label, _ in rparks]
             got = [(p['why'].split(':')[0], p['old'], p['new']) for p in parks]
             inside = all(any(lo <= BD.E.sw_to_byte(sym[label]) < hi for lo, hi, _ in BD.PROVEN)
-                         for _, label, _ in BD.FAULT_PARKS)
+                         for _, label, _ in rparks)
+            shape = ([(s_, w_) for s_, _, w_ in rparks] == [(s_, w_) for s_, _, w_ in BD.FAULT_PARKS]
+                     and [l_ for _, l_, _ in rparks] in (['ft_fault', 'ft_abort'], ['ft_capture', 'ft_abort']))
             checks['DSP %s: the fault tones: the two park points (%s) patched from the stock IDLE; JUMP self to a JUMP '
-                   'to ft_fault / ft_abort and a NOP, the routine in proven code (%s)' % (
-                       name, ', '.join('SW %#x' % s_ for s_, _, _ in BD.FAULT_PARKS),
-                       ', '.join('%s %#x' % (l_, sym[l_]) for _, l_, _ in BD.FAULT_PARKS))] = (
-                sorted(got) == sorted(want) and len(parks) == 2 and inside
-                and rec.get('parks') == BD.FAULT_PARKS)
+                   'to %s and a NOP, the routine in proven code (%s)' % (
+                       name, ', '.join('SW %#x' % s_ for s_, _, _ in rparks), ' / '.join(l_ for _, l_, _ in rparks),
+                       ', '.join('%s %#x' % (l_, sym[l_]) for _, l_, _ in rparks))] = (
+                sorted(got) == sorted(want) and len(parks) == 2 and inside and shape)
     return sec7, dsyx, js
 
 

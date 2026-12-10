@@ -1,0 +1,14 @@
+# T003 (12-09): find NEW PROJECT in the menus (SETTINGS > PROJECT ...), a picture after each step
+wait-emu 0.5
+tap grave            # SETTINGS
+wait-emu 0.6
+png 00-settings
+tap Return           # YES: open the first entry
+wait-emu 0.6
+png 01-first
+tap Down
+wait-emu 0.3
+png 02-down
+tap Return
+wait-emu 0.6
+png 03-yes

@@ -1,0 +1,41 @@
+# T003 (12-09): SETTINGS > PROJECT > SAVE PROJECT AS into slot 001, then LOAD PROJECT 001; a picture after each step
+wait-emu 0.5
+tap grave            # SETTINGS
+wait-emu 0.5
+tap Return           # PROJECT
+wait-emu 0.5
+tap Down             # SAVE PROJECT AS
+wait-emu 0.3
+tap Return
+wait-emu 0.6
+png 10-save-list
+tap Return           # slot 001
+wait-emu 0.8
+png 11-after-slot
+tap Return           # confirm the name
+wait-emu 2.0
+png 12-saved
+tap Return
+wait-emu 1.0
+png 13-more
+tap BackSpace
+wait-emu 0.5
+tap BackSpace
+wait-emu 0.5
+png 14-out
+tap grave            # SETTINGS
+wait-emu 0.5
+tap Return           # PROJECT
+wait-emu 0.5
+tap Return           # LOAD PROJECT
+wait-emu 0.6
+png 20-load-list
+tap Return           # slot 001
+wait-emu 1.0
+png 21-after-slot
+tap Return
+wait-emu 2.0
+png 22-loaded
+tap Return
+wait-emu 1.5
+png 23-more

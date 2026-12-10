@@ -923,8 +923,8 @@ def sf_recipe_cf(name, base, slot=SF_SLOT_DDR):
 SF4 = dict(
     PA=0x2e6080,                # voices 0-4 and the spare record: the data block's tail (selcc's data 0x2e6000-0x2e6080)
     SCRATCH=0x2e6870,           # the scratch channel (128 B), after the stubs' save area (108 B at 0x2e6800)
-    HEAD=0x2e6900,              # SfSlot's head (76 B): args, flags, counters, gains, largs
-    PB=0x2e6950,                # voices 5-9, up to 0x2e6fcc (dnfw's proven block-1 tail ends at 0x2e7000)
+    HEAD=0x2e6900,              # SfSlot's head (76 B; SF5 84 B): args, flags, counters, gains, largs
+    PB=0x2e6960,                # voices 5-9, up to 0x2e6fdc (dnfw's proven block-1 tail ends at 0x2e7000)
     PC=0x315cf0,                # voices 10-11: code2's tail (code2 now ends at 0x315cf0; they end at 0x315f88)
     PD=0x2e2500,                # voices 12-13 and the amp record copy: CmpTail's slot tail (CmpTail is 208 B)
     PE=0x308140,                # voices 14-15: FlgSlot's tail (the flanger's state is 33,056 B; its fill now 0x8140)
@@ -933,15 +933,28 @@ SF4["DUMMY"] = SF4["PA"] + 5 * 332
 SF4["AREC"] = SF4["PD"] + 2 * 332
 
 
-def sf_recipe_cf_l1(name, base):
-    """SF4C: SF3C with no state in DDR (see SF4)"""
+def sf_setup_path_asm(rec, head):
+    """SF6C (T003 stopped the DSP at a project change, one tone, at the load): no C on the voice set-up path. The four
+    sfh_reset hooks go (0xb82440 resets the 5-word records at 0x250160 + 0x14 v, digikit finding 96, never a Multimode
+    record: sf_reset always returned at once), and sfh_init (0x1c8d2b -> the Multimode init 0xb81fa4) becomes one
+    store: every voice's right record pending (copied from the left at its next set-up), then the stock init"""
+    rec["hooks"] = [h for h in rec["hooks"] if h[2] != "sfh_reset"]
+    pend = head + 0x14                      # SfSlot.pending: args[3], magic, inited, pending
+    rec["stubs3"] = [(nm, [("setword", pend, 0xFFFF), ("tail", 0xB81FA4)]) if nm == "sfh_init" else (nm, st)
+                     for nm, st in rec["stubs3"] if nm != "sfh_reset"]
+    return rec
+
+
+def sf_recipe_cf_l1(name, base, post_guard=False):
+    """SF4C: SF3C with no state in DDR (see SF4). post_guard (SF5C): plane B written only for a voice whose split ran
+    this block, and only into that voice's own plane B (sf_glue.c SF_POST_GUARD)"""
     rec = sf_recipe_cf(name, base, slot=SF4["HEAD"])
     rec["what"] = f"{name}: the stereo Multimode filter (SF01, its state in L1 gaps) on " + pack_recipe(base)["what"]
     rec.pop("ddr_slot2")
     rec["cdefs"] = [c for c in rec["cdefs"] if not c.startswith("SF_SLOT_ADDR")] + [
         f"SF_SLOT_ADDR=0x{SF4['HEAD']:x}u", "SF_SCATTER"] + [
         f"SF_{k}=0x{v:x}u" for k, v in SF4.items() if k != "HEAD"] + [
-        f"SF_{k}_ADDR=0x{SF4[k]:x}u" for k in ("DUMMY", "AREC", "SCRATCH")]
+        f"SF_{k}_ADDR=0x{SF4[k]:x}u" for k in ("DUMMY", "AREC", "SCRATCH")] + (["SF_POST_GUARD"] if post_guard else [])
     lo, hi = rec["code2"]
     rec["code2"] = (lo, SF4["PC"])
     rec["fit"] = [(r, sec, a, (SF4["PC"] if sec == "t38_code2" else b)) for r, sec, a, b in rec["fit"]]
@@ -967,6 +980,53 @@ RECIPES["SF2F"] = sf_recipe("SF2F", "EFEM", late_per_voice=True)
 RECIPES["SF3C"] = sf_recipe_cf("SF3C", "CFEM")
 # SF4C (T002, 2026-12-08): the stereo filter on CFEM with its state in L1 gaps (SF3C's DDR state stopped the DSP at boot)
 RECIPES["SF4C"] = sf_recipe_cf_l1("SF4C", "CFEM")
+# SF5C (T003, 2026-12-08): T002 stopped the DSP on a project change; T001 (no filter) did not. SF4C with sf_post's plane B
+# write guarded: only voices whose split ran this block, only into their own plane B (SF_POST_GUARD)
+RECIPES["SF5C"] = sf_recipe_cf_l1("SF5C", "CFEM", post_guard=True)
+RECIPES["SF5C"]["cdefs"] += ["SF_LATE_R8_ONLY"]     # the post-filter stages' buffer is in R8 (verify_sf_bwrt: all found)
+# SF6C (T004, 2026-12-09): T003 still stopped on a project change, one tone, at the load (before a note): SF5C with no C on
+# the voice set-up path (sf_setup_path_asm)
+RECIPES["SF6C"] = sf_setup_path_asm(sf_recipe_cf_l1("SF6C", "CFEM", post_guard=True), SF4["HEAD"])
+RECIPES["SF6C"]["cdefs"] += ["SF_LATE_R8_ONLY", "SF_SETUP_ASM"]
+# SF7C (T005, 2026-12-09): T004 still stopped at a project change; SF6C with the fault reported to the ColdFire
+# (faulttone_rep.s: the code and the fault record's address in reply half-words 8..11; dsp-fault-dn2 shows them)
+RECIPES["SF7C"] = sf_setup_path_asm(sf_recipe_cf_l1("SF7C", "CFEM", post_guard=True), SF4["HEAD"])
+RECIPES["SF7C"]["cdefs"] += ["SF_LATE_R8_ONLY", "SF_SETUP_ASM"]
+RECIPES["SF7C"]["asm2"] = ["tools/dspsplice/src/faulttone_rep.s" if a.endswith("faulttone.s") else a
+                           for a in RECIPES["SF7C"]["asm2"]]
+# SF8C (T006, 2026-12-09): T005's fault (0x507, slot 0, at mrb_set for knob 4) named a C frame, not a PC; SF7C with
+# the core's state captured at the fault (ft_capture.s, linked after everything in code2 so nothing before it moves:
+# the PC stack, the serviced and latched interrupts, I12/I7/I6, mrb_set's frame, the breakpoint and BTB registers),
+# then on to ft_fault as before; dsp-fault-dn2 0.2 shows them
+RECIPES["SF8C"] = sf_setup_path_asm(sf_recipe_cf_l1("SF8C", "CFEM", post_guard=True), SF4["HEAD"])
+RECIPES["SF8C"]["cdefs"] += ["SF_LATE_R8_ONLY", "SF_SETUP_ASM"]
+RECIPES["SF8C"]["asm2"] = list(RECIPES["SF7C"]["asm2"])
+RECIPES["SF8C"]["asm_tail"] = ["tools/dspsplice/src/ft_capture.s"]
+RECIPES["SF8C"]["parks"] = [(s, "ft_capture" if lab == "ft_fault" else lab, w) for s, lab, w in RECIPES["SF7C"]["parks"]]
+# SF9C (T008, 2026-12-09): T007 (SF8C) stopped in mrb_set again, a jump to vector slot 0 with no interrupt or
+# breakpoint, only when several reverb knobs changed in one block; SF8C with the branch predictor off while MRB runs:
+# the reverb hook's stub calls mrb_glue_guarded (btb_guard.s, at code2's end) instead of mrb_glue_process, so MRB and
+# its glue stay byte for byte SF8C's (a test of the predictor)
+RECIPES["SF9C"] = sf_setup_path_asm(sf_recipe_cf_l1("SF9C", "CFEM", post_guard=True), SF4["HEAD"])
+RECIPES["SF9C"]["cdefs"] += ["SF_LATE_R8_ONLY", "SF_SETUP_ASM"]
+RECIPES["SF9C"]["asm2"] = list(RECIPES["SF7C"]["asm2"])
+RECIPES["SF9C"]["asm_tail"] = ["tools/dspsplice/src/ft_capture.s", "tools/dspsplice/src/btb_guard.s"]
+RECIPES["SF9C"]["parks"] = list(RECIPES["SF8C"]["parks"])
+RECIPES["SF9C"]["stubs"] = [(n, [("c", "mrb_glue_guarded", a) if (k == "c" and f == "mrb_glue_process") else (k, f, a)
+                                 for k, f, a in steps]) if n == "fxh_reverb" else (n, steps)
+                            for n, steps in RECIPES["SF9C"]["stubs"]]
+assert sum(st == ("c", "mrb_glue_guarded", ["R8", "R12"]) for _, s in RECIPES["SF9C"]["stubs"] for st in s) == 1
+# SFGC (DW01, 2026-12-09): the daily build for release 0.5: SF9C (T008, which held on the unit where T005-T007
+# stopped) without the test-only fault capture (ft_capture.s): the branch predictor off while MRB runs (btb_guard.s),
+# the fault tone (faulttone_rep.s, as T005-T008) parking as before
+RECIPES["SFGC"] = sf_setup_path_asm(sf_recipe_cf_l1("SFGC", "CFEM", post_guard=True), SF4["HEAD"])
+RECIPES["SFGC"]["cdefs"] += ["SF_LATE_R8_ONLY", "SF_SETUP_ASM"]
+RECIPES["SFGC"]["asm2"] = list(RECIPES["SF7C"]["asm2"])
+RECIPES["SFGC"]["asm_tail"] = ["tools/dspsplice/src/btb_guard.s"]
+RECIPES["SFGC"]["stubs"] = [(n, [("c", "mrb_glue_guarded", a) if (k == "c" and f == "mrb_glue_process") else (k, f, a)
+                                 for k, f, a in steps]) if n == "fxh_reverb" else (n, steps)
+                            for n, steps in RECIPES["SFGC"]["stubs"]]
+assert sum(st == ("c", "mrb_glue_guarded", ["R8", "R12"]) for _, s in RECIPES["SFGC"]["stubs"] for st in s) == 1
 
 # SX05 (2026-11-07, diagnostic): EEES's DSP with a floor of 1e-12 (-240 dB) kept inside the spring (a DC into its input,
 # +-1e-12 at 12 kHz into the pre-delay ring), so that no state of it decays to zero or to the underflow range after the
@@ -1424,6 +1484,14 @@ def compile_link(name, rec, bdir, log):
             path.write_text(t)
         run([SEL / "selas", "-proc", "ADSP-21569", "-o", bdir / f"{stem}.doj", path], log)
         objs.append(bdir / f"{stem}.doj")
+    # SF8C (T006): key asm_tail, hand-written files linked after every other object (the split ones included), so
+    # their code lands at the end of its region and nothing linked before it moves
+    tail_objs = []
+    for src in rec.get("asm_tail", []):
+        stem = Path(src).stem
+        (bdir / f"{stem}.s").write_text((ROOT / src).read_text())     # the reach check reads it there
+        run([SEL / "selas", "-proc", "ADSP-21569", "-o", bdir / f"{stem}.doj", ROOT / src], log)
+        tail_objs.append(bdir / f"{stem}.doj")
     (bdir / "stubs.s").write_text(stub.module(rec["stubs"], SAVE))
     run([SEL / "selas", "-proc", "ADSP-21569", "-o", bdir / "stubs.doj", bdir / "stubs.s"], log)
     objs.insert(0, bdir / "stubs.doj")
@@ -1502,14 +1570,14 @@ def compile_link(name, rec, bdir, log):
         return E.read_elf(bdir / f"{name}.dxe")
 
     if not split_texts:
-        return link([], False)
+        return link(tail_objs, False)
     place = dict(rec.get("place", {}))
     if rec.get("fit"):
         # TE01: a first link with every split function in a measuring region, then each placed where it fits
         meas = {f"{st}:{n}": "fitm" for st, t in split_texts.items() for n, _ in asm_chunks(t, st)[1]}
-        e1 = link(emit_split({**place, **{k: v for k, v in meas.items() if k not in place}}), True)
+        e1 = link(emit_split({**place, **{k: v for k, v in meas.items() if k not in place}}) + tail_objs, True)
         place, rec["_fit"] = fit_place(rec, e1, place)
-    return link(emit_split(place), False)
+    return link(emit_split(place) + tail_objs, False)
 
 
 CENSUS_ALLOWED = {f"R{i}" for i in range(16)} | {"I4", "I6", "I7", "I12", "LCNTR"}
@@ -1577,7 +1645,7 @@ def selcc_shift_imm_count(bdir, rec):
     n = 0
     for p in ([bdir / f"{Path(s).stem}.s" for s in all_c(rec)] + [bdir / "stubs.s"]
               + ([bdir / "stubs3.s"] if rec.get("stubs3") else []) + ([bdir / "stubs2.s"] if rec.get("stubs2") else [])
-              + [ROOT / a for a in rec.get("asm2", [])]):
+              + [ROOT / a for a in rec.get("asm2", []) + rec.get("asm_tail", [])]):
         n += len(re.findall(r"(LSHIFT|ASHIFT|ROT)\s+R\d+\s+BY\s+-?(0x)?[0-9A-Fa-f]+\s*;", p.read_text()))
     return n
 
@@ -1944,8 +2012,10 @@ def build(name, out_root=ROOT / "out/T3.8", odir=None):
         # DT01: no function of ours that nothing calls (from the hook stubs) is linked
         reach_rows, pp = reach_check(bdir, [Path(s).stem for s in all_c(rec)] + ["stubs"]
                                      + (["stubs3"] if rec.get("stubs3") else [])
-                                     + (["stubs2"] if rec.get("stubs2") else []),
-                                     [n for n, _ in rec["stubs"] + rec.get("stubs3", []) + rec.get("stubs2", [])])
+                                     + (["stubs2"] if rec.get("stubs2") else [])
+                                     + [Path(a).stem for a in rec.get("asm_tail", [])],
+                                     [n for n, _ in rec["stubs"] + rec.get("stubs3", []) + rec.get("stubs2", [])]
+                                     + [lab for _, lab, _ in rec.get("parks", [])])
         problems += pp
     ddr_slot = None
     if rec.get("ddr_slot"):
@@ -2058,7 +2128,7 @@ def build(name, out_root=ROOT / "out/T3.8", odir=None):
         "placed": placed, "symbols": {k: "%#x" % v for k, v in sorted(sym.items(), key=lambda kv: kv[1])},
         "sources": {src: sha((ROOT / src).read_bytes()) for src in
                     all_c(rec) + [f"tools/dspsplice/src/{h}" for h in ("fxio.h",)]
-                    + ["fx/fxmath.h"] + rec.get("asm2", []) + rec.get("h", []) + [str(Path(src).with_suffix(".h")) for src in all_c(rec)
+                    + ["fx/fxmath.h"] + rec.get("asm2", []) + rec.get("asm_tail", []) + rec.get("h", []) + [str(Path(src).with_suffix(".h")) for src in all_c(rec)
                                          if (ROOT / Path(src).with_suffix(".h")).exists()]},
         "layout_check": {"rows": layout, "problems": problems, "forbidden": [("%#x" % a, "%#x" % b, w) for a, b, w in FORBIDDEN + rec.get("forbid", [])],
                          "slot_sizes_from_image": slot_sizes},
@@ -2112,6 +2182,10 @@ def function_table(rec, bdir, e):
         # TE01: the split files' functions of each region last, in the link's order
         for reg, sec, _, _ in rec["fit"]:
             order[sec] += [p for p in (bdir / f"{Path(s).stem}@{reg}.s" for s in rec["split"]) if p.exists()]
+    for a in rec.get("asm_tail", []):
+        # SF8C: key asm_tail, linked after everything else (the split files included)
+        seg = re.search(r"^\.SECTION/SW (\w+);", (ROOT / a).read_text(), re.M).group(1)
+        order[{"seg_swco": "t38_code", "seg_t38c2": "t38_code2", "seg_t38c3": "t38_code3"}[seg]].append(ROOT / a)
     def localize(p, d):
         """TE01: a copy of p with its file-local function labels named <stem>__<name> (references too), since funcmap
         makes every label global and two files of one section can each have a static helper of the same name"""

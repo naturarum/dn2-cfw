@@ -44,6 +44,7 @@
 #define FADE_FLAGS 0x254b94u     /* the kill fade: one byte a voice; and amp record word 5 nonzero */
 #define SPLIT_GAIN 0x254db4u     /* the pan split's gains, 0x1c a voice: B start at +0x1c0, B step at +0x1c8 */
 #define SPLIT_DEST 0x258ee8u     /* the pan split's destinations: plane A, plane B (byte addresses), 8 a voice */
+#define PLANE_B0 0x257f68u       /* voice 0's plane B; voice v's at + 0x100 v (SF5's guard) */
 #define FADE_STEP 0xbd042108u    /* -1/31, the step Elektron's division gives for N = 32 */
 #define SF_MAGIC 0x5346314bu     /* "SF1K" */
 #define FRAME_IMG 0x25c48cu      /* the DSP's copy of the ColdFire frame, 16-bit little-endian words */
@@ -71,6 +72,10 @@ typedef struct {
      * scratch channel each at its own address (SF_AREC_ADDR, SF_DUMMY_ADDR, SF_SCRATCH_ADDR) */
     uint32_t late_voice;
     uint32_t late_unknown;
+#ifdef SF_POST_GUARD
+    uint32_t gate_bits;                  /* SF5: bit v: Elektron's split ran for voice v this block (its R9 != R11) */
+    uint32_t post_skip;                  /* SF5: voice-blocks not written: no split, or plane B not the voice's own */
+#endif
 #else
     float rrec[SF_NV][MM_WORDS];         /* the right Multimode records */
     float dummy_rec[MM_WORDS];           /* for a call with a record outside the table */
@@ -348,6 +353,14 @@ void sf_amp_post(uint32_t buf, uint32_t r9, uint32_t r11)
     if (v >= SF_NV)
         return;
     s->gate = (r9 != r11) ? 1u : 0u;
+#ifdef SF_POST_GUARD
+    /* SF5 (T002 stopped the DSP when a project was loaded; T001, the same without the filter, did not): the split's
+     * gate per voice, not the last voice's for all */
+    if (r9 != r11)
+        s->gate_bits = s->gate_bits | (1u << v);
+    else
+        s->gate_bits = s->gate_bits & ~(1u << v);
+#endif
     if ((s->has_r & (1u << v)) == 0)
         return;
     x = (float *)sf_rb_addr(v);
@@ -380,6 +393,9 @@ void sf_post(void)
 #ifdef SF_LATE_PER_VOICE
     uint32_t late;
 #endif
+#ifdef SF_POST_GUARD
+    uint32_t gates;
+#endif
     sf_check_magic();
     s->n_post = s->n_post + 1;
     bits = s->has_r;
@@ -387,9 +403,17 @@ void sf_post(void)
 #ifdef SF_LATE_PER_VOICE
     late = s->late;
     s->late = 0;
+#ifdef SF_POST_GUARD
+    gates = s->gate_bits;
+    s->gate_bits = 0;
+    if ((late & 0x10000u) != 0)
+        return;
+    bits = bits & ~late;
+#else
     if ((late & 0x10000u) != 0 || s->gate == 0)
         return;
     bits = bits & ~late;
+#endif
 #else
     if (s->late != 0 || s->gate == 0) {
         s->late = 0;
@@ -403,6 +427,14 @@ void sf_post(void)
         s->gain_g = gp[0x70];
         s->gain_inc = gp[0x72];
         dst = (float *)(((const uint32_t *)(SPLIT_DEST + (v << 3)))[1]);
+#ifdef SF_POST_GUARD
+        /* SF5: only a voice whose split ran this block, and only into its own plane B (0x257f68 + 0x100 v, as the
+         * split's table holds it in play) */
+        if ((gates & (1u << v)) == 0 || (uint32_t)dst != PLANE_B0 + (v << 8)) {
+            s->post_skip = s->post_skip + 1;
+            continue;
+        }
+#endif
         sf_gain32((const float *)sf_rb_addr(v), dst);
         s->n_stereo = s->n_stereo + 1;
     }
@@ -423,7 +455,9 @@ void sf_snap_pre(uint32_t rec)
     s->args[0] = sf_rrec_addr(v);
 }
 
-/* Elektron's reset 0xb82440 is about to zero words 0-4 of a record: zero the right one's as well */
+#ifndef SF_SETUP_ASM
+/* Elektron's reset 0xb82440 is about to zero words 0-4 of a record: zero the right one's as well (SF6: dropped; that
+ * helper resets the 5-word records at 0x250160 + 0x14 v, never a Multimode record, digikit finding 96) */
 void sf_reset(uint32_t rec)
 {
     SfSlot *s = SLOT;
@@ -451,6 +485,7 @@ void sf_init(uint32_t rec)
         return;
     s->pending = s->pending | (1u << v);
 }
+#endif
 
 #ifdef SF_LATE_PER_VOICE
 /* SF2 (DW03, the owner's report 12-08: BW.RT on POST on one track made every track mono): a stage placed after the
@@ -462,10 +497,15 @@ void sf_late(uint32_t r8, uint32_t r4, uint32_t r12)
     SfSlot *s = SLOT;
     uint32_t v;
     v = sf_buf_voice(r8);
+#ifndef SF_LATE_R8_ONLY
     if (v >= SF_NV)
         v = sf_buf_voice(r12);
     if (v >= SF_NV)
         v = sf_buf_voice(r4);
+#else
+    r4 = r12;
+    r12 = r4;
+#endif
     if (v >= SF_NV) {
         s->late = s->late | 0x10000u;
         s->late_unknown = s->late_unknown + 1;

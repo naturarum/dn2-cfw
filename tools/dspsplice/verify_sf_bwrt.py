@@ -23,7 +23,7 @@ import verify_sf1 as S  # noqa: E402
 
 BWRT = 0xda + 2 * 53                 # every voice row's k 78 word: BW.RT, 0 PRE, 0x100 POST
 OFF_LATE_VOICE, OFF_LATE_UNKNOWN = 6416, 6420     # SF2's SfSlot counters, after scratch
-SCATTER = ("SF4C",)                                 # SF4: the head alone, the counters right after largs
+SCATTER = ("SF4C", "SF5C", "SF6C")                                 # SF4: the head alone, the counters right after largs
 OFF_SCATTER = (0x44, 0x48)
 
 
@@ -44,14 +44,14 @@ def main():
         c = dict(case=label, stereo_voice_blocks=d.vm.rd32(slot + P.OFF_N_STEREO) - n0,
                  max_left_vs_right=max(abs(x - y) for L, R in outs[h:] for x, y in zip(L, R)),
                  n_bad=d.vm.rd32(slot + P.OFF_N_BAD))
-        if a.name in ("SF2F", "SF3C", "SF4C"):
+        if a.name in ("SF2F", "SF3C", "SF4C", "SF5C", "SF6C"):
             ov, ou = OFF_SCATTER if a.name in SCATTER else (OFF_LATE_VOICE, OFF_LATE_UNKNOWN)
             c.update(late_voice=d.vm.rd32(slot + ov), late_unknown=d.vm.rd32(slot + ou))
         res["cases"].append(c)
         print(c, flush=True)
         del d
     pre, one, every = res["cases"]
-    if a.name in ("SF2F", "SF3C", "SF4C"):
+    if a.name in ("SF2F", "SF3C", "SF4C", "SF5C", "SF6C"):
         ok = (one["stereo_voice_blocks"] > 0.9 * pre["stereo_voice_blocks"] and one["max_left_vs_right"] > 1e-3
               and one["late_voice"] > 0 and one["late_unknown"] == 0 and every["late_unknown"] == 0
               and all(c["n_bad"] == 0 for c in res["cases"]))

@@ -25,6 +25,7 @@ Steps:
                          the C environment selcc assumes (SISD, RND32, round to nearest, no ALU
                          saturation, no broadcast loads) for the call
   ("tail", sw)           restore everything and JUMP to a stock routine (it returns to our caller)
+  ("setword", addr, v)   store the 32-bit constant v at the absolute address addr (no call; SF6)
   ("cabs", sw, [regs])   as "c", but the call names an absolute SW address instead of a symbol (CMP4: the two delay
                          stubs kept, unreachable, at CMP3's td_process / td_init, so L1 block 1 stays CMP3's bytes)
 A stub without a "tail" step ends by restoring everything and returning to the caller.
@@ -92,6 +93,13 @@ def gen(name, steps, save_base):
             L.append(f".L_{name}_r{k}:")
             L.append(f"    I7=MODIFY (I7,0x{n:X})(NW);")
             k += 1
+            continue
+        elif st[0] == "setword":
+            # SF6 (T003 crashed on a project change, with one tone, at the load): a 32-bit constant stored at an
+            # absolute address, no call (the voice set-up path's hook with no C)
+            _, addr, value = st
+            L.append(f"    R0 = 0x{value:X};")
+            L.append(f"    DM (0x{addr:X}) = R0;")
             continue
         elif st[0] == "tail":
             tail = st[1]

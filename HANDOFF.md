@@ -1853,3 +1853,71 @@ on SF4C: pack_build all ok, quick brick check 7 PASS 0 FAIL; out/device-tests-t0
 **T002 on the unit (12-08):** the owner: "t002 boots fine, stereo works, playing it seems stable!!" The compressor
 daily build with the stereo filter works with its state in L1 gaps (SF4). Next daily build DW05 = T002's content (after
 more playing), then the one-build announcement.
+
+**Project change (12-08):** the owner: loading a project while running "crashes the DSP", starting on a project (even
+the busy one) works; no OS UPGRADE freeze since the single build. T001 (no stereo filter): no crash on project change,
+so the stereo filter. Suspect: sf_post wrote plane B for every voice with has_r, gated by one global flag (the last
+voice's split gate), at the address from the split's table (0x258ee8 + 8 v): during a project change a voice's entry
+can be stale or its split skipped. **SF5C** (`SF_POST_GUARD`, recipe SF5C, also `SF_LATE_R8_ONLY` to fit code2: the
+late stages' buffer is always in R8): plane B written only for voices whose split ran this block (gate_bits from
+sf_amp_post) and only to the voice's own plane B (0x257f68 + 0x100 v, as the table holds in play); skips counted
+(post_skip). verify_sf1 / verify_sf_bwrt / verify_sf3_fx SF5C PASS (worst 64.1 %), verify_sf5_guard PASS (voice 3's
+entry pointed elsewhere: skipped 20/20, 15 voices stereo; put back: 16). **T003** = T002's main OS on SF5C, quick brick
+check 7 PASS 0 FAIL; out/device-tests-t003/. Not reproduced offline: a real project change.
+**T003 crashes on a project change too** (the owner, 12-09): the plane-B guard was not it (or not all of it). Ruled
+out or weak: the output write (guarded in T003), hook nesting (digikit finding 96: the hooked sites run inside the one
+AudioTask, serialised), the effect init's cost (sharcvm: the same on every build). Open hypotheses: (a) a stack
+overflow on the voice constructor path (0x1c8c02..0x1c8d51, which a project change runs and which has our sfh_init
+and sfh_reset stubs and their C calls; the AudioTask stack is 4,000 B, finding 96; the abort two-tone would say so);
+(b) a memory fault in the stock filter routines on a right record in a state a project change produces (a single
+tone). Asked the owner for the tone (one tone or two) and for when it crashes (at the load, or at the first note).
+**T003's tone** (the owner): one tone, at the load (a memory/instruction fault, before any note: the voice set-up
+path). **SF6C / T004**: no C there: the four sfh_reset hooks dropped (0xb82440 resets the 5-word records at
+0x250160 + 0x14 v, digikit finding 96; sf_reset always returned), sfh_init a stub.py "setword" step (pending = 0xffff,
+then the stock init 0xb81fa4); sf_reset/sf_init left out under SF_SETUP_ASM. pack_build counts the recipe's own SF hooks.
+All checks pass (sf1, bwrt, fx, guard; the stub called directly: pending 0xffff, the left record set up, every right
+record re-copied after). T004 = T003's main OS on SF6C, quick brick check 0 FAIL; out/device-tests-t004/.
+**T004 crashes on a project change too** (12-09). **T005**: a diagnostic: SF7C = SF6C with `faulttone_rep.s` (the fault
+tone, then the fault's code and Elektron's fault-record address into reply half-words 8..11 of both reply pages:
+code, marker 0xfa17, address low, high; sharcvm with a made-up record: both pages written, tone kept) and
+**dsp-fault-dn2 0.1** (ColdFire, ev_draw: once half-word 9 is 0xfa17, latches and draws "DSP <code>" and the address in
+its own 3x5 hex digits at 2x; link record DX1, `scripts/dx1_build.py`; emulator with `--poke 80001a30=0507fa179abc001c`:
+latched and drawn). pack_build `STAB['T005']`, quick brick check 0 FAIL; out/device-tests-t005/ (sha256 f57e4564...).
+
+**T005 on the unit** (12-09): `DSP 0507 0018AC42` at a project load and when C, D and B were turned together (no
+single knob). Elektron's slot-0 ("EMUI") handler 0xb8b546 records DM(I6-1)+1, the active C frame's return address, not
+the PC (PARI records PCSTK, ILOPI SHDBG_DBGREG_ILLOP): 0x18ac42 = mrb_set called for knob 4. Two read-only agents: no
+stock code or boot block writes block 2 near our code; no BRKCTL/breakpoint set-up; the boot ROM writes code2 as built.
+**T006** = SF8C: SF7C + `ft_capture.s` (code2's end, recipe key `asm_tail`, linked after the split objects so nothing
+moves; the handlers' park now jumps there, then to ft_fault): PCSTK, PCSTKP, IMASKP, IRPTL, I12, I7, I6, mrb_set's
+frame words, SHDBG_BRKSTAT/BRKCTL, SHBTB_CFG, SHDBG_EMUN, MODE1, IMASK into reply words from half-word 12 (marker
+0xca970012); dsp-fault 0.2 (DX2). Its screen ran the last two rows together and never turned its page (the DN2 draws on
+request): **T007** = SF8C + dsp-fault 0.3 (DX3: four rows, three pages every 3 s by ev_tick setting ctrl+0x20; the
+emulator preview shows all three). **T007 on the unit**: frame = mrb_set for knob 3 (SIZE), I12 = mrb_knob's return
+(normal), I7 = I6-0x20 (frame live), **PCSTKP 0, IMASKP 0, BRKSTAT 0, BRKCTL 0**: no interrupt and no breakpoint, the
+code jumped to IVT slot 0 inside mrb_set's compare chain; SHBTB_CFG 0x8 (Elektron's reset 0x1c135e: DIS 0, INVAL,
+SRETDIS). Only with several reverb knobs changed in one block. **Cause: the branch predictor** (rarely taken,
+direction-changing code at some addresses; T001's 0x312768 never failed; every-block code is fine anywhere).
+**T008** = SF9C: the reverb hook's stub calls `mrb_glue_guarded` (`btb_guard.s`, code2's end): SHBTB_CFG.DIS set, 12
+48-bit non-branch instructions (PRM 4-13), mrb_glue_process, DIS cleared; MRB and the glue byte for byte SF8C's.
+**T008 held on the unit** (the exact pattern, project loads). Cost (sharcvm, worst 11 cycles a branch): MRB 0.5 % of
+a 667k-cycle block (compressor 2.8 %, flanger 1.2 %, stereo filter 4.3 % if they were guarded too). Also found: the
+harness verify_sfp1.make kept MRB's DDR for listed names only, so SF7C+ read the stock reverb's state there (NaN):
+the names added, fx check PASS for SF8C, SF9C, SFGC. build.py's reach check now reads asm_tail files and counts parks
+as entries. Restriction checked and not the cause: PRM 4-14 (1) twelve valid 48-bit instructions after a branch
+(T002 had a 124-byte gap and crashed, CETE 16 bytes and ran for hours).
+**DW01** (12-09, the owner: MRB only, the first published build is DW01): SFGC = SF9C without ft_capture (the wrapper
+at 0x3159d8, the park to ft_fault again), T004's mods (no dsp-fault); main OS = DW04's byte for byte (7a2018ca...);
+pack checks ok; out/device-tests-dw01/ (sha256 e28a3515...). Release 0.5.0 prep: docs/release/digiwerk-0.5.0.md
+(draft), README draft (one build from 0.5, Marbles linked), the web patcher's branch (worktree .claude/worktrees/wp05:
+release.json DW01 0.5.0, packs/DW01.json, Marbles in Sources), uncommitted. **The SPRD lock display "bug" was the test**: sprd-plock.script took its
+picture 0.5 s after `down q`, before the emulated OS registered the hold (0.5-1 s, varying, on DW02 too; DEL
+failed the same way in DW04's run). Held 2 s, DW04's main OS (= DW01's) shows DEL 9 and SPRD 19, both inverted
+(scripts/sprd-lock-hold.script: screens at 0.5, 1 and 2 s). No fix needed.
+**DW01 on the unit** (12-10, the owner: "looks very stable") -> **Digiwerk 0.5.0** on the owner's go: one build,
+DW01 (played 10 Dec 2026, brick check 12/12). The release notes, the README (one build from 0.5, the tape echo out,
+Marbles linked), the web patcher's branch web-patcher-0.4 merged (release.json DW01 0.5.0, packs/DW01.json with the
+date, the placeholder DW05.json removed, `make web` all passed), gh-pages replaced with out/patcher/web, tag v0.5.0, a
+GitHub release with no files (the web page is the only patcher). The fork: dsp-fault-dn2 0.3 (T006-T008's
+diagnostic screen). The patcher on naturarum.dev: handed to the website's session (naturarum.dev/digiwerk/ mirrored
+from gh-pages, or digiwerk.naturarum.dev; the owner picks there).

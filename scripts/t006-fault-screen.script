@@ -1,0 +1,11 @@
+# T006 (12-09): the DSP fault screen. Run with --poke (a made-up report in reply half-words 8..47:
+# the code, the address and ft_capture's 18 words); a picture on each page (128 frames each).
+wait-emu 0.5
+png 00-main
+tap bracketleft
+wait-emu 0.5
+png 01-fltr
+wait-emu 3
+png 02-later
+wait-emu 3
+png 03-later

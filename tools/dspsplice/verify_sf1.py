@@ -25,7 +25,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
 import verify_sfp1 as P  # noqa: E402
 
-REF = {"SF1E": "EEEE", "SF1M": "EEEM", "SF1F": "EFEM", "SF2F": "EFEM", "SF3C": "CFEM", "SF4C": "CFEM"}    # SF1F 12-03; SF2F DW03; SF3C DW04
+REF = {"SF1E": "EEEE", "SF1M": "EEEM", "SF1F": "EFEM", "SF2F": "EFEM", "SF3C": "CFEM", "SF4C": "CFEM", "SF5C": "CFEM", "SF6C": "CFEM"}    # SF1F 12-03; SF2F DW03; SF3C DW04
 SPRD_W = 0xda + 2 * 55           # every voice row's k 80 word: SPRD
 
 
