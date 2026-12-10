@@ -7,10 +7,10 @@ allowed to share Elektron's firmware, so you download it from Elektron and the p
 browser. Nothing is uploaded, nothing is installed, and nothing is sent to your Digitone until you send it yourself
 with Transfer.
 
-**One build.** Since 0.4 Digiwerk is one build with everything in it: the 3-band compressor, the flanger, WOW on
+**One build.** Since 0.5 Digiwerk is one build with everything in it: the 3-band compressor, the flanger, WOW on
 Elektron's delay, MRB the morphing reverb, the stereo filter, the arp modes, the Déjà vu LFO waves, multitrack USB
 audio and the rest. There is nothing to pick. The page shows what each part does and where it is, with the
-Digitone's own screens. The examples below use `T002.syx`; the page names the file it makes.
+Digitone's own screens. The examples below use `DW01.syx`; the page names the file it makes.
 
 ## Step by step
 
@@ -25,7 +25,7 @@ Open [Digiwerk Patcher](https://naturarum.github.io/dn2-cfw/) and go to **Get it
 3. **Send it to your Digitone.**
    1. Back up your projects with Elektron Transfer first.
    2. Connect the Digitone over USB and open **Elektron Transfer**.
-   3. Drag the build, for example `T002.syx`, onto Transfer's **Drop files here**.
+   3. Drag the build, for example `DW01.syx`, onto Transfer's **Drop files here**.
    4. Answer **YES** on the Digitone, then wait for **SUCCESS! REBOOTING**. The power-on screen shows the build's name
       at the top right.
 
@@ -53,13 +53,13 @@ your report.
 
 | The page says | What to do |
 |---|---|
-| Checked: this is Elektron's original OS 1.12 file. T002.syx (...) is ready to download ... | Click **Download**, then go on with step 3. |
+| Checked: this is Elektron's original OS 1.12 file. DW01.syx (...) is ready to download ... | Click **Download**, then go on with step 3. |
 | That's Digitone II OS 1.11. This needs OS 1.12 ... (or another version) | Download OS 1.12 from Elektron's page (step 1). |
 | That's Elektron's OS 1.12 file, but it is damaged or incomplete. | Download it again from Elektron. |
 | That's not Elektron's Digitone II OS 1.12 file. | You used another file. Use `Digitone_II_OS1.12_dist.zip` from Elektron. |
 | That .zip doesn't have Digitone_II_OS1.12.syx in it. | Use the .zip from Elektron's page. |
 | This browser can't unzip files. | Unzip the .zip first, then drop the `Digitone_II_OS1.12.syx` inside it. |
-| That's T002.syx already, the file this makes. | You used the page's result. Use Elektron's file. |
+| That's DW01.syx already, the file this makes. | You used the page's result. Use Elektron's file. |
 | That's DW04, a custom OS, not Elektron's OS 1.12 file. | You used one of our builds. Use Elektron's file. |
 | This copy of the patcher is damaged. Reload the page. | Reload the page. |
 | Something went wrong ... nothing was saved. | Please report it, with the grey line. The page never offers a file it can't vouch for. |

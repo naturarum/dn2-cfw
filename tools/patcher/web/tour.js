@@ -203,7 +203,8 @@ export const CHAPTERS = [
             { s: 'dj01-lfo/m4', ms: 1500, k: 'G', say: "G, MODE: on a Déjà vu wave, the loop's length. HALF is 32 values." },
         ],
         from: "Our code. The Déjà vu LFO is Kári Garðarsson's design from the Digitakt II: the waves, their names and " +
-              "how they behave. DV-F and DV-T follow the original, Bezronczek's on the Syntakt.",
+              "how they behave. DV-F and DV-T follow the original, Bezronczek's on the Syntakt. The idea goes back to " +
+              "the déjà vu of Émilie Gillet's Marbles.",
     },
     {
         id: 'usb', n: '08', icon: 'usb', title: 'Multitrack USB audio', short: 'Multitrack USB',
@@ -283,6 +284,7 @@ export const SOURCES = [
     { id: 'lfo', icon: 'djvu', title: 'Déjà vu LFO, KEY', code: [[DW, '']],
       ideas: [['Kári Garðarsson', ': the design', 'https://github.com/karigardarsson/digitakt-ii-research'],
               ['Bezronczek', ': DV-F and DV-T', 'https://github.com/Bezronczek/syntakt-firmware-workbench'],
+              ['Émilie Gillet', ": Marbles' déjà vu", 'https://github.com/pichenettes/eurorack'],
               ['dn2_firmware_explore', ': the LFO facts', DNFW]] },
     { id: 'lfo', icon: 'djvu', title: 'LFO ONE and HALF', code: [[DW, '']],
       ideas: [['dn2_firmware_explore', ': where they stop', DNFW]] },

@@ -282,6 +282,8 @@ function hero() {
             h('p', { class: 'sub', text: 'One build. Everything below is in it.' }),
             h('p', { class: 'lede', text: "Made in your browser from Elektron's own OS 1.12 file: drop Elektron's " +
                 'file, get ours, send it to the Digitone with Transfer. Nothing to pick, and nothing is uploaded.' }),
+            h('p', { class: 'lede', text: 'Up to 0.3 the patcher made one of eight builds. Carrying all those ' +
+                'combinations had become too complex, so from 0.5 there is one build, the one I play every day.' }),
             h('div', { class: 'buildline' },
                 h('span', { class: 'id', text: `${pack.id}.syx` }),
                 h('span', { class: 'rec caps' }, h('span', { class: 'grey', text: a }),
