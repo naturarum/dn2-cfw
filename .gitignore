@@ -32,3 +32,6 @@ PB01-Sub-Research/
 
 # The owner's video kit for Digiwerk (screenshots of the patcher and of the Digitone's screen, the script): never committed
 video/
+
+# The private part of the project guide for Claude (CLAUDE.md is the public part)
+CLAUDE.local.md

@@ -4,12 +4,13 @@
   <img src="docs/identity/wordmark.svg" width="360" height="72" alt="DIGIWERK">
 </p>
 
-**Digiwerk** is custom firmware for the Elektron Digitone II, for OS 1.12. It's one build: a 3-band master compressor,
-a flanger that reaches from a phaser-like sweep to a chorus, Elektron's delay with a wow control, a morphing reverb
-that goes from a room through a hall to a spring, a stereo version of the MULTI-MODE filter, LFO waves that play
-looping random melodies (one of them in the track's key), more arpeggiator modes, among them a Turing Machine loop,
-the arpeggiator on MIDI tracks, and multitrack USB audio: every track on its own pair of inputs, with no driver. You
-make it yourself: Digiwerk Patcher turns Elektron's own OS 1.12 file into Digiwerk in your browser, and you send it
+**Digiwerk** is custom firmware for the Elektron Digitone II, for OS 1.12. It's one build: a machine that plays
+samples, with a library of 64 on the +Drive, a new track overdrive and the FM Drum wavefolder for every track, a 3-band
+master compressor, a flanger that reaches from a phaser-like sweep to a chorus, Elektron's delay with a wow control, a
+morphing reverb that goes from a room through a hall to a spring, a stereo version of the MULTI-MODE filter, LFO waves
+that play looping random melodies (one of them in the track's key), more arpeggiator modes, among them a Turing Machine
+loop, the arpeggiator on MIDI tracks, and multitrack USB audio: every track on its own pair of inputs, with no driver.
+You make it yourself: Digiwerk Patcher turns Elektron's own OS 1.12 file into Digiwerk in your browser, and you send it
 to the Digitone with Elektron Transfer. No Elektron firmware is shared here.
 
 <h3 align="center"><a href="https://naturarum.github.io/dn2-cfw/">Make Digiwerk in the browser →</a></h3>
@@ -41,13 +42,35 @@ it; its code stays in this repository.
 
 ## What's in it
 
+### The sampler
+
+**SAMPLER** is a machine for synth tracks, in MACHINE SEL (FUNC + SYN) after SWARMER. It plays one mono sample per sound,
+through the track's filter, overdrive, envelopes, LFOs and sends like any other machine.
+
+- **The page.** SYN shows the sample's waveform with its start, end and loop point, and a playhead for each voice that
+  plays. A **TUNE**, B **PLAY** (forward, reverse, forward loop, reverse loop), D **SAMP** the sample, E **STRT**, F **LEN**,
+  G **LOOP**, H **LEV**. Turning SAMP opens the list of samples: YES takes one, NO closes the list.
+- **P-locks and LFOs** work on its knobs. Hold a trig and turn SAMP, and that step plays another sample.
+- **The library** is 64 slots on the +Drive. You fill it with
+  [Sample Library](https://naturarum.github.io/dn2-cfw/library.html), a page for Chrome, Edge or Brave on a computer: drop
+  sound files on it, and it mixes them to mono, 16-bit at their own sample rate, and sends them over USB. There you also
+  play, rename, move and remove samples. Your files don't leave your computer except to go to the Digitone.
+
+### The track overdrive
+
+**OD.TY** on the FX page picks the type, in place of Elektron's OD.RT, and **OVER** is the amount. Both types run before
+the filter.
+
+- **TUBE** is ours, in place of Elektron's overdrive.
+- **FOLD** is Elektron's own FM Drum wavefolder, for any track.
+
 ### The effects
 
 | | | |
 |---|---|---|
 | <img src="docs/identity/cmp3.svg" width="104" alt="CMP3 icon"> | **CMP3**<br>3-band master compressor | Elektron's master compressor, split into three bands at two crossovers. Each band follows the stock compressor's design (its detector, curve, attack and release, makeup). The MIXER has a page per band, **Compressor Low, Mid and High**: A **THR**, B **ATK**, C **REL**, D **MUP**, E **RAT** (1.00 turns the band off, then the stock ratios 1.50 to 20.00), F the crossover, G **SCS**, the sidechain source shared by the bands, and H the band's own **MIX** (dry/wet). Each page has a meter for its band's gain reduction. The settings are saved with the kit. A new kit starts with every MIX at 0, so you hear no compression until you raise one. |
 | <img src="docs/identity/flng.svg" width="104" alt="FLNG icon"> | **FLNG**<br>flanger | In the chorus slot, on the Flanger page. A **DPTH** sweep depth, B **SPD** sweep speed, C **TIME** the delay the sweep moves around, D **WDTH** the angle between the left and right sweeps (0 to 180 degrees). TIME sets the character: near 0 a subtle, phaser-like sweep, around 32 the classic flanger (a new kit's default), and from 64 up the feedback fades out and the sweep narrows until, by 100 to 127, FLNG is a chorus. For a flanger, keep TIME in the lower half. **FUNC + turn on SPD** steps through speeds in time with the tempo, from one sweep in 16 bars (16/1) to 1/32, as FUNC + turn does on the delay's TIME. Turning SPD without FUNC gives a free speed again. |
-| <img src="docs/identity/wow.svg" width="104" alt="WOW icon"> | **WOW**<br>on Elektron's delay | Elektron's delay, with **WOW** on its page's knob G: a slow, wandering bend in the echoes' pitch, like a worn tape. The main processor moves the delay's TIME by a little, all the time, and Elektron's delay glides to it, so it costs the sound engine nothing. 0 and 1 leave the delay exactly as Elektron's. 64 is a clear tape wobble (about ±0.6 % pitch), 127 is seasick (about ±2 %), the same depth at any tempo and TIME. Only the echoes wobble, never the dry sound, and with feedback each repeat drifts a little further. Saved with the kit. |
+| <img src="docs/identity/wow.svg" width="104" alt="WOW icon"> | **WOW**<br>on Elektron's delay | Elektron's delay, with **WOW** on its page's knob G: a slow, wandering bend in the echoes' pitch, like a worn tape. The main processor moves the delay's TIME by a little, all the time, and Elektron's delay glides to it, so it costs the sound engine nothing. 0 and 1 leave the delay exactly as Elektron's. Up to 64 the wobble is two slow waves, and 64 is a clear tape wobble (about ±0.6 % pitch). From 64 up it turns random, all of it at 127, which is the deepest (about ±2 %). The depth is the same at any tempo and TIME. Only the echoes wobble, never the dry sound, and with feedback each repeat drifts a little further. Saved with the kit. |
 | <img src="docs/identity/mrb.svg" width="104" alt="MRB icon"> | **MRB**<br>morphing reverb | In the reverb slot, on the Reverb page. C **CHAR** is the character, from a room (0) through a hall (64) to a spring (127), and everything between: how the reflections are spread and coupled, the early reflections, the movement, the tone of what goes in, and towards 127 a spring's chirp. CHAR changes only the character: **D SIZE** alone sets the size of the space, **B DEC** alone the decay time (0.3 s to 36 s), **A PRE** the pre-delay (up to 120 ms more). **E HPF** keeps the lows out of the tail (20 Hz to 1 kHz) and **F TONE** goes from dark to bright. For a small room, turn CHAR, SIZE and DEC down. A new kit starts at PRE 0, DEC 64, CHAR 64, SIZE 64, HPF 0, TONE 70. |
 | <img src="docs/identity/sprd.svg" width="104" alt="SPRD icon"> | **SPRD**<br>stereo filter | The MULTI-MODE filter in stereo. **SPRD** on the second filter page (FLTR 2), knob B, moves the left side's cutoff up and the right side's down, around FREQ; its picture shows the two peaks moving apart. At 0 the filter is Elektron's, mono, as always. SPRD is saved with the sound and takes p-locks. It works on MULTI-MODE only. |
 
@@ -106,6 +129,9 @@ kit from Elektron's OS opens with the crossovers at 30 Hz and 16 kHz: one full-b
   end, and the frame sent to the sound engine each block takes about a third of the time it did.
 - **The start-up animation.** After Elektron's logo screen: a bar draws DIGI over WERK and the version line, with a
   wave underneath.
+- **The screensaver.** After 15 minutes without input, with the sequencer stopped, a sine wave folds and unfolds on the
+  dimmed screen. 60 minutes after the last input the screen goes black, as on Elektron's OS. Any key or knob brings it
+  back.
 
 | USB MULTI/MIDI's inputs | what |
 |---|---|
@@ -173,7 +199,9 @@ Custom firmware is at your own risk. This is what we do to keep that risk low:
 - **Digitone II on OS 1.12 only.** The patcher refuses any other file.
 - **Projects and kits** stay in Elektron's format. Digiwerk's settings live in the kit's and sound's existing values and
   in spare bytes the stock OS doesn't use.
+- **A sound that uses SAMPLER, opened on Elektron's OS 1.12,** becomes an FM TONE sound.
 - **A kit saved on Digiwerk, opened on Elektron's OS 1.12:**
+  - The overdrive is Elektron's: TUBE is OD.RT on PRE and FOLD is POST.
   - Déjà vu waves play as RAND and show "ERR". The value stays in the kit, so back on Digiwerk the wave comes back.
   - The stock OS ignores the compressor's band settings and plays Elektron's one-band compressor with the kit's hidden
     stock compressor settings, which Digiwerk leaves as they were. A project save on the stock OS keeps the band
@@ -185,6 +213,7 @@ Custom firmware is at your own risk. This is what we do to keep that risk low:
     filter sound as Elektron's.
   - A track whose arp is set to SHUF, RAND or TM opens with its arp off.
 - **A kit from Elektron's OS, opened on Digiwerk:**
+  - OD.RT on PRE becomes TUBE, and POST becomes FOLD, before the filter.
   - The compressor opens as one full-band compressor with the kit's old settings (crossovers at 30 Hz and 16 kHz). In
     our tests that sounds within about a dB of the stock compressor.
   - The chorus values drive the flanger. HPF at its default 0 becomes TIME 0, the shortest, phaser-like end: set TIME
@@ -201,6 +230,9 @@ Custom firmware is at your own risk. This is what we do to keep that risk low:
 
 ## Known limitations
 
+- **SAMPLER:** the library belongs to the Digitone, not to a project, and a sound keeps only the number of its slot. A
+  backup made with Transfer doesn't hold the samples, so keep the sound files. After power-on SAMPLER tracks stay silent
+  until the library has loaded. Mono only, no MIDI CCs, and no sampling on the Digitone itself.
 - **The Overbridge plugin knows only Elektron's names and ranges.** It offers LFO WAVE only up to RAND (don't
   automate WAVE from the plugin on a track that uses a new wave). It most likely calls the flanger's TIME "HPF" and
   MRB's knobs by the reverb's names, and shows a synced flanger speed as a plain number. The compressor's band knobs,

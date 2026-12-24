@@ -94,7 +94,9 @@ Every knob on the Digitone II is a row in one table inside the OS: 321 rows on 1
 | path | what |
 |---|---|
 | [`ROADMAP.md`](../ROADMAP.md) | goals, milestones, tasks (T0.1 ...), who did what |
-| [`HANDOFF.md`](../HANDOFF.md) | the running log, oldest first. Later entries supersede earlier ones |
+| [`CLAUDE.md`](../CLAUDE.md) | the project in one page: where things are, the rules, the build commands, known traps |
+| [`HANDOFF.md`](../HANDOFF.md) | the running log since December 2026, oldest first. Later entries supersede earlier ones |
+| [`HANDOFF-archive.md`](../HANDOFF-archive.md) | the log of October and November: the file format, the memory maps, the first builds |
 | [`notes/`](../notes) | one report per task, with addresses. Claims are marked **[verified]** (measured, or checked against the bytes) or **[inferred]** |
 | [`tools/brickcheck`](../tools/brickcheck) | the safety gate for candidate firmware |
 | [`tools/patcher`](../tools/patcher) | Digiwerk Patcher (the macOS app) and `digiwerk-patch` (the Terminal tool): they turn the user's own Elektron OS 1.12 file into a tested build ([`notes/R1.1-patcher.md`](../notes/R1.1-patcher.md)) |

@@ -18,7 +18,9 @@ below. For each one: who made it, its licence, and what we use from it.
   1.12 profile ([branch `dn2-1.12`](https://github.com/naturarum/elekloader/tree/dn2-1.12)). Its mod format, its core
   and hook model and its device profiles are what ours follow. The brick checker's message splitting and 8-in-7
   decoding come from its `syx.py`. Digiwerk Patcher decodes Elektron's packed sections with the codec constants of
-  elekloader's `codec/elz.py`, and derives the Digitone's seal key the way elekloader's `seal_key` does.
+  elekloader's `codec/elz.py`, and derives the Digitone's seal key the way elekloader's `seal_key` does. SAMPLER gets
+  into MACHINE SEL at the places upstream's `machines-dn2` names, and its library reaches USB and the +Drive as upstream's
+  `core-dn2` does.
 
 ### digikit
 
@@ -68,6 +70,21 @@ below. For each one: who made it, its licence, and what we use from it.
   - the arpeggiator on MIDI tracks, which their mod did first, on 1.11;
   - the start-up animation's structure;
   - that Overbridge may need the computer restarted before it accepts a changed OS.
+
+### dn2mk2
+
+- **By** De-Pattern: <https://github.com/De-Pattern/dn2mk2-firmware>
+- **Licence:** AGPL-3.0.
+- **Inspired by their research.** They put sample machines on the Digitone II first. From their documents: where a new
+  machine enters the sound engine, how its type reaches it, and where a voice writes its sound. Our code and text are
+  our own.
+
+### digitakt-ii-firmware-research-public
+
+- **By** lalzart: <https://github.com/lalzart/digitakt-ii-firmware-research-public>
+- **Licence:** CC0-1.0.
+- **Facts only.** The fast link between the Digitakt II's two processors, which the Digitone II has too and SAMPLER's
+  library loads over.
 
 ### DNX
 

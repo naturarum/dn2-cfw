@@ -3,7 +3,7 @@
 *2026-10-13. The addresses and emulator runs are in
 [`notes/T6.1-table-growth-study.md`](../notes/T6.1-table-growth-study.md) (the study) and
 [`notes/T6.5-table-growth.md`](../notes/T6.5-table-growth.md) (the build), which were written before
-anything was flashed. The unit runs are logged in [`HANDOFF.md`](../HANDOFF.md) (2026-10-13) and
+anything was flashed. The unit runs are logged in [`HANDOFF-archive.md`](../HANDOFF-archive.md) (2026-10-13) and
 [`ROADMAP.md`](../ROADMAP.md) (T6.5).*
 
 Every knob on the Digitone II is a row in one table inside the OS. On OS 1.12 it has 321 rows and no

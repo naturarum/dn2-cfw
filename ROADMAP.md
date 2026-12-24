@@ -1,10 +1,110 @@
-# Elektron-CFW roadmap
+# Digiwerk roadmap
 
-Custom firmware for the Digitone II (OS 1.12), built on the community's tools (elekloader, digikit) and contributed back. Findings go in `HANDOFF.md`; this file holds goals and tasks.
+Custom firmware for the Digitone II (OS 1.12), built on the community's tools (elekloader, digikit) and contributed back.
+This file holds goals, state and plans. Findings go in `notes/`, the running log in `HANDOFF.md`. The project guide is
+`CLAUDE.md`.
 
-**For agents:** claim a task by putting your name in its Owner cell before you start. Update Status when you stop, and record what you found in `HANDOFF.md`. Ask the user before any public action: forks, issues, PRs.
+**For agents:** keep "Now" true: change it in the same sitting as a build is played, a decision is made or a plan changes.
+Ask the owner before any public action: pushes, releases, forks, issues, pull requests.
 
-## Now
+## Now (24 December 2026)
+
+| | |
+|---|---|
+| **Released** | Digiwerk **0.6.0** (24 Dec), one build, DW07 |
+| **On the unit** | **DW07** |
+| **Next** | **0.7**: a multi-sample machine and a time-stretch machine, in study and first test builds |
+
+**What 0.6.0 is** (the owner, 22 Dec: the drive waited for the sampler, and both went out as one build)
+
+| part | where |
+|---|---|
+| Track drive before the filter: TUBE (ours) and FOLD (FM Drum's fold) | notes/DRV7, DRV8, DRV9 |
+| WOW in two halves on the delay | notes/WOW01 |
+| SAMPLER machine: mono, 64 slots, one page like the Digitakt's, playheads, sample list | notes/SMP1 to SMP13 |
+| Sample Library, the web page beside the patcher | tools/patcher/web/library.html |
+| Screensaver: a sine that folds and unfolds, from 15 minutes, black at 60 | notes/SCR1 |
+| All of it in one build, `7014b16e2652` | notes/JN1 |
+
+**How it was checked:** the full brick check, 12 of 12. On the unit from 22 to 24 Dec: DW7T (its twin that answers test messages) for the load, at most
+67 %; DW07 for the sound, the screensaver, new samples sent from the page, and a library filled as far as it goes, which loads at power-on
+and plays. DW07, its sound engine and its six changed mods build from the published sources byte for byte.
+
+**Decided:** SAMPLER's machine number stays 5 (the owner in the sampler session, 22 Dec; notes/SMP13 section 5).
+
+**0.7** (the owner, 24 Dec): the multi-sample machine and the time-stretch machine, each to be studied, then built up to a test build.
+Whether and when they come out is the owner's decision.
+
+**Not decided:** what else goes into 0.7. An idea of the owner's, 23 Dec: an animation on the Digitone while it receives samples (PUT already
+brings a sample's outline before its sound, so its waveform could draw itself on SAMPLER's page; not studied; not in 0.6.0, which is
+frozen as DW07). How builds are named from 0.7 on: the owner wants one code per release candidate, in step with the
+releases (they would have liked DW02 for 0.6; DW07 stays).
+
+## Road to 1.0
+
+The owner's vision (15 Dec 2026): Digiwerk is a sampler and a synth in one box, in the spirit of the Tonverk and the
+Digitone. Features are done right or not at all. The owner sets the dates.
+
+| step | what | state |
+|---|---|---|
+| 1 | The large sample memory, proven on the unit | done (SM02 to SM06) |
+| 2 | The fast link and the store on the +Drive | done (SM05 to SM08) |
+| 3 | The single-sample machine, complete | released in 0.6.0 (SAMPLER) |
+| 4 | The multi-sample machine: one sound from many samples, and each key its own sample | the study started 24 Dec, for 0.7 |
+| 5 | Time stretch, its own machine | the study started 24 Dec, for 0.7 |
+| 6 | More effects and ideas after the Tonverk, one at a time | the stereo filter was the first (0.5.0) |
+| 1.0 | A stability round on a fixed feature list. From here on, an existing sound never plays differently | |
+
+## Waiting, parked, dropped
+
+- **Waiting:** a sidechain source per compressor band (studied, notes/SCB1); a pass/fail suite and an FX-slot contract to
+  share upstream; the reports C0 to C8 at the end of this file.
+- **Parked by the owner, can wait until after the sampler:** microtonal scales, trig slides (built and tested as TS02,
+  notes/T2.9), the ping-pong sequencer, a 6-operator FM machine, FX track modulation.
+- **Parked for technical reasons:** the spring reverb (stops the DSP, cause not found, notes/SP02); the three-head tape
+  echo (ran on the unit; all our effects together need more DSP code room than is proven, R1.13).
+- **Dropped:** swapping or narrowing the filter's SPRD (notes/SF02); a confirm step on reload; merging with dn2mk2
+  (notes/FUS1).
+
+## Releases
+
+| version | date | what |
+|---|---|---|
+| 0.1.0 | 26 Oct 2026 | the 3-band compressor and the flanger; the macOS patcher |
+| 0.2.0 | 29 Oct | base 0.2 and builds by FX slot; download removed, its spring builds stopped the DSP |
+| 0.2.1 | 30 Oct | 0.2.0 without the spring builds |
+| 0.3.0 | 4 Nov | multitrack USB audio, eight builds, the web patcher |
+| 0.5.0 | 10 Dec | one build (DW01): the morphing reverb, the stereo filter, WOW, vitel2's three mods, the start-up animation |
+| 0.6.0 | 24 Dec | one build (DW07): SAMPLER and its library page, the TUBE and FOLD overdrives, WOW's random half, the screensaver |
+
+There was no 0.4: its round of builds led to 0.5.0.
+
+## Goals
+
+| id | goal | status |
+|---|---|---|
+| G1 | A new reverb | released: MRB, the morphing reverb (0.5.0) |
+| G2 | A new delay | Elektron's delay with WOW (0.5.0); the tape echo is parked |
+| G3 | A new effect in the chorus slot | released: FLNG, the flanger (0.1.0) |
+| G4 | MIDI machine: more than 4 voices | studied (notes/T2.1), not started |
+| G5 | MIDI machine: arpeggiator | released (0.2.0) |
+| G6 | CPU monitor | not started on the unit's screen |
+| G7 | New synth machines | SAMPLE held on the unit, goes into 0.6 |
+| G8 | New filter machines | MULTI-MODE in stereo released (0.5.0); no new machine yet |
+| G9 | 3-band master compressor | released (0.1.0) |
+| G10 | More synth voices, for example 32 instead of 16 (not more tracks), up to where the DSP's CPU runs out | not started |
+| E1 | Safety: no hard bricks, and every soft brick recoverable | holds: the brick checker, recovery tried on the unit |
+| E2 | Simulator: test without the unit | screens (digikit) and sound engine (sharcvm) work, separately |
+| E3 | Contribute Digitone II support upstream | upstream elekloader has had 1.12 since October; ours are public forks |
+
+---
+
+# The record: tasks of October and November 2026
+
+Kept as written then; the sections above win. Task ids (T.., R1..) are used throughout the notes.
+
+## Earlier "Now" entries
+
 - **2026-11-17: EEEM, the light morphing reverb (MRB) with fault tones, works on the unit** (R1.18, notes/MR03-eeem.md): MRB replaces the spring. Digiwerk 0.3.0 was published 2026-11-04 (R1.17).
 - **2026-10-22: CMP4 is the stable base, on the unit: "cmp4 looking very stable!"** CMP4 (`out/CMP4/CMP4.syx` `c1df74aa...`, ACCEPT 12/12; notes/T6.3-cmp4.md) = CMP3 with Elektron's stock delay back in the delay slot (our tape delay out; delay pages, names and DSP code all stock), the breathing band meters, comp-link 0.3, and flanger-names-dn2 0.1 in place of fx-rename. Every byte of our DSP code sits where CMP3's ran on the unit; build.py now refuses anything else (memory dsp-code-placement-rule). Next, in the owner's order (2026-10-22): **(1)** the Overbridge "incompatible OS version" fix (**done: OB01 = CMP4 + os-version-dn2 0.1, `bfb88623...`, ACCEPT 12/12; on the unit 2026-10-22, "overbridge works fine"**; notes/OB01-overbridge.md); **(2)** the flanger retune, better within the same memory and DSP load, no new code (chorus at the long end, phaser-like at the short end); **(3)** a terminal macOS patcher, "simple as heck", that walks the user through getting Elektron's 1.12 file; then a release candidate with the same unit tests and a GitHub release.
 - **SC01 on the unit, 2026-10-21: the DSP stops** (UI fine): on echo knob turns (most with CNTR/BW), on FDBK, and at random while idle. Lead: SC01's echo knob code and math helpers ran from L2 (the dead stock FX code spots), where none of our code had run; crackles and RND head jumps run it while idle. Soak (notes/SC01-soak.md): 74.4 min of audio on the crash recipes in sharcvm, 0 faults, so not a logic bug the simulator can see. SC02 under the placement rule (notes/SC02-plan.md) is 13 KB short with all three effects (5.7 KB of same-sound savings measured). **The owner parked the tape echo (2026-10-22)** and kept the flanger; the echo can come back after a probe build proves more memory. FDBK normalised by the number of heads is done in `fx/` (FDBK 64 endless in every MODE; SC01's sources frozen in `tools/dspsplice/src/sc01/`).
@@ -101,24 +201,6 @@ Collected by the owner; each one is an idea until the owner promotes it to a goa
   our published hash. Inspiration: karigardarsson's Windows builders (`vendor/digitakt-ii-research/windows-builder/`,
   Python + PyInstaller, MIT; Synthack-OS's Syntakt MAX). digikit upstream is now AGPL-3.0 (ElekLabs): keep the builder
   free of newer digikit code, or accept AGPL for it.
-
-## Goals
-
-| id | goal | status |
-|---|---|---|
-| G1 | Swap the reverb | in progress: the spring (T5.5, shelved after unit stops), MRB (R1.18, works on the unit 2026-11-17) |
-| G2 | Swap the delay | not started |
-| G3 | Swap the chorus | not started |
-| G4 | MIDI machine: more than 4 voices | not started |
-| G5 | MIDI machine: arpeggiator | not started |
-| G6 | CPU monitor | not started |
-| G7 | New synth machines | not started |
-| G8 | New filter machines | not started |
-| G9 | 3-band master compressor | not started |
-| G10 | More synth voices, for example 32 instead of 16 (not more tracks), up to where the DSP's CPU runs out | not started |
-| E1 | Safety: no hard bricks, and every soft brick recoverable | in progress |
-| E2 | Simulator: test without the unit | in progress (stage 1: digikit boots 1.12) |
-| E3 | Contribute Digitone II support upstream | local branches ready (digikit and elekloader, dn2-1.12); nothing pushed |
 
 ## Sizes and priorities
 
