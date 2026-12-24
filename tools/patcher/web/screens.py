@@ -30,7 +30,7 @@ sys.dont_write_bytecode = True
 import bm1_make_boot as BOOT  # noqa: E402
 
 RUNS = ['web-comp', 'web-mrb', 'web-flanger', 'web-wow', 'sf2-glyph', 'web-arp', 'pt1-ui', 'ba05-midi', 'dj01-lfo',
-        'um03-usb', 'vt1-ui', 'vt1-ui2', 'vt1-ui3']
+        'um03-usb', 'vt1-ui', 'vt1-ui2', 'vt1-ui3', 'web-sampler', 'web-drive', 'ss1-saver']
 W, H, CELL = 128, 64, 6
 
 
@@ -75,7 +75,8 @@ def main():
     screens = {}
     for run in RUNS:
         d = os.path.join(ROOT, 'out', a.src, 'emu', run)
-        texts = json.load(open(os.path.join(d, 't63b.json')))
+        tf = os.path.join(d, 't63b.json')                       # web-sampler's runner takes screens only (sm10_walk.py)
+        texts = json.load(open(tf)) if os.path.exists(tf) else {}
         names = sorted(f[:-4] for f in os.listdir(d) if f.endswith('.png') and not f.endswith('.leds.png'))
         if not names:
             raise SystemExit('%s: no screens' % d)

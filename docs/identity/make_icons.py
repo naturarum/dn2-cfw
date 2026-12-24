@@ -227,6 +227,28 @@ def usb():
     return g
 
 
+def smpl():
+    """SAMPLER's page: a waveform about its centre line, between the start and the end."""
+    g = blank(W, H)
+    env = [7, 6, 7, 5, 6, 4, 5, 3, 4, 3, 2, 3, 2, 1, 2, 1, 1, 0]
+    for i, e in enumerate(env):
+        line(g, 3 + i, 8 - e, 3 + i, 8 + min(e, 7))
+    for x in (0, W - 1):
+        for y in range(1, H, 2):
+            g[y][x] = 1
+    line(g, 21, 8, W - 1, 8)
+    return g
+
+
+def odrv():
+    """FOLD: one round of a sine whose tops fold back."""
+    g = blank(W, H)
+    pts = [(0, 8), (3, 1), (6, 6), (9, 1), (12, 8), (15, 14), (18, 9), (21, 14), (23, 9)]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        line(g, x0, y0, x1, y1)
+    return g
+
+
 def mark():
     """Digiwerk's mark: a cog ("werk") with a pixel in its hub."""
     n, g = 16, blank(16, 16)
@@ -242,10 +264,11 @@ def mark():
 
 
 ICONS = {'cmp3': cmp3, 'flng': flng, 'tape': tape, 'spng': spng, 'djvu': djvu, 'mark': mark,
-         'mrb': mrb, 'sprd': sprd, 'wow': wow, 'arp': arp, 'usb': usb}
+         'mrb': mrb, 'sprd': sprd, 'wow': wow, 'arp': arp, 'usb': usb, 'smpl': smpl, 'odrv': odrv}
 LABELS = {'cmp3': '3-band compressor', 'flng': 'flanger: phaser to chorus', 'tape': 'tape echo',
           'spng': 'spring reverb', 'djvu': 'Deja vu LFO', 'mark': 'Digiwerk', 'mrb': 'MRB, the morphing reverb',
-          'sprd': 'the stereo filter\'s SPRD', 'wow': 'WOW on the delay', 'arp': 'arp modes', 'usb': 'multitrack USB'}
+          'sprd': 'the stereo filter\'s SPRD', 'wow': 'WOW on the delay', 'arp': 'arp modes', 'usb': 'multitrack USB',
+          'smpl': 'SAMPLER', 'odrv': 'the track overdrive: TUBE and FOLD'}
 
 
 # --- output -----------------------------------------------------------------

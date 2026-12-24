@@ -1,0 +1,29 @@
+{
+ "title": "Digiwerk 0.6",
+ "description": "SAMPLER and its library, TUBE and FOLD overdrives, 3-band compressor, flanger, WOW, MRB reverb, stereo filter and the base mods, in one build.",
+ "tested_on_unit": "23 Dec 2026",
+ "effects": [
+  "cmp3",
+  "flng",
+  "mrb",
+  "sprd"
+ ],
+ "base": [
+  "sampler",
+  "drive",
+  "wow",
+  "djvu",
+  "key",
+  "onehalf",
+  "arp",
+  "midiarp",
+  "intro",
+  "usb",
+  "saver"
+ ],
+ "dsp": {
+  "code_bytes": null,
+  "state_bytes": null,
+  "load_percent": null
+ }
+}

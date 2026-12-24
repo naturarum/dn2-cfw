@@ -1,0 +1,107 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digiwerk Sample Library</title>
+<meta name="description" content="The samples on a Digitone II running Digiwerk's SAMPLER machine: add, replace, rename, reorder and remove them from your browser over USB. Nothing is uploaded.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f4f1" media="(prefers-color-scheme: light)">
+<link rel="icon" href="identity/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="library.css">
+<script type="module" src="library.js"></script>
+</head>
+<body>
+<div id="app">
+  <header id="bar">
+    <a id="home" class="home" href="./" aria-label="Digiwerk"></a><span class="spacer"></span>
+    <a class="navlink caps hide-narrow" href="./#tour">Tour</a><a class="navlink caps hide-narrow" href="./#get">Get it</a>
+    <a class="navlink caps on" href="library.html" aria-current="page">Sample Library</a>
+    <a id="help-link" class="navlink caps hide-narrow" href="https://github.com/naturarum/dn2-cfw/blob/main/README.md" target="_blank" rel="noopener">Help</a>
+  </header>
+  <main id="page" class="lib">
+    <section class="hero lk-hero">
+      <div class="device hero-device" id="panel"><div id="panel-say" class="caption caps"></div></div>
+      <div class="hero-text">
+        <div id="kicker" class="kicker caps">For the SAMPLER machine</div>
+        <h1>Sample Library</h1>
+        <p class="lede">64 samples live on the Digitone's +Drive. Drop sound files anywhere on this page: each is mixed to mono,
+          16-bit at its own sample rate, and sent over USB. Nothing leaves your computer.</p>
+        <div class="buttons">
+          <button id="connect" class="btn primary" type="button">Connect</button>
+          <button id="pick" class="btn" type="button">Choose files</button>
+          <select id="port" class="lib-select" hidden aria-label="MIDI port"></select>
+        </div>
+        <a id="demo-link" class="lk-link" href="?demo">Look around without a Digitone</a>
+        <p id="unit-say" class="grey" role="status">Connect the Digitone with a USB cable and close Elektron Transfer. Chrome, Edge
+          or Brave on a computer.</p>
+        <div id="situation" class="lib-situation" hidden>
+          <p id="situation-say"></p>
+          <div id="situation-meter" class="lib-meter" hidden><i id="situation-bar"></i></div>
+          <div class="buttons"><button id="load" class="btn" type="button" hidden>Load the samples</button></div>
+        </div>
+      </div>
+    </section>
+    <div id="demo-note" class="lib-demo" hidden><p><b class="caps">Demo</b> No Digitone is connected: a stand-in in this page
+      answers, with a few made-up samples.</p><button id="demo-restart" class="btn" type="button">Switch it off and on</button></div>
+
+    <section class="lk-map" id="add" aria-labelledby="slots-h">
+      <div class="lib-line"><h2 id="slots-h" class="caps">Slots</h2><span id="slots-count" class="grey caps"></span><span class="spacer"></span>
+        <span class="lib-options"><label title="The loudest point goes to −0.3 dBFS"><input id="opt-norm" type="checkbox"> Normalise</label>
+        <label title="At the start and the end"><input id="opt-trim" type="checkbox"> Trim silence</label></span></div>
+      <div id="cells" class="lk-cells"></div>
+      <div class="lib-room"><div class="lib-meter" aria-hidden="true"><i id="room-used"></i><i id="room-wait" class="wait"></i></div>
+        <p id="room-say" class="grey"></p></div>
+    </section>
+
+    <section id="review" class="lib-panel lib-review" aria-labelledby="review-h" hidden>
+      <div class="lib-line"><h2 id="review-h" class="caps">Before sending</h2></div>
+      <p class="grey">Something about these files is worth a look. Change what you like, then send.</p>
+      <ol id="review-list" class="lib-review-list"></ol>
+      <div class="buttons">
+        <button id="review-send" class="btn primary" type="button">Send</button>
+        <button id="review-cancel" class="btn" type="button">Leave them out</button>
+      </div>
+    </section>
+
+    <section id="work" class="lib-panel lib-work" aria-labelledby="work-h" hidden>
+      <div class="lib-line">
+        <h2 id="work-h" class="caps">Now</h2>
+        <span id="work-say" class="lib-work-say"></span>
+        <span class="spacer"></span>
+        <button id="work-cancel" class="btn" type="button">Cancel</button>
+      </div>
+      <div class="lib-meter"><i id="work-bar"></i></div>
+      <ol id="queue" class="lib-queue" aria-label="Waiting"></ol>
+    </section>
+
+    <ul id="notes" class="lib-notes" aria-live="polite"></ul>
+    <p id="live" class="lib-sr" role="status" aria-live="polite"></p>
+
+    <ol id="slots" class="lib-slot-list" aria-label="Slots"></ol>
+    <p class="grey lib-hint">Slot 1 is the first value of SAMP on the SAMPLER machine's page, slot 2 the next, and so on. A file dropped
+      on a slot goes there; anywhere else, into the next free one. WAV, AIFF, FLAC, MP3, and what else your browser can read. To swap
+      two samples, drag one onto the other's row or number, or focus its row and press Alt with the up or down arrow. Samples sent
+      since this page was opened can be played here; the others are only on the Digitone.</p>
+
+    <section class="lib-panel lib-more" aria-labelledby="more-h">
+      <div class="lib-line"><h2 id="more-h" class="caps">More</h2></div>
+      <div class="buttons">
+        <button id="reread" class="btn" type="button" disabled>Read the library again</button>
+        <button id="clear" class="btn" type="button" disabled>Empty the library</button>
+      </div>
+      <p class="grey">Empty the library removes every sample from the Digitone's list at once. The sound data stay on the
+        +Drive until new samples are written over them, but the page cannot bring them back.</p>
+    </section>
+  </main>
+  <footer id="foot"><span>Not made or supported by Elektron. Elektron and Digitone are trademarks of Elektron Music Machines.</span>
+    <span>Digiwerk · custom firmware for the Digitone II · GPL-2.0-or-later ·
+      <a href="https://github.com/naturarum/dn2-cfw" target="_blank" rel="noopener">Source</a></span></footer>
+</div>
+<input id="file" type="file" accept="audio/*,.wav,.wave,.aif,.aiff,.aifc,.flac,.mp3,.ogg,.oga,.opus,.m4a" multiple hidden>
+<noscript><p class="noscript">This page runs in your browser and needs JavaScript.</p></noscript>
+</body>
+</html>

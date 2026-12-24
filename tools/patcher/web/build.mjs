@@ -3,6 +3,8 @@
 // -> out/patcher/web/. The build is release.json's ("build": the one place to change it; `make web` in tools/patcher
 // makes its pack, the screens and the site, then runs test.mjs). It stages:
 //   index.html, style.css and the scripts (app.js, art.js, lcd.js, tour.js, dn2patch.js, unzip.js);
+//   the Sample Library page for SAMPLER (library.html, library.css, library.js, look.js, smplib.js, smpimage.js,
+//   fakeunit.js);
 //   identity/*.svg (docs/identity: the mark, the wordmark, the icons the page shows);
 //   packs/ID.dn2p (out/patcher/ID/patch.bin, as `make` makes it) and packs/index.json: the pack's fields, read from the
 //   pack by dn2patch.js, with the pack's own sha256 (the page refuses a pack that isn't);
@@ -21,8 +23,9 @@ import { CHAPTERS } from './tour.js';
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '..', '..', '..');
 const OUT = join(ROOT, 'out', 'patcher', 'web');
 const { build: id, version } = JSON.parse(readFileSync(join(HERE, 'release.json'), 'utf8'));
-const FILES = ['index.html', 'style.css', 'app.js', 'art.js', 'lcd.js', 'tour.js', 'dn2patch.js', 'unzip.js'];
-const ART = ['mark', 'wordmark', 'cmp3', 'flng', 'mrb', 'wow', 'sprd', 'arp', 'djvu', 'usb'];
+const FILES = ['index.html', 'style.css', 'app.js', 'art.js', 'lcd.js', 'tour.js', 'dn2patch.js', 'unzip.js',
+               'library.html', 'library.css', 'library.js', 'look.js', 'smplib.js', 'smpimage.js', 'fakeunit.js'];
+const ART = ['mark', 'wordmark', 'smpl', 'odrv', 'cmp3', 'flng', 'mrb', 'wow', 'sprd', 'arp', 'djvu', 'usb'];
 const sha = b => createHash('sha256').update(b).digest('hex');
 const die = msg => { console.error(`build.mjs: ${msg}; nothing written`); process.exit(1); };
 

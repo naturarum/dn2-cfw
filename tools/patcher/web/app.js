@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // app.js - the web patcher's page for Digiwerk's one build (0.4): a header bar; the start-up animation and what the
 // build is; the feature tour (tour.js: the Digitone's own screens from the emulator, screens.json, played in turn,
-// with the knob being turned and a diagram where one helps); the three steps (get Elektron's file, drop it, send the
+// with the knob being turned and a diagram where one helps); the four steps (get Elektron's file, drop it, send the
 // result) with the status line; where each part comes from. Everything runs here: Elektron's file is read, unzipped
 // (unzip.js) and patched (dn2patch.js) on the user's computer, and only our pack is fetched. The steps and their
 // checks are the 0.3.0 page's, with one build and nothing to pick.
@@ -224,7 +224,8 @@ function renderBar() {
         h('a', { class: 'home', href: '#top', 'aria-label': 'Digiwerk' },
             art.named('mark', 2.5, WHITE, 'Digiwerk'), art.named('wordmark', 3, WHITE, 'DIGIWERK')),
         h('div', { class: 'spacer' }),
-        go('tour', 'Tour'), go('get', 'Get it'), go('sources', 'Sources'),
+        go('tour', 'Tour'), go('get', 'Get it'),
+        h('a', { class: 'navlink caps', href: 'library.html' }, 'Sample Library'), go('sources', 'Sources'),
         h('a', { class: 'navlink caps hide-narrow', href: GUIDE, target: '_blank', rel: 'noopener' },
             art.canvas(art.Glyph.help, 1.5, GREY), 'Help'),
         h('button', { class: 'navlink caps back', 'aria-expanded': String(st.back),
@@ -305,7 +306,7 @@ function index_() {
             h('span', { class: 'one', text: c.one }))),
         h('a', { class: 'tile cta', href: '#get' }, h('span', { class: 'num', text: 'Get it' }),
             h('span', { class: 'name', text: "Drop Elektron's OS 1.12 file, get the build." }),
-            h('span', { class: 'one', text: 'Three steps, in this page.' })));
+            h('span', { class: 'one', text: 'Step by step, in this page.' })));
 }
 
 // ---- the tour ----
@@ -449,7 +450,8 @@ function chapter(c) {
         (b.text || []).map(t => h('p', { text: t })),
         b.steps ? h('ol', {}, b.steps.map((s, i) => h('li', {}, h('b', { text: String(i + 1) }), h('span', { text: s }))))
             : null,
-        b.keys ? h('p', { class: 'where' }, keys(b.keys)) : null));
+        b.keys ? h('p', { class: 'where' }, keys(b.keys)) : null,
+        b.link ? h('p', { class: 'where' }, h('a', { href: b.link[1], text: b.link[0] })) : null));
     const text = h('div', { class: 'text' },
         h('div', { class: 'kicker caps' }, h('span', { class: 'num', text: c.n }), c.kicker),
         h('h2', {}, c.icon ? ink(art.named(c.icon, 2, WHITE)) : null, c.title),
@@ -471,12 +473,12 @@ function tour() {
         CHAPTERS.map(chapter));
 }
 
-// ---- get it: the three steps and the status line ----
+// ---- get it: the four steps and the status line ----
 
 function get() {
     return h('section', { class: 'get', id: 'get', 'aria-label': 'Get it' },
         h('div', { class: 'section-head' }, h('h2', { class: 'caps' }, ink(marker(2)), 'Get it'),
-            h('p', { text: "Three steps. Your copy of Elektron's file stays on your computer: the page checks it is " +
+            h('p', { text: "Four steps. Your copy of Elektron's file stays on your computer: the page checks it is " +
                 "Elektron's original, makes the build here, and checks the result is exactly the build we " +
                 `${checkedWord(pack)} before it offers it.` })),
         h('div', { class: 'steps' }),
@@ -519,7 +521,12 @@ function renderGet() {
             h('ol', {}, send.map((s, i) => h('li', {}, h('b', { text: String(i + 1) }), h('span', { text: s })))),
             h('div', { class: 'grow' }),
             h('div', { class: 'buttons' },
-                h('a', { class: 'btn', href: TRANSFER_PAGE, target: '_blank', rel: 'noopener' }, 'Get Transfer'))));
+                h('a', { class: 'btn', href: TRANSFER_PAGE, target: '_blank', rel: 'noopener' }, 'Get Transfer'))),
+        step('04', 'Add your samples', false, !st.saved,
+            h('p', { text: 'For the SAMPLER machine: once Digiwerk is on the Digitone, the Sample Library page sends your sound files ' +
+                'to it over USB. Close Transfer first. It needs Chrome, Edge or Brave on a computer.' }),
+            h('div', { class: 'grow' }),
+            h('div', { class: 'buttons' }, h('a', { class: 'btn', href: 'library.html' }, 'Open Sample Library'))));
     renderStatus();
 }
 

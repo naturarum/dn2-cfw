@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digiwerk Samples</title>
+<meta name="description" content="Send your own samples to a Digitone II running Digiwerk's SAMPLE machine, from your browser over USB. Nothing is uploaded.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f4f1" media="(prefers-color-scheme: light)">
+<link rel="icon" href="identity/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="samples.css">
+<script type="module" src="samples.js?v=12"></script>
+</head>
+<body>
+<div id="app">
+  <header id="bar"><a class="home caps" href="./">Digiwerk</a><span class="spacer"></span><span class="caps grey">Samples</span></header>
+  <main id="page" class="smp">
+    <section class="smp-head">
+      <p class="kicker caps"><span class="num">SAMPLE</span> machine · test build</p>
+      <h1>Your samples on the Digitone</h1>
+      <p class="lede">Pick a few short WAV files. This page sends them over USB; the Digitone keeps them on its +Drive
+        and loads them by itself every time it starts. Nothing leaves your computer.</p>
+      <p class="caps yellow">For a Digitone II running a SAMPLE test build (SM01 to SM07). Elektron's own OS does not answer.</p>
+    </section>
+
+    <section class="smp-step">
+      <h2 class="caps"><span class="num">1</span> Your samples</h2>
+      <div id="drop" class="smp-drop">
+        <button id="pick" class="btn">Choose WAV files</button>
+        <span id="drop-hint" class="grey">or drop them here. Up to 8, about 2.4 seconds in all.</span>
+      </div>
+      <ol id="list" class="smp-list"></ol>
+      <div class="smp-meter" aria-hidden="true"><i id="fill"></i></div>
+      <p id="room" class="grey" role="status"></p>
+    </section>
+
+    <section class="smp-step">
+      <h2 class="caps"><span class="num">2</span> The Digitone</h2>
+      <p class="grey">Connect it with a USB cable and close Elektron Transfer. Chrome or Edge.</p>
+      <div class="buttons">
+        <button id="connect" class="btn">Connect</button>
+        <select id="port" class="smp-select" hidden aria-label="MIDI port"></select>
+      </div>
+      <p id="unit" class="grey" role="status"></p>
+    </section>
+
+    <section class="smp-step">
+      <h2 class="caps"><span class="num">3</span> Send</h2>
+      <div class="buttons">
+        <button id="send" class="btn primary" disabled>Send to the Digitone</button>
+        <button id="clear" class="btn" disabled>Remove the samples from the Digitone</button>
+        <button id="load" class="btn" hidden>Load into the DSP</button>
+      </div>
+      <p id="pause-row" class="grey" hidden><label>Pause between pieces <input id="pause" type="number" min="0" max="200" step="5" value="0" style="width:4.5em"> ms (only if the Digitone still lags while it receives)</label></p>
+      <p id="fast-row" class="grey" hidden><label><input id="fast" type="checkbox"> Send eight pieces at a time (faster if the Digitone keeps up; it falls back by itself)</label></p>
+      <div class="smp-meter"><i id="progress"></i></div>
+      <p id="smp-say" role="status"></p>
+    </section>
+
+    <section id="mem" class="smp-step" hidden>
+      <h2 class="caps">Memory check <span class="grey">· probe build</span></h2>
+      <p class="grey">Writes marked blocks across the DSP memory a large sample pool would use, then reads them all back.
+        Sound may be played while it runs. On SM04 one block lies inside the sample memory: the samples are loaded
+        into the DSP again when the check has passed.</p>
+      <div class="buttons">
+        <button id="check" class="btn" disabled>Check memory</button>
+      </div>
+      <div class="smp-meter"><i id="mem-bar"></i></div>
+      <p id="mem-say" role="status"></p>
+    </section>
+
+    <section id="plc" class="smp-step" hidden>
+      <h2 class="caps"><span id="plc-title">Code places</span> <span class="grey">· probe builds</span></h2>
+      <p id="plc-intro" class="grey">Each button reads a small test routine back from the DSP's memory, then runs it there and checks
+        its answers. <b>Scan</b> reads the memory this build cleared at start-up and shows whether anything has written
+        into it since. If the sound stops or a tone sounds after a button, note which one, switch off and on, and try the others.
+        On SM04 three places also hold the SAMPLE engine: once a place has passed, <b>Arm</b> starts the engine there.</p>
+      <div class="buttons">
+        <button id="plc-scan" class="btn" disabled>Scan the cleared memory</button>
+      </div>
+      <div id="plc-buttons" class="buttons"></div>
+      <div id="lp-row" class="buttons" hidden>
+        <button id="lp-go" class="btn primary" disabled>Test the fast link</button>
+        <span class="grey">Turns on the DSP's end of the Digitakt's sample link, sends 1 MB of test data through it, checks it, and turns it off.</span>
+      </div>
+      <div class="buttons">
+        <input id="plc-cmd" class="smp-select" type="text" size="34" placeholder="usb · dsp ADDR [N] · cf ADDR [N] [W] · card SECTOR" aria-label="Diagnostic command" autocomplete="off" spellcheck="false">
+        <button id="plc-go" class="btn" disabled>Run</button>
+      </div>
+      <ol id="plc-list" class="smp-log"></ol>
+    </section>
+
+    <section class="smp-step smp-how">
+      <h2 class="caps">On the Digitone</h2>
+      <ol>
+        <li><span class="keys"><kbd>FUNC</kbd><span class="op">+</span><kbd>SYN</kbd></span> opens MACHINE SEL. Choose SAMPLE.</li>
+        <li id="how-1"><span class="keys"><kbd>SYN</kbd></span>, second page: knob B (TBL1) picks the sample. Its first value plays sample 1, the next sample 2, and so on.</li>
+        <li id="how-4" hidden><span class="keys"><kbd>SYN</kbd></span>: TUNE, PLAY, SAMP (the sample, by name), STRT, LEN, LOOP, LEV. Until an engine is armed (Code places, above) SAMPLE sounds as FM Tone.</li>
+        <li id="how-5" hidden><span class="keys"><kbd>SYN</kbd></span>: TUNE, PLAY, SAMP (the sample, by name), STRT, LEN, LOOP, LEV. SAMPLE plays as soon as the samples have loaded after power-on.</li>
+        <li>Play the track. The note sets the pitch; C4 plays the sample as recorded.</li>
+      </ol>
+    </section>
+  </main>
+  <footer id="foot"><span class="grey">Digiwerk is not made by Elektron. GPL-2.0-or-later.</span></footer>
+</div>
+<input id="file" type="file" accept=".wav,audio/wav,audio/x-wav" multiple hidden>
+<noscript><p class="noscript">This page runs in your browser and needs JavaScript.</p></noscript>
+</body>
+</html>
