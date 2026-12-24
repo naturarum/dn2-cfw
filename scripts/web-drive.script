@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# The patcher page's tour: the track overdrive's two types on the FX page (tools/patcher/web/tour.js, 'overdrive').
+wait-emu 0.5
+tap l                # FX
+wait-emu 0.8
+png d00-tube
+tap 8                # H up: FOLD
+wait-emu 0.5
+png d01-fold

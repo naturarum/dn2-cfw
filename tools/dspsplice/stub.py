@@ -24,7 +24,8 @@ Steps:
                          in regs (e.g. ["R8", "R12"] passes the caller's R8 as R4); MODE1 is set to
                          the C environment selcc assumes (SISD, RND32, round to nearest, no ALU
                          saturation, no broadcast loads) for the call
-  ("tail", sw)           restore everything and JUMP to a stock routine (it returns to our caller)
+  ("tail", sw)           restore everything and JUMP to a stock routine (it returns to our caller);
+                         sw may be the label of a routine of ours (DRV5: "drv_b259.")
   ("setword", addr, v)   store the 32-bit constant v at the absolute address addr (no call; SF6)
   ("cabs", sw, [regs])   as "c", but the call names an absolute SW address instead of a symbol (CMP4: the two delay
                          stubs kept, unreachable, at CMP3's td_process / td_init, so L1 block 1 stays CMP3's bytes)
@@ -46,12 +47,21 @@ def slot(save_base, reg):
     return save_base + 4 * SAVE_REGS.index(reg)
 
 
-def gen(name, steps, save_base):
+BTB_CFG = 0x31400        # SHBTB_CFG, the branch predictor's control (core MMR): bit 0 DIS (btb_guard.s, T008)
+
+
+def gen(name, steps, save_base, btb=False):
+    """btb (SM1C): the branch predictor off from the stub's entry to its end. DIS is set right after R0 and R1 are
+    saved, so the other 25 register saves (48-bit absolute stores, no change of flow) follow the write to SHBTB_CFG, and
+    cleared after the last call, before the 26 register loads: PRM 4-13's twelve 48-bit instructions both times, with
+    no padding. The instructions are btb_guard.s's."""
     L = [f".GLOBAL {name}.;", f"{name}.:"]
     for r in SAVE_REGS:
         if r == "MODE1":
             continue
         L.append(f"    DM (0x{slot(save_base, r):X}) = {r};")
+        if btb and r == "R1":
+            L += [f"    R0 = DM (0x{BTB_CFG:X});", "    R1 = 0x1;", "    R0 = R0 OR R1;", f"    DM (0x{BTB_CFG:X}) = R0;"]
     L.append("    R0 = MODE1;")
     L.append(f"    DM (0x{slot(save_base, 'MODE1'):X}) = R0;")
     k = 0
@@ -116,11 +126,15 @@ def gen(name, steps, save_base):
     L.append(f"    R0 = DM (0x{slot(save_base, 'MODE1'):X});")
     L.append("    MODE1 = R0;")
     L.append("    NOP;")
+    if btb:
+        L += [f"    R0 = DM (0x{BTB_CFG:X});", "    R1 = -0x2;", "    R0 = R0 AND R1;", f"    DM (0x{BTB_CFG:X}) = R0;"]
     for r in SAVE_REGS:
         if r == "MODE1":
             continue
         L.append(f"    {r} = DM (0x{slot(save_base, r):X});")
-    if tail is not None:
+    if isinstance(tail, str):
+        L.append(f"    JUMP {tail};")             # DRV5: a routine of ours by its label (drv_b259.)
+    elif tail is not None:
         L.append(f"    JUMP 0x{tail:X};")
     else:
         L.append("    I12 = DM (M7,I6);")
@@ -130,12 +144,12 @@ def gen(name, steps, save_base):
     return "\n".join(L) + "\n"
 
 
-def module(stubs, save_base, section="seg_swco"):
+def module(stubs, save_base, section="seg_swco", btb=False):
     """the stubs as one assembly module; section names the code segment (build.py's LDF puts seg_swco in
     L1 block 1 and seg_t38c3 in the third code region, T6.3 CMP0)"""
     out = [f".SECTION/SW {section};", ""]
     for name, steps in stubs:
-        out.append(gen(name, steps, save_base))
+        out.append(gen(name, steps, save_base, btb=btb))
     out.append(".ENDSEG;")
     return "\n".join(out) + "\n"
 

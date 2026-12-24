@@ -1,0 +1,12 @@
+# DT3 (notes/DRV8): the FX page with drive-type 0.3: knob H (OD.RT in stock) named OD.TY, its value text TUBE / FOLD.
+wait-emu 0.5
+png 00-main
+tap l                # FX
+wait-emu 0.5
+png 01-fx
+tap 8                # H up: FOLD
+wait-emu 0.4
+png 02-fold
+tap asterisk         # H down: TUBE
+wait-emu 0.4
+png 03-tube

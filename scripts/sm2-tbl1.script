@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# SM2 (notes/SMP1, step 5; scripts/pack-emu.sh SM2 run t63b_live scripts/sm2-tbl1.script --ssi0-hz --ips 150e6): which
+# knob of SAMPLE's (WaveTone's) SYN page picks the sample, and what the frame's row word 2 reads for it. SAMPLE on
+# track 1, the SYN page with TBL1, each of the encoders A..H turned up three detents in turn, a trig key held at the end.
+wait-emu 0.5
+down space
+wait-emu 0.1
+tap p                # FUNC + SYN = MACHINE SEL
+wait-emu 0.1
+up space
+wait-emu 0.6
+tap Down
+wait-emu 0.3
+tap Down             # SAMPLE
+wait-emu 0.3
+tap Return
+wait-emu 0.8
+tap Escape
+wait-emu 0.5
+tap p                # SYN: the page with TBL1
+wait-emu 0.6
+png 00-page
+tap 1
+wait-emu 0.25
+tap 1
+wait-emu 0.25
+tap 1
+wait-emu 0.25
+png 01-knob1
+tap 2
+wait-emu 0.25
+tap 2
+wait-emu 0.25
+tap 2
+wait-emu 0.25
+png 02-knob2
+tap 3
+wait-emu 0.25
+tap 3
+wait-emu 0.25
+tap 3
+wait-emu 0.25
+png 03-knob3
+tap 4
+wait-emu 0.25
+tap 4
+wait-emu 0.25
+tap 4
+wait-emu 0.25
+png 04-knob4
+tap 5
+wait-emu 0.25
+tap 5
+wait-emu 0.25
+tap 5
+wait-emu 0.25
+png 05-knob5
+tap 6
+wait-emu 0.25
+tap 6
+wait-emu 0.25
+tap 6
+wait-emu 0.25
+png 06-knob6
+tap 7
+wait-emu 0.25
+tap 7
+wait-emu 0.25
+tap 7
+wait-emu 0.25
+png 07-knob7
+tap 8
+wait-emu 0.25
+tap 8
+wait-emu 0.25
+tap 8
+wait-emu 0.25
+png 08-knob8
+down q               # trig 1 held
+wait-emu 0.8
+png 09-note

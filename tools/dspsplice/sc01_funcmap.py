@@ -34,7 +34,7 @@ PROCESSOR p0
       {
          INPUT_SECTION_ALIGN(2)
          FILL(0x1)
-         INPUT_SECTIONS( $OBJECTS(seg_swco seg_pmco seg_t38c2 seg_t38c3 seg_t38c4) )
+         INPUT_SECTIONS( $OBJECTS(seg_swco seg_pmco seg_t38c2 seg_t38c3 seg_t38c4 seg_t38c5 seg_t38pa seg_t38pb seg_t38pc seg_t38pd seg_t38pe seg_t38pf) )
       } > mem_c
       d BW
       {

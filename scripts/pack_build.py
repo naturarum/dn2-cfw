@@ -59,7 +59,8 @@ SAME_MAIN = {'CFTE': 'UM04'}
 # section of build.py's SF recipes (the pack's DSP plus the stereo filter's 12 hooks, src/sf_glue.c)
 # SF01 stage 3: SF1E and SF1M, the stereo filter with its SPRD knob (filter-spread, FLTR 2 knob B, pinned by SF1's link
 # record, scripts/sf1_names_build.py); the stage-2 probes SFP1 and SFPM were built from the stage-2 DSP recipes (removed)
-PROBES = {'SF1E': 'EEEE', 'SF1M': 'EEEM', 'SF1F': 'EFEM', 'SF2F': 'EFEM', 'SF3C': 'CFEM', 'SF4C': 'CFEM', 'SF5C': 'CFEM', 'SF6C': 'CFEM', 'SF7C': 'CFEM', 'SF8C': 'CFEM', 'SF9C': 'CFEM', 'SFGC': 'CFEM'}    # SF1F (12-03): the stereo filter on EFEM; SF2F (12-08) its BW.RT fix
+PROBES = {'SF1E': 'EEEE', 'SF1M': 'EEEM', 'SF1F': 'EFEM', 'SF2F': 'EFEM', 'SF3C': 'CFEM', 'SF4C': 'CFEM', 'SF5C': 'CFEM', 'SF6C': 'CFEM', 'SF7C': 'CFEM', 'SF8C': 'CFEM', 'SF9C': 'CFEM', 'SFGC': 'CFEM',
+          'SM1C': 'CFEM', 'DRVN': 'CFEM', 'DRVP': 'CFEM', 'DRQN': 'CFEM', 'DRQP': 'CFEM'}    # SF1F (12-03): the stereo filter on EFEM; SF2F (12-08) its BW.RT fix
 # ST1, the stability pack (notes/CS02-community-sweep.md, 2026-11-30): a pack's build with lfo-dejavu 0.3 (0.2 + the
 # MIDI LFO freeze fix) for 0.2 and stability 0.1 (song guard, the faster frame send) before usb-multi, both pinned by
 # ST1's link record (scripts/st1_build.py); the DSP is the named pack's. VT1 (12-03): the same plus vitel2's BLOCKS,
@@ -116,13 +117,129 @@ STAB['T008'] = ('SF9C', VT_MODS + ['delay-wow', 'dsp-fault'], ['PT1', 'DW1', 'BM
 # DW01 (12-09): the first daily build for release 0.5 (the owner: the first published one is DW01): T008's DSP (the
 # branch predictor off while MRB runs) without the test-only fault capture (SFGC), T004's mods (no dsp-fault screen)
 STAB['DW01'] = ('SFGC', VT_MODS + ['delay-wow'], ['PT1', 'DW1', 'BM1', 'SF2'])
+# T009 (12-10, for 0.6): DW01 with delay-wow 0.2 (DW2: WOW in two halves, the waves up to 64, a slewed random source
+# taking over from 64 to 127); the DSP is DW01's
+STAB['T009'] = ('SFGC', VT_MODS + ['delay-wow'], ['PT1', 'DW2', 'BM1', 'SF2'])
+# T010, T011 (12-11, for 0.6): T009 with the track drive as tube / wavefolder on OD.RT (notes/DRV2, DRV5): the DSP is
+# DW01's with a Buchla 259-style folder where the stock overdrive runs after the filter (DRVN: the shape the owner
+# picked by ear; DRVP: the paper's circuit values); drive-type 0.1 (DT1) names the knob OD.TY, TUBE / FOLD
+STAB['T010'] = ('DRVN', VT_MODS + ['delay-wow', 'drive-type'], ['PT1', 'DW2', 'BM1', 'SF2', 'DT1'])
+STAB['T011'] = ('DRVP', VT_MODS + ['delay-wow', 'drive-type'], ['PT1', 'DW2', 'BM1', 'SF2', 'DT1'])
+# T012, T013 (12-15, for 0.6; the owner: "I want it to be pre-filter"): T010 and T011 with tube and folder both at the
+# pre-filter drive call and no post-filter drive (notes/DRV6; DSP DRQN, DRQP: the shorter folder drv_b259p.s, code2
+# ending 100 bytes before the voice data after it); the main OS is T010's
+STAB['T012'] = ('DRQN', VT_MODS + ['delay-wow', 'drive-type'], ['PT1', 'DW2', 'BM1', 'SF2', 'DT1'])
+STAB['T013'] = ('DRQP', VT_MODS + ['delay-wow', 'drive-type'], ['PT1', 'DW2', 'BM1', 'SF2', 'DT1'])
+# T014 (12-15, the owner: "i think i prefer the 2nd folder shape already. can we keep that?", then "for T014 I want you
+# to also rewrite the tube drive"): T013 (the paper's folder shape) with our own tube (DSP DRTP: drv_tube.s,
+# notes/DRV7-tube.md) and drive-type 0.2 (DT2, scripts/dt2_build.py): the knob's own picture, TUBE / FOLD with a small
+# transfer curve
+PROBES['DRTP'] = 'CFEM'
+STAB['T014'] = ('DRTP', VT_MODS + ['delay-wow', 'drive-type'], ['PT1', 'DW2', 'BM1', 'SF2', 'DT2'])
+# T015 (12-17, the owner after T014 on the unit: the folder harsh in the last fifth of OVER, the tube's level to
+# match the stock tube's, aliasing on high notes in both, FOLD's picture a triangle wave; "With 2x"): DSP DR2P (each
+# drive type run twice a sample, the tube trimmed, the folder's top drive 6.5 V; notes/DRV8-drive-2x.md) and
+# drive-type 0.3 (DT3, scripts/dt3_build.py): FOLD's picture a wave with folded crest and trough
+PROBES['DR2P'] = 'CFEM'
+STAB['T015'] = ('DR2P', VT_MODS + ['delay-wow', 'drive-type'], ['PT1', 'DW2', 'BM1', 'SF2', 'DT3'])
+# T016 (12-17, the owner after T015 on the unit: the folder "doesn't really sound as good as the one on the FM drum
+# machine ... let's use Elektron's folder routine for the folder and keep the drive like I just tested"): DSP DRFM
+# (T015's tube; FOLD = a call of FM Drum's stock fold 0x1c8832, notes/DRV9-fm-drum-fold.md), main OS as T015's
+PROBES['DRFM'] = 'CFEM'
+STAB['T016'] = ('DRFM', VT_MODS + ['delay-wow', 'drive-type'], ['PT1', 'DW2', 'BM1', 'SF2', 'DT3'])
+# DW06 (12-21, the owner after T016 on the unit: FOLD and TUBE as wanted, eight tracks on full FOLD for minutes with
+# p-locks on the type and the amount, "Do we have a Release candidate then?"): the 0.6 release candidate, T016 under
+# its release name (DW02-DW05 are taken by the daily builds before 0.5.0). The same DSP section and the same mods.
+STAB['DW06'] = ('DRFM', VT_MODS + ['delay-wow', 'drive-type'], ['PT1', 'DW2', 'BM1', 'SF2', 'DT3'])
+# SM01 (12-14, notes/SMP1-sample-machine-plan.md step 6): DW01 with the SAMPLE machine: the DSP SM1C (DW01's with the
+# SAMPLE voice, its link and the branch-predictor guard round them), sample-machine 0.1 (SAMPLE in MACHINE SEL) and
+# sample-store 0.1 (USB, the +Drive, the feed), both pinned by SM2's link record (scripts/sm2_build.py). The third
+# field's pair: only those two mods are taken from SM2's record (its core and POOL are DW01's own files anyway).
+SM_MODS = ('sample-machine', 'sample-store')
+STAB['SM01'] = ('SM1C', VT_MODS + ['delay-wow'] + list(SM_MODS), ['PT1', 'DW1', 'BM1', 'SF2', ('SM2', SM_MODS)])
+# SM02 (12-15, notes/SMP2-large-pool-probe.md): the large-pool probe: SM01 with the DSP SM2A (the pool at 0x84000000,
+# the link's reach and read frames) and sample-store 0.2 (the memory check), pinned by SM4's link record
+# (scripts/sm4_build.py)
+PROBES['SM2A'] = 'CFEM'
+STAB['SM02'] = ('SM2A', VT_MODS + ['delay-wow'] + list(SM_MODS), ['PT1', 'DW1', 'BM1', 'SF2', ('SM4', SM_MODS)])
+# SM03 (12-16, notes/SMP2-large-pool-probe.md 8): the code-place probe: the DSP SM3A (DW01's with the link's peek and
+# call frames, a probe routine in six code places, the candidate memory zeroed at boot; no SAMPLE voice) and
+# sample-store 0.3 (X: the Samples page's relay), pinned by SM5's link record (scripts/sm5_build.py)
+PROBES['SM3A'] = 'CFEM'
+STAB['SM03'] = ('SM3A', VT_MODS + ['delay-wow'] + list(SM_MODS), ['PT1', 'DW1', 'BM1', 'SF2', ('SM5', SM_MODS)])
+# SM04 (12-16, notes/SMP6-sample-page-and-one-build.md): one build for every open question: the DSP SM4A (the link
+# with peek, call and arm, the pool in the upper DDR, a probe routine in six code places and the SAMPLE engine in
+# three of them, armed from the Samples page), sample-machine 0.2 (SAMPLE's own SYN page) and sample-store 0.4 (the
+# 'DWS2' image, unsmoothed knobs, arm), pinned by SM6's link record (scripts/sm6_build.py). For the owner's unit only
+PROBES['SM4A'] = 'CFEM'
+STAB['SM04'] = ('SM4A', VT_MODS + ['delay-wow'] + list(SM_MODS), ['PT1', 'DW1', 'BM1', 'SF2', ('SM6', SM_MODS)])
+# SM05 (12-16, notes/SMP7-engine-home-and-fast-link.md): the DSP SM5A (the SAMPLE engine in place C from power-on, no
+# call or arm frames, the page-link test commands), sample-machine 0.2 and sample-store 0.5 (no call or arm, the LP
+# sender on the Rapid GPIO lines, WRITEs of 7,000 words), pinned by SM7's link record (scripts/sm7_build.py). For the
+# owner's unit only
+PROBES['SM5A'] = 'CFEM'
+STAB['SM05'] = ('SM5A', VT_MODS + ['delay-wow'] + list(SM_MODS), ['PT1', 'DW1', 'BM1', 'SF2', ('SM7', SM_MODS)])
+# SM06 (12-17, notes/SMP8-400mb-streaming-design.md): the DSP SM6A (the DM cache written back and invalidated round the
+# page link's DMA, the verify), sample-machine 0.2 and sample-store 0.6 (the 'DWS3' image streamed to the +Drive, up
+# to 400 MB, and loaded over the page link by its own task, with the boot guard), pinned by SM8's link record
+# (scripts/sm8_build.py). For the owner's unit only
+PROBES['SM6A'] = 'CFEM'
+STAB['SM06'] = ('SM6A', VT_MODS + ['delay-wow'] + list(SM_MODS), ['PT1', 'DW1', 'BM1', 'SF2', ('SM8', SM_MODS)])
+# SM07 (12-17, notes/SMP9-send-and-lfo.md): SM06's DSP SM6A unchanged; sample-machine 0.2 and sample-store 0.7 (a send's
+# +Drive writes on the loader task, so a send gives way to the UI; PROF; SAMPLE's knobs with their LFOs), pinned by
+# SM9's link record (scripts/sm9_build.py). For the owner's unit only
+STAB['SM07'] = ('SM6A', VT_MODS + ['delay-wow'] + list(SM_MODS), ['PT1', 'DW1', 'BM1', 'SF2', ('SM9', SM_MODS)])
+# SM08 (12-21, notes/SMP10-sampler-library-design.md): the sampler as a product. The DSP SM8A (SM6A playing from the
+# whole pool, not its first 16 MB), sample-machine 0.3 (the waveform page) and sample-store 0.8 (the sample library:
+# 64 slots, the 'DWS4' catalog, one sample at a time), pinned by SMA's link record (scripts/sma_build.py). For the
+# owner's unit only
+PROBES['SM8A'] = 'CFEM'
+STAB['SM08'] = ('SM8A', VT_MODS + ['delay-wow'] + list(SM_MODS), ['PT1', 'DW1', 'BM1', 'SF2', ('SMA', SM_MODS)])
+# SM09 (12-22, notes/SMP11-one-page.md): SM08 with sample-machine 0.4: SAMPLE's one SYN page, laid out as the Digitakt
+# II's waveform view; the DSP and sample-store are SM08's. Pinned by SMB's link record (scripts/smb_build.py)
+STAB['SM09'] = ('SM8A', VT_MODS + ['delay-wow'] + list(SM_MODS), ['PT1', 'DW1', 'BM1', 'SF2', ('SMB', SM_MODS)])
+# SM10 (12-22, notes/SMP12-digitakt-parity.md): the rest of the Digitakt's Oneshot page: the DSP SM9A (the voices'
+# positions in the SPI reply), sample-machine 0.5 (STRT, LEN and LOOP in hundredths, playheads, the sample list) and
+# sample-store 0.9, pinned by SMC's link record (scripts/smc_build.py)
+PROBES['SM9A'] = 'CFEM'
+STAB['SM10'] = ('SM9A', VT_MODS + ['delay-wow'] + list(SM_MODS), ['PT1', 'DW1', 'BM1', 'SF2', ('SMC', SM_MODS)])
+# SM11, SM1T (12-22, notes/SMP13-sampler-release.md): SM10 with the release's sampler mods (sample-machine 1.0: the name
+# SAMPLER; sample-store 1.0: no test commands), and its twin with them, for measurements. For the emulator's checks of
+# the mods before the joined 0.6 build takes them; the DSP is SM10's
+STAB['SM11'] = ('SM9A', VT_MODS + ['delay-wow'] + list(SM_MODS), ['PT1', 'DW1', 'BM1', 'SF2', ('SMD', SM_MODS)])
+STAB['SM1T'] = ('SM9A', VT_MODS + ['delay-wow'] + list(SM_MODS), ['PT1', 'DW1', 'BM1', 'SF2', ('SMDT', SM_MODS)])
+# JN3A (12-22, notes/JN1-one-build-study.md): the 0.6 join in the shared scripts, before the sampler's release version:
+# the DSP RC6A (SM9A with DRFM's drive), SM10's mods with DW06's delay-wow 0.2 and drive-type 0.3. Emulators only
+PROBES['RC6A'] = 'CFEM'
+STAB['JN3A'] = ('RC6A', VT_MODS + ['delay-wow', 'drive-type'] + list(SM_MODS), ['PT1', 'DW2', 'BM1', 'SF2', 'DT3', ('SMC', SM_MODS)])
+# JN4A (12-22, notes/SCR1-screensaver-study.md): JN3A with the folding-sine screensaver, pinned by SS1's link record
+# (scripts/ss1_build.py). Emulators only
+STAB['JN4A'] = ('RC6A', VT_MODS + ['delay-wow', 'drive-type', 'screensaver'] + list(SM_MODS),
+                ['PT1', 'DW2', 'BM1', 'SF2', 'DT3', 'SS1', ('SMC', SM_MODS)])
+# DW07 (12-22, notes/JN1-one-build-study.md section 9): the 0.6 release candidate: the DSP RC6A, DW06's delay-wow 0.2 and
+# drive-type 0.3, the screensaver, boot-mark 0.4 (its version line says 0.6), and the sampler's release mods (SMD: no test commands). DW7T: its twin with the
+# sampler's test commands (SMDT), for measurements on the owner's unit; never published
+DW7_MODS = VT_MODS + ['delay-wow', 'drive-type', 'screensaver'] + list(SM_MODS)
+STAB['DW07'] = ('RC6A', DW7_MODS, ['PT1', 'DW2', 'BM2', 'SF2', 'DT3', 'SS1', ('SMD', SM_MODS)])
+STAB['DW7T'] = ('RC6A', DW7_MODS, ['PT1', 'DW2', 'BM2', 'SF2', 'DT3', 'SS1', ('SMDT', SM_MODS)])
 SF_KNOB = 'filter-spread'
 # where each mod file comes from: the build whose manifest pins it, and the folders that hold the files
 MOD_SRC = [('BA05', None), ('TE01', 'echo-names'), ('SP02', 'spring-names'), ('UM04', 'usb-multi'),
            ('MR03', 'morph-names'), ('SF1', SF_KNOB)]
 WHERE = [os.path.join(OUT, d, 'mods') for d in ('BA05', 'TE01', 'SP02', 'UM04', 'DJ01', 'FL02', 'FL01', 'OB01', 'MR03', 'SF1',
-                                                 'ST1', 'VT1', 'PT1', 'BM1', 'DW1', 'SF2', 'DX1', 'DX2', 'DX3')] + [
+                                                 'ST1', 'VT1', 'PT1', 'BM1', 'BM2', 'DW1', 'DW2', 'SF2', 'DX1', 'DX2', 'DX3', 'DT1', 'DT2', 'DT3', 'SS1', 'SM2')] + [
     os.path.join(OUT, 'CMP4', 'main', 'mods')]
+WHERE.append(os.path.join(OUT, 'SM4', 'mods'))      # SM02's sample-store 0.2
+WHERE.append(os.path.join(OUT, 'SM5', 'mods'))      # SM03's sample-store 0.3
+WHERE.append(os.path.join(OUT, 'SM6', 'mods'))      # SM04's sample-machine 0.2 and sample-store 0.4
+WHERE.append(os.path.join(OUT, 'SM7', 'mods'))      # SM05's sample-store 0.5
+WHERE.append(os.path.join(OUT, 'SM8', 'mods'))      # SM06's sample-store 0.6
+WHERE.append(os.path.join(OUT, 'SM9', 'mods'))      # SM07's sample-store 0.7
+WHERE.append(os.path.join(OUT, 'SMA', 'mods'))      # SM08's sample-machine 0.3 and sample-store 0.8
+WHERE.append(os.path.join(OUT, 'SMB', 'mods'))      # SM09's sample-machine 0.4 and sample-store 0.8
+WHERE.append(os.path.join(OUT, 'SMC', 'mods'))      # SM10's sample-machine 0.5 and sample-store 0.9
+WHERE.append(os.path.join(OUT, 'SMD', 'mods'))      # sample-machine 1.0 and sample-store 1.0
+WHERE.append(os.path.join(OUT, 'SMDT', 'mods'))     # the same with SMP_TEST
 log = T.log
 
 
@@ -134,10 +251,11 @@ def mod_files(checks, stab=False, first=()):
     """{id: (version, file, sha256)} for every mod a pack can have, each file found by its pinned sha256; stab: ST1's
     first (lfo-dejavu 0.3, stability), then VT1's (vitel2's three)"""
     out = {}
-    for build, only in [(b, None) for b in first] + ([('ST1', None), ('VT1', None)] if stab else []) + MOD_SRC:
+    for build, only in [(b, None) if isinstance(b, str) else b for b in first] + (
+            [('ST1', None), ('VT1', None)] if stab else []) + MOD_SRC:
         man = json.load(open(os.path.join(OUT, build, 'build', build + '-main.syx.json')))
         for m in man['mods']:
-            if (only and m['id'] != only) or m['id'] in out:
+            if (only and m['id'] not in ((only,) if isinstance(only, str) else only)) or m['id'] in out:
                 continue
             hit = [os.path.join(d, m['file']) for d in WHERE if os.path.exists(os.path.join(d, m['file']))
                    and sha(open(os.path.join(d, m['file']), 'rb').read()) == m['sha256']]
@@ -147,7 +265,8 @@ def mod_files(checks, stab=False, first=()):
     checks['mod files: %s, each with the sha256 its build\'s manifest pins' % ', '.join(
         '%s %s (%s)' % (k, v[0], os.path.relpath(v[1], ROOT)) for k, v in out.items())] = (
         set(out) == set(BASE) | {m for v in FX_MODS.values() for m in v} | {SF_KNOB} | ({'stability'} | set(VT_MODS) if stab else set()) | (
-            {'delay-wow'} if 'DW1' in first else set()) | ({'dsp-fault'} if {'DX1', 'DX2', 'DX3'} & set(first) else set()))
+            {'delay-wow'} if {'DW1', 'DW2'} & set(first) else set()) | ({'dsp-fault'} if {'DX1', 'DX2', 'DX3'} & set(first) else set()) | (
+            {'drive-type'} if {'DT1', 'DT2', 'DT3'} & set(first) else set()) | ({'screensaver'} if 'SS1' in first else set()) | (set(SM_MODS) if {('SM2', SM_MODS), ('SM4', SM_MODS), ('SM5', SM_MODS), ('SM6', SM_MODS), ('SM7', SM_MODS), ('SM8', SM_MODS), ('SM9', SM_MODS), ('SMA', SM_MODS), ('SMB', SM_MODS), ('SMC', SM_MODS), ('SMD', SM_MODS), ('SMDT', SM_MODS)} & set(first) else set()))
     return out
 
 
@@ -159,7 +278,7 @@ def dsp_of(name, checks):
         return None, None, None
     base = PROBES.get(src, src)
     # the stereo filter's hooks: SF_HOOKS, or the recipe's own set (SF6C drops the four reset hooks)
-    sf_set = {h[2] for h in BD.SF_HOOKS}
+    sf_set = {h[2] for h in BD.SF_HOOKS} | {'drv_pre'}     # DRQN, DRQP: and the drive's pre-filter call
     extra = (len([h for h in BD.RECIPES[src]['hooks'] if h[2] in sf_set]) if src in BD.RECIPES else len(BD.SF_HOOKS)) \
         if (name in PROBES or src in PROBES) else 0
     d = os.path.join(OUT, REUSED[src][0] if src in REUSED else src)
@@ -175,7 +294,25 @@ def dsp_of(name, checks):
     if src not in REUSED:
         on = {o for ch, o in zip(base, 'CFTS') if ch != 'E'}
         rec = BD.RECIPES[src]
-        hooks = {p['why'].split(':')[0] for p in js['patches'] if not p['why'].startswith('fault tone')}
+        own = ('fault tone', 'JUMP at SW', 'word at')      # SM1C: the SAMPLE voice's entry jump and its lookup word
+        hooks = {p['why'].split(':')[0] for p in js['patches'] if not p['why'].startswith(own)}
+        if rec.get('jumps') or rec.get('words'):
+            smp = [p for p in js['patches'] if p['why'].startswith(own[1:]) and ': always ->' not in p['why']]     # RC6A: the drive's two have their own check
+            checks['DSP %s: the SAMPLE voice\'s patches: %d jump(s) over two stock instructions and %d data word(s), '
+                   'as the recipe names them' % (name, len(rec.get('jumps', [])), len(rec.get('words', [])))] = (
+                sorted(p['core'] for p in smp) == sorted(
+                    ['%#x' % (2 * site) for site, _, _, _ in rec.get('jumps', [])]
+                    + ['%#x' % a for a, _, _, _ in rec.get('words', [])])
+                and all(p['old'] == old.hex() for p in smp for site, old, _, _ in rec.get('jumps', []) if p['core'] == '%#x' % (2 * site)))
+        if rec.get('always'):
+            # DRQN, DRQP (notes/DRV6): the two stock conditional JUMPs of the drive's routing made unconditional
+            alw = [p for p in js['patches'] if p['why'].startswith('JUMP at SW') and ': always ->' in p['why']]
+            checks['DSP %s: the drive at the pre-filter call: %d stock conditional JUMP(s) made unconditional, from '
+                   'the stock bytes and as the recipe names them; the call 0x1c95c9 hooked to drv_pre' % (
+                       name, len(rec['always']))] = (
+                sorted((p['core'], p['old'], p['new']) for p in alw) == sorted(
+                    ('%#x' % (2 * site), old.hex(), BD.jump_bytes(t).hex()) for site, old, t, _ in rec['always'])
+                and (0x1c95c9, 0x1cdb56, 'drv_pre') in [tuple(h) for h in rec['hooks']])
         checks['DSP %s: no layout problem, every code section where our code ran on the unit (%s), every function '
                'reached (%d), %d hooks patched (the effects it has, and the stereo filter\'s in a probe), %d stock hooks '
                'kept (every other slot)' % (

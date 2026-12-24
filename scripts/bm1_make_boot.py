@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""BM1: write vendor/elekloader/examples/boot-mark-dn2/bm_art.h and mod.json, boot-mark-dn2 0.3 (the sites checked
+"""BM1: write vendor/elekloader/examples/boot-mark-dn2/bm_art.h and mod.json, boot-mark-dn2 0.4 (0.3 with release 0.6's number; the sites checked
 against the stock image): Digiwerk's own start-up animation, "scan and wave" (the owner's pick, 2026-12-03, vault
 code/Digitone2/Boot screen/): a bar sweeps down and draws DIGI over WERK and a version line, a sine wave (an FM
 operator's, its modulation deepening) runs under it, then a wipe clears the screen. 175 frames (the tunnel's), drawn in code by bm.c.
 
-    venv/bin/python scripts/bm1_make_boot.py [--release 0.4] [--render OUT]   (--render: the frames as bm.c draws them,
+    venv/bin/python scripts/bm1_make_boot.py [--release 0.6] [--render OUT]   (--render: the frames as bm.c draws them,
                                                                                a Python model, for the mockup check)
 
 The OS 1.12 main OS has five start-up animations (a table of {function, frames} lists at 0x4028c694, c6a4, c6b4, c6c4,
@@ -130,7 +130,7 @@ def model(release, name):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--release', default='0.4')
+    ap.add_argument('--release', default='0.6')
     ap.add_argument('--render', help='write OUT.frames (the model\'s frames, name BMEM) and stop')
     a = ap.parse_args()
     if not all(ch in FONT for ch in a.release) or len(a.release) > 8:
@@ -157,7 +157,7 @@ def main():
     ]
     m = mark()
     rows = [bytes(int(''.join(str(v) for v in m[y][8 * i:8 * i + 8]), 2) for i in range(16)) for y in range(H)]
-    h = ['/* written by dn2-cfw\'s scripts/bm1_make_boot.py: boot-mark 0.3\'s picture, font and sine */',
+    h = ['/* written by dn2-cfw\'s scripts/bm1_make_boot.py: boot-mark\'s picture, font and sine */',
          '#define BM_FRAMES %d' % FRAMES,
          '#define BM_RELEASE "%s"' % a.release]
     for k, v in (('DIGI_ROW', DIGI_ROW), ('WERK_ROW', WERK_ROW), ('LINE_ROW', LINE_ROW), ('WAVE_ROW', WAVE_ROW),
@@ -187,7 +187,7 @@ def main():
         os.remove(old)                                   # 0.2's (in the fork's git history)
     mod = {
         'id': 'boot-mark',
-        'version': '0.3',
+        'version': '0.4',
         'title': 'Digiwerk\'s own start-up animation: scan and wave',
         'category': 'Examples',
         'license': 'GPL-2.0-or-later',
