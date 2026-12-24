@@ -1,11 +1,11 @@
 {
  "packs": [
   {
-   "id": "DW01",
-   "title": "Digiwerk 0.5",
-   "description": "The one build: the 3-band compressor, the flanger, WOW on Elektron's delay, MRB the morphing reverb, the stereo filter and the base mods.",
-   "record": "Brick check 12 of 12 · tested on a Digitone II, 10 Dec 2026",
-   "tested_on_unit": "10 Dec 2026",
+   "id": "DW07",
+   "title": "Digiwerk 0.6",
+   "description": "SAMPLER and its library, TUBE and FOLD overdrives, 3-band compressor, flanger, WOW, MRB reverb, stereo filter and the base mods, in one build.",
+   "record": "Brick check 12 of 12 · tested on a Digitone II, 23 Dec 2026",
+   "tested_on_unit": "23 Dec 2026",
    "effects": [
     "cmp3",
     "flng",
@@ -13,6 +13,9 @@
     "sprd"
    ],
    "base": [
+    "sampler",
+    "drive",
+    "wow",
     "djvu",
     "key",
     "onehalf",
@@ -20,12 +23,12 @@
     "midiarp",
     "intro",
     "usb",
-    "overbridge"
+    "saver"
    ],
-   "build_sha256": "e28a3515d89479486b9330ee1341cbc3f43bee23654f9cda747afb056456cac4",
+   "build_sha256": "7014b16e2652365d75dc62d97decb392934928dd0aa18c1982cf19fa73a055cc",
    "stock_sha256": "7e5b8a733d4ab1fdf7e5d22757f7d8eddaa3cbf71d0858874a791844c02ceb35",
-   "pack_sha256": "4c5c887b5b90ba52f2e218c504ff4c84407c94c8c155b304b97d4033393e0e96",
-   "pack_bytes": 1225156,
+   "pack_sha256": "be3079f5215759d0ae1362cb734a35a99aa6be4e0a83c190cbea85469411c2d0",
+   "pack_bytes": 1272466,
    "dsp_code_bytes": -1
   }
  ]

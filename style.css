@@ -279,7 +279,7 @@ canvas.px { display: block; image-rendering: pixelated; }
 .index .tile.star .name { font-size: 22px; font-weight: 900; letter-spacing: -0.5px; }
 .index .tile.star .one { font-size: 13px; }
 .index .tile.star .art { min-width: 84px; }
-.index .tile.cta { grid-column: span 2; display: flex; flex-direction: column; gap: 4px; background: var(--text);
+.index .tile.cta { display: flex; flex-direction: column; gap: 4px; background: var(--text);
                   color: var(--page); }
 .index .tile.cta .num { color: var(--accent); }
 .index .tile.cta .one { color: color-mix(in srgb, var(--page) 60%, var(--text)); }
@@ -355,7 +355,7 @@ canvas.px { display: block; image-rendering: pixelated; }
 
 .steps {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 1px;
     margin: 0 var(--pad);
     background: var(--line);
@@ -491,6 +491,7 @@ canvas.px { display: block; image-rendering: pixelated; }
 /* ---- narrow screens ---- */
 
 @media (max-width: 980px) {
+    .steps { grid-template-columns: repeat(2, 1fr); }
     .index { grid-template-columns: repeat(3, 1fr); }
     .screen-row { grid-template-columns: minmax(0, 1fr); }
     .encoders { max-width: 360px; }
@@ -513,7 +514,7 @@ canvas.px { display: block; image-rendering: pixelated; }
 @media (max-width: 520px) {
     .index { grid-template-columns: repeat(2, 1fr); }
     .index .tile.star { grid-row: auto; }
-    .index .tile.cta { grid-column: span 1; }
+    .index { grid-auto-flow: dense; }
     .chapter h2 { font-size: 24px; }
     .device { padding: 10px; }
     .encoders { gap: 8px 2px; }
