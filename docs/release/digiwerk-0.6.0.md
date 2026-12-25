@@ -1,13 +1,20 @@
 # Digiwerk 0.6.0
 
-Digiwerk is custom firmware for the Elektron Digitone II on OS 1.12. **Not made or supported by Elektron.**
+**The Digitone II now plays your own samples.** **SAMPLER** is a machine for any synth track, with a library of 64
+samples on the +Drive. A sample runs through the track's filter, overdrive, envelopes, LFOs and sends like any other
+machine, and with a p-lock any step can play a different one. Fill the library from your browser:
+**[Sample Library](https://naturarum.github.io/dn2-cfw/library.html)** sends your sound files to the Digitone over USB.
 
-One build, **DW07**. You make it yourself with [Digiwerk Patcher](https://naturarum.github.io/dn2-cfw/), from
-Elektron's own OS 1.12 file. No Elektron firmware is in this release.
+Also new: two track overdrives, **TUBE** and **FOLD** (Elektron's FM Drum wavefolder, for any track), a delay **WOW**
+that turns random in its upper half, and a screensaver.
+
+Digiwerk is custom firmware for the Elektron Digitone II on OS 1.12. It's one build, **DW07**, and you make it yourself
+with [Digiwerk Patcher](https://naturarum.github.io/dn2-cfw/), from Elektron's own OS 1.12 file. No Elektron firmware is
+in this release. **Not made or supported by Elektron.**
 
 ## What's new since 0.5.0
 
-**SAMPLER**, a machine that plays a sample.
+**SAMPLER**
 
 - Added **SAMPLER** to MACHINE SEL, a mono sample player for any synth track.
 - Added a library of 64 samples on the +Drive.

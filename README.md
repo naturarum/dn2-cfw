@@ -4,17 +4,28 @@
   <img src="docs/identity/wordmark.svg" width="360" height="72" alt="DIGIWERK">
 </p>
 
-**Digiwerk** is custom firmware for the Elektron Digitone II, for OS 1.12. It's one build: a machine that plays
-samples, with a library of 64 on the +Drive, a new track overdrive and the FM Drum wavefolder for every track, a 3-band
-master compressor, a flanger that reaches from a phaser-like sweep to a chorus, Elektron's delay with a wow control, a
+**Digiwerk** is custom firmware for the Elektron Digitone II, for OS 1.12. **New in 0.6: it plays your own samples.**
+
+**SAMPLER** is a machine for any synth track, with a library of 64 samples on the +Drive. A sample runs through the
+track's filter, overdrive, envelopes, LFOs and sends like any other machine, the SYN page shows its waveform with a
+playhead for each voice, and with a p-lock any step can play a different sample. Fill the library from your browser:
+**[Sample Library](https://naturarum.github.io/dn2-cfw/library.html)** sends your sound files to the Digitone over USB.
+
+Also new in 0.6: two track overdrives, **TUBE** and **FOLD** (Elektron's FM Drum wavefolder, for any track), a delay
+**WOW** that turns random in its upper half, and a screensaver, a sine wave that folds and unfolds.
+
+The rest of the build: a 3-band master compressor, a flanger that reaches from a phaser-like sweep to a chorus, a
 morphing reverb that goes from a room through a hall to a spring, a stereo version of the MULTI-MODE filter, LFO waves
 that play looping random melodies (one of them in the track's key), more arpeggiator modes, among them a Turing Machine
 loop, the arpeggiator on MIDI tracks, and multitrack USB audio: every track on its own pair of inputs, with no driver.
+
 You make it yourself: Digiwerk Patcher turns Elektron's own OS 1.12 file into Digiwerk in your browser, and you send it
 to the Digitone with Elektron Transfer. No Elektron firmware is shared here.
 
 <h3 align="center"><a href="https://naturarum.github.io/dn2-cfw/">Make Digiwerk in the browser →</a></h3>
 <p align="center">Nothing to install, and nothing is uploaded. Then follow the <a href="#install">install steps</a>.</p>
+<h3 align="center"><a href="https://naturarum.github.io/dn2-cfw/library.html">Fill your sample library →</a></h3>
+<p align="center">For a Digitone with Digiwerk 0.6 on it, in Chrome, Edge or Brave on a computer.</p>
 
 Digiwerk is a separate project from [Modwerk](https://modwerk.app), the community hub for Elektron firmware mods, and a contributor to it.
 
