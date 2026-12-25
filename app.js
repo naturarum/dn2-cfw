@@ -280,17 +280,20 @@ function hero() {
         h('div', { class: 'hero-text' },
             h('div', { class: 'kicker caps' }, marker(2, '#ff781f'), 'Custom firmware for the Digitone II'),
             h('h1', { text: `Digiwerk ${screens.version.split('.').slice(0, 2).join('.')}` }),
-            h('p', { class: 'sub', text: 'One build. Everything below is in it.' }),
-            h('p', { class: 'lede', text: "Made in your browser from Elektron's own OS 1.12 file: drop Elektron's " +
-                'file, get ours, send it to the Digitone with Transfer. Nothing to pick, and nothing is uploaded.' }),
-            h('p', { class: 'lede', text: 'Up to 0.3 the patcher made one of eight builds. Carrying all those ' +
-                'combinations had become too complex, so from 0.5 there is one build, the one I play every day.' }),
+            h('p', { class: 'sub', text: 'New: SAMPLER plays your own samples.' }),
+            h('p', { class: 'lede' }, 'A machine for any synth track, with a library of 64 samples on the +Drive. ' +
+                'Fill it from your browser with ', h('a', { href: 'library.html' }, 'Sample Library'), '.'),
+            h('p', { class: 'lede', text: 'Also new: the TUBE and FOLD overdrives, a delay WOW that turns random in ' +
+                'its upper half, and a screensaver.' }),
+            h('p', { class: 'lede', text: "One build with everything below in it, the one I play every day. It's " +
+                "made in your browser from Elektron's own OS 1.12 file, and nothing is uploaded." }),
             h('div', { class: 'buildline' },
                 h('span', { class: 'id', text: `${pack.id}.syx` }),
                 h('span', { class: 'rec caps' }, h('span', { class: 'grey', text: a }),
                     b ? h('span', { class: b.includes('not yet') ? 'yellow' : '', text: b }) : null)),
             h('div', { class: 'buttons' },
                 h('a', { class: 'btn primary', href: '#get' }, 'Get it'),
+                h('a', { class: 'btn', href: 'library.html' }, 'Sample Library'),
                 h('a', { class: 'btn', href: '#tour' }, "What's in it"))));
 }
 
