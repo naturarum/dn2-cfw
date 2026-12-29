@@ -10,7 +10,7 @@ import { soundFor } from './packfiles.js';
 
 if (!process.argv[2]) {             // its parts have nothing to do with each other: side by side, each with a page and a Digitone of its own
     const run = n => new Promise(done => { let out = ''; const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...n.split(' ')]); c.stdout.on('data', d => { out += d; }); c.stderr.on('data', d => { out += d; }); c.on('exit', code => done({ out, code })); });
-    const jobs = ['4,9', '1,3', '6,10', '7,8,11', '12,13,14 5', '15,16,17 5', '18,19,20,21 5', '22,23,24,25 5', '26,27,28,29 5', '30,31,32 5', '33,34 5', '35 5', '2', '5'], all = [];       // the long ones first, five at a time
+    const jobs = ['4,9', '1,3', '6,10', '7,8,11', '12,13,14 5', '15,16,17 5', '18,19,20,21 5', '22,23,24,25 5', '26,27,28,29 5', '30,31,32 5', '33,34 5', '35 5', '36', '2', '5'], all = [];       // the long ones first, five at a time
     await Promise.all(Array.from({ length: 5 }, async () => { while (jobs.length) all.push(await run(jobs.shift())); }));
     const lines = all.flatMap(r => r.out.split('\n')).filter(l => l && !/^\d+ passed/.test(l)), failed = lines.filter(l => l.startsWith('FAIL')).length, crashed = all.filter(r => r.code > 1 || !/\d+ passed/.test(r.out)).length;
     console.log(lines.join('\n'));
@@ -361,6 +361,14 @@ await part('the project saved while the Digitone was away', async () => {
     check(p.state().projectName === 'NEW NAME' && name(2) === 'MINE' && !notes().some(t => /A project was loaded/.test(t)) && p.undo.length >= n && n === 1, 'is the same project: the file goes into its slot, and Undo stays', [name(2), notes(), p.undo.length]);
     const mine = number(2), c2 = cutAt(isAssign, true); clear(); p.takeFiles([file('Over.wav', 6700)], p.side[1], pointed(2)); await lost(c2); u.save(13, 'NAME TWO'); await back(c2); await sent(); check(name(2) === 'OVER' && !notes().some(t => /A project was loaded/.test(t)) && notes().some(t => /OVER is in A002, where MINE was/.test(t)), 'also when the file had gone in and only the answer was lost', [name(2), notes()]);
     p.undoLast(); await until(() => number(2) === mine, 8000).catch(() => {}); await synced(); const k = p.undo.length, c3 = cutAt(isAssign, true); p.side[1].gone([{ slot: 1, key: 'n1' }]); await lost(c3); u.save(14, 'NAME THREE'); await back(c3); check(!number(1) && p.undo.length === k + 1, 'and when one was removed', [name(1), p.undo.length]); p.undoLast(); await until(() => number(1) === a, 8000).catch(() => {}); check(number(1) === a, 'which can be undone', name(1));
+});
+await part('samples of another firmware on the +Drive', async () => {
+    const seen = [], el = $('room-others'), look = setInterval(() => seen.push(!el.hidden), 5), all = () => `${D.sizeText(u.usedBytes)} of 19.0 GB`;
+    await sleep(600); check(el.hidden && $('room-say').textContent === all(), 'none: the page says nothing of it', $('room-say').textContent);
+    p.takeFiles([file('Ours.wav', 48000)], p.side[1], pointed(20)); await sent(); await synced(); await sleep(400); check(name(20) === 'OURS' && !seen.includes(true), 'nor while a file of ours is sent, and after it', [name(20), seen.length]);
+    u.usedBytes += 6e9 - 6e9 % 8192; await until(() => !el.hidden, 8000).catch(() => {}); check(!el.hidden && $('room-say').textContent === all() && /^6\.0/.test(all()), '6 GB of theirs: it says so, and counts them', $('room-say').textContent);
+    seen.length = 0; p.takeFiles([file('More.wav', 61000)], p.side[1], pointed(21)); await sent(); await synced(); await sleep(400); check(name(21) === 'MORE' && !seen.includes(false), 'and goes on saying so while a file is sent', [name(21), seen.length]);
+    clearInterval(look);
 });
 
 console.log(`\n${good} passed, ${bad} failed`);

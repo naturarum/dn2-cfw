@@ -40,7 +40,8 @@
         <div id="state" class="state" hidden>
           <span id="doing"><i class="dot"></i><span id="doing-say">Connected</span></span>
           <span>Project <b id="project-name"></b></span>
-          <span class="m">+Drive <b id="room-say"></b><i class="bar"><i id="room-bar"></i><i id="room-wait" class="wait"></i></i></span>
+          <span class="m">+Drive <b id="room-say"></b><i class="bar"><i id="room-bar"></i><i id="room-wait" class="wait"></i></i>
+            <small id="room-others" hidden>with other firmwares’ samples</small></span>
           <span class="m">Sound memory <b id="sound-say"></b><i class="bar"><i id="sound-bar"></i></i></span>
           <button id="load" class="btn" type="button" hidden>Load the samples</button>
         </div>
@@ -123,6 +124,7 @@
       <ul class="dv-facts">
         <li>Files are mixed to mono, 16-bit, at their own sample rate. WAV, AIFF, FLAC, MP3, and what else your browser can read.</li>
         <li>The +Drive keeps every sound you send, in folders. A project has 1,016 slots for samples, in the banks A to H, and 127 for multi-samples. Projects are switched on the Digitone; this page follows.</li>
+        <li>dn2mk2, RIFT and Wishes keep their samples on the same +Drive. From Digiwerk 0.7.1 on they count as used here. They don't show up in these lists.</li>
         <li>What you drop goes into the project while “In this project” is open, and only onto the +Drive while “On the +Drive” is open.</li>
         <li>A multi-sample is made from an SFZ pack's folder, or from plain sound files: notes in their names (PIANO C3) spread them over the keyboard, files without notes get a key each.</li>
         <li id="keys">Keyboard, in a list: arrows move, Shift extends, Ctrl or Cmd + A selects all, Enter opens a folder or adds a sound to the project, Space plays, F2 renames, Delete removes, Backspace goes up.

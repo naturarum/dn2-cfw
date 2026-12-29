@@ -3,7 +3,7 @@
 // samples on the left, multi-samples on the right, each with a place to drop files, a map of the project's slots and two lists, "In this project"
 // and "On the +Drive"; the multi-sample editor (multiedit.js) in their place. Over Web MIDI SysEx (drivelib.js, version 11; 10 is served without
 // multi-samples); with ?demo a stand-in in the page (drivefake.js) answers instead (&big: 16,000 samples; &fault=held, boot, lose, drive, sum,
-// failed, v8, v9, v10, v12, dead gives it one of the Digitone's troubles).
+// failed, v8, v9, v10, v12, dead gives it one of the Digitone's troubles, others 6 GB of samples of another firmware).
 //
 // Two things run side by side, one message at a time (drivelib.js's Port): the lane, which does the page's changes and its
 // reading one after another, and the sender, which sends files. What shows is drawn from the model (lib).
@@ -122,7 +122,7 @@ async function connect() {
                 const v = [...FAULTS].find(f => /^v\d+$/.test(f));
                 conn.unit = demoDrive({ now: () => performance.now(), big: params.has('big'), held: FAULTS.has('held'), unread: FAULTS.has('boot') ? 4000 : 0,
                     version: v ? Number(v.slice(1)) : undefined, faults: { loseAnswers: FAULTS.has('lose') ? 40 : 0, driveErrors: FAULTS.has('drive') ? 2 : 0,
-                        corruptOnce: FAULTS.has('sum') } });
+                        corruptOnce: FAULTS.has('sum') }, others: FAULTS.has('others') ? 6e9 : 0 });
                 if (FAULTS.has('failed')) conn.unit.faults.failAtLoad.add(conn.unit.list[2].number);
                 conn.unit.driveDead = FAULTS.has('dead');
                 window.demoUnit = conn.unit;
@@ -378,13 +378,16 @@ function renderNow() {
     put('Project', projectTitle(), a + b ? `${list([a && many(a, 'sample'), b && many(b, 'multi-sample')].filter(Boolean))}. Click one to see which knob brings it up.` : 'It has no sounds of yours yet. Drop some below.');
 }
 
-let lastKind = '';
+let lastKind = '', others = false;
 function renderState() {
     const on = conn.ready && st, wide = (id, f) => { $(id).style.width = `${(100 * Math.max(0, Math.min(1, f || 0))).toFixed(2)}%`; };
     renderNow();
-    if (!on) { lastKind = 'off'; return; }
+    if (!on) { lastKind = 'off'; others = false; return; }
     const waiting = uploads.reduce((a, j) => a + j.bytes, 0), some = (f, min) => (f > 0 ? Math.max(min, f) : 0);
     setText($('room-say'), `${D.sizeText(st.totalBytes - st.freeBytes)} of ${D.sizeText(st.totalBytes)}`);
+    // from 0.7.1 on what dn2mk2, RIFT and Wishes have on the +Drive counts as used too, and is in no list here: more in use than our own sounds take, and nothing on its way
+    if (haveLib && lib.revLib === st.revLib && !(st.busy && st.step === D.STEP.SAVING) && !st.putOpen && !st.writing && !uploads.length) others = st.totalBytes - st.freeBytes > lib.driveBytes();
+    $('room-others').hidden = !others;
     setText($('sound-say'), `${D.sizeText(st.soundUsed)} of ${D.sizeText(st.soundTotal)}`);
     wide('room-bar', some(1 - st.freeBytes / st.totalBytes, 0.01));
     wide('room-wait', some(waiting / st.totalBytes, 0.01));
@@ -918,7 +921,7 @@ async function deleteFrom(items, s, before = false) {          // before: the ve
 }
 $('clear').onclick = async () => {
     const ok = await question({ title: 'Empty the +Drive library?', ok: 'Empty it', body: [`This deletes all ${saying([...lib.samples.keys()]) || 'samples'} and ${many(lib.folders.size, 'folder')} from the +Drive. Every project that uses them will miss them.`,
-        'This cannot be undone here. Projects and presets themselves are not deleted.'] });
+        'This cannot be undone here. Projects and presets themselves are not deleted, and samples of other firmwares stay.'] });
     if (!ok) return;
     stopSending();
     if (await act(port => D.clearAll(port))) { outlines.clear(); ids.clear(); zoneTables.clear(); zoneSounds.clear(); edits.clear(); told = null; for (const s of Object.values(side)) s.open(s.tab, 0); }

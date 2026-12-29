@@ -94,7 +94,7 @@ def main():
         for n in names:
             screens['%s/%s' % (run, n)] = {'b': bits(panel(os.path.join(d, n + '.png'))),
                                            't': header((texts.get(n) or {}).get('texts', []))}
-    release = '.'.join(version.split('.')[:2])                  # the line shows "0.4", as BM_RELEASE
+    release = version[:-2] if version.endswith('.0') else version       # the line shows "0.7" or "0.7.1", as BM_RELEASE
     frames = BOOT.model(release, build)
     doc = {'build': build, 'version': version, 'source': a.src, 'main_sha256': sha(mine),
            'screens': screens, 'boot': {'release': release, 'name': build, 'frames': [bits(f) for f in frames]}}
