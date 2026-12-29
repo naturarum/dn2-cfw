@@ -100,8 +100,10 @@ export class Panel {
             const sending = s.mode === 'send', open = sending ? 1 : Math.min(1, t / 0.45);
             d.text(two(s.slot), 1, 1);
             d.text(s.name || '', 64, 1, 'center');
-            d.text(sending ? `${Math.round(100 * s.frac)}%` : secs(s.seconds), 127, 1, 'right');
+            d.text(sending ? `${Math.round(100 * s.frac)}%` : s.right || secs(s.seconds), 127, 1, 'right');
             d.hline(0, 127, 8, 2);
+            if (s.keys)
+                keys(d, s.keys, sending ? Math.round(128 * s.frac) : Math.round(128 * open), s.lit);
             if (s.cols)
                 wave(d, s.cols.map(c => c.map(v => v * (reduce.matches ? 1 : open))), 35, 22, sending ? Math.round(128 * s.frac) : 128);
             if (sending)
@@ -112,6 +114,21 @@ export class Panel {
             }
         }
         this.lcd.set(d.b, s.caption);
+    }
+}
+
+/** a multi-sample's keys (drivelib.js, keysOf) as MULTI's page draws its zones: a pixel a key, the velocity layers from the bottom up,
+ *  a root as a dotted line; the key that sounds filled */
+function keys(d, b, upto, lit) {
+    const top = 14, bottom = 57;
+    for (let k = 0; k < 128; k++) {
+        const n = b[2 * k];
+        if (!n || k >= upto) continue;
+        for (let i = 0; i <= n; i++) d.set(k, Math.round(bottom - i * (bottom - top) / n));
+        if (b[2 * k + 1] & 2 || !k || !b[2 * k - 2]) d.vline(k, top, bottom);
+        else if (b[2 * k + 1] & 1) d.vline(k, top, bottom, 3);
+        if (k === 127 || !b[2 * k + 2]) d.vline(k, top, bottom);
+        if (lit !== undefined && lit !== null && lit === k) d.vline(k, top, bottom);
     }
 }
 

@@ -279,7 +279,7 @@ canvas.px { display: block; image-rendering: pixelated; }
 .index .tile.star .name { font-size: 22px; font-weight: 900; letter-spacing: -0.5px; }
 .index .tile.star .one { font-size: 13px; }
 .index .tile.star .art { min-width: 84px; }
-.index .tile.cta { display: flex; flex-direction: column; gap: 4px; background: var(--text);
+.index .tile.cta { grid-column: 1 / -1; min-height: 0; display: flex; flex-direction: column; gap: 4px; background: var(--text);
                   color: var(--page); }
 .index .tile.cta .num { color: var(--accent); }
 .index .tile.cta .one { color: color-mix(in srgb, var(--page) 60%, var(--text)); }

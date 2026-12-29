@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// tour.js - what the page says about Digiwerk 0.4's one build, chapter by chapter, and where each part comes from.
+// tour.js - what the page says about Digiwerk's one build, chapter by chapter, and where each part comes from.
 // Plain data (build.mjs reads it too, to check every screen named here is in screens.json). A frame is
-// { s: 'RUN/NAME' (out/DW04/emu/RUN/NAME.png, scripts/RUN.script), ms (how long it shows), k (the knob being
+// { s: 'RUN/NAME' (out/BUILD/emu/RUN/NAME.png, scripts/RUN.script), ms (how long it shows), k (the knob being
 // turned, A-H), say (the caption) }. The texts follow the manual entries (tools/patcher/catalog.json) and the notes
 // named in each chapter; CREDITS.md and VENDOR.md for the sources.
 
@@ -9,39 +9,107 @@ const seq = (run, names, ms, k, say) => names.map(n => ({ s: `${run}/${n}`, ms, 
 
 export const CHAPTERS = [
     {
-        id: 'sampler', n: '01', icon: 'smpl', star: true, short: 'SAMPLER', title: 'SAMPLER, a machine that plays samples',
-        one: 'Your own samples, on any synth track.',
+        id: 'multi', n: '01', icon: 'mult', star: true, short: 'MULTI', title: 'MULTI, many recordings on one keyboard',
+        one: 'A piano, a drum kit, a choir: one sound made of many files.',
+        kicker: 'Machine Sel', keys: ['FUNC', '+', 'SYN'],
+        text: ['A machine for synth tracks that plays a multi-sample: many recordings spread over the keyboard, one for soft notes and ' +
+               'another for hard ones where the pack has them. It runs through the filter, overdrive, envelopes, LFOs and sends of the ' +
+               'track, like any other machine.',
+               'Its page shows the recordings as a map: low keys at the left, soft notes at the bottom. The ones that sound light up.'],
+        blocks: [
+            { title: 'Make one in the browser', text: [
+                "The Sample Library page takes an SFZ pack's folder, or a folder of plain sound files, and shows them on a keyboard. Or build " +
+                'your own there: drop a sound on a key, pull its edge over more keys, put a soft and a hard one on the same key. Then send ' +
+                'it over USB.'],
+              link: ['Sample Library', 'library.html'] },
+            { title: 'Room for many', text: [
+                'Every project has 127 slots for multi-samples, beside its slots for samples. One holds up to 512 recordings, with velocity ' +
+                'layers, round robin, choice by chance, and loops.'] },
+        ],
+        knobs: [['A', 'TUNE', 'The pitch.'],
+                ['B', 'PLAY', 'AUTO plays each recording as its pack says: once, or with its loop. FWD, FLOOP, RLOOP and REV play all of them that way.'],
+                ['D', 'MULT', 'The multi-sample. Turning it opens the list: YES selects one, NO closes it.'],
+                ['E', 'STRT', 'Where every recording starts.'], ['H', 'LEV', 'The level.']],
+        notes: ["Of an SFZ file it uses the keys, velocities, roots, tuning, volume, loops, round robin and random ranges. Its envelopes, filters " +
+                "and effects are left out: the Digitone's own shape the sound.",
+                'Recordings are mixed to mono, 16-bit at their own sample rate.'],
+        frames: [
+            { s: 'web-multi/u00-machine', ms: 1800, say: 'FUNC + SYN: MACHINE SEL, with MULTI after SAMPLER.' },
+            { s: 'web-multi/u01-playing', ms: 1500, say: 'SYN: the map. Low keys left, soft notes at the bottom.' },
+            ...seq('web-multi', ['u02-playing', 'u03-playing', 'u04-playing', 'u05-playing'], 900, null, 'What sounds lights up.'),
+            { s: 'web-multi/u10-list', ms: 1700, k: 'D', say: "D, MULT: the list of the project's multi-samples. YES selects one, NO closes the list." },
+            ...seq('web-multi', ['u12-kit', 'u13-kit'], 1000, null, 'A drum kit: a sound on each key.'),
+            { s: 'web-multi/u21-drive', ms: 1500, say: 'FUNC + YES in the list: the folders on the +Drive.' },
+        ],
+        from: 'Our code.',
+    },
+    {
+        id: 'sampler', n: '02', icon: 'smpl', short: 'SAMPLER', title: 'SAMPLER, with a library on the +Drive',
+        one: 'Your own samples, 1,016 for every project.',
         kicker: 'Machine Sel', keys: ['FUNC', '+', 'SYN'],
         text: ['A machine for synth tracks that plays one mono sample per sound, through the filter, overdrive, ' +
                'envelopes, LFOs and sends of the track. Its page shows the waveform with the start, the end and the ' +
                'loop point, and a playhead for each voice that plays.'],
         blocks: [
-            { title: 'The library', text: [
-                '64 slots on the +Drive. The Sample Library page sends your sound files over USB: drop them on it, and it ' +
-                'mixes them to mono, 16-bit at their own sample rate. Chrome, Edge or Brave on a computer.'],
+            { title: 'The library, new in 0.7', text: [
+                'Your samples lie on the +Drive, in folders, up to 16,255 of them. Every project has its own 1,016 slots for them, in the ' +
+                'banks A to H. A sample sent once can be used in any project.',
+                'The Sample Library page sends your sound files over USB: drop them on it, and it mixes them to mono, 16-bit at their own ' +
+                'sample rate. It says which knob brings a sound up. Chrome, Edge or Brave on a computer.'],
               link: ['Sample Library', 'library.html'] },
+            { title: 'Browse the +Drive on the Digitone', keys: ['SAMP', ',', 'FUNC', '+', 'YES'], text: [
+                "In SAMP's list, FUNC + YES opens the +Drive. Go through its folders, play the track to hear the sample under the bar, and YES " +
+                'puts it into the slot.'] },
             { title: 'Another sample on a step', keys: ['TRIG', '+', 'SAMP'], text: [
                 'Hold a trig and turn SAMP: that step plays another sample. Every knob takes p-locks and LFOs.'] },
         ],
         knobs: [['A', 'TUNE', 'The pitch.'],
                 ['B', 'PLAY', 'Forward, reverse, forward loop or reverse loop.'],
-                ['D', 'SAMP', 'The sample. Turning it opens the list: YES takes one, NO closes it.'],
+                ['D', 'SAMP', 'The sample. Turning it opens the list: YES selects one, NO closes it.'],
                 ['E', 'STRT', 'Where it starts.'], ['F', 'LEN', 'How much of it plays.'],
                 ['G', 'LOOP', 'Where a loop jumps back to.'], ['H', 'LEV', 'The level.']],
-        notes: ["The library belongs to the Digitone, not to a project, and a backup made with Transfer doesn't hold " +
-                'it: keep your sound files.',
-                'After power-on, SAMPLER tracks stay silent until the library has loaded.'],
+        notes: ['The samples of a 0.6 library stay: they are in the folder FROM 0.6, and projects made on 0.6 find them in the same slots.',
+                "A backup made with Transfer doesn't hold the library: keep your sound files.",
+                "After power-on, SAMPLER and MULTI tracks stay silent until the project's sounds have loaded."],
         frames: [
-            { s: 'web-sampler/s00-machine', ms: 1800, say: 'FUNC + SYN: MACHINE SEL, with SAMPLER after SWARMER.' },
-            { s: 'web-sampler/s01-page', ms: 2200, say: 'SYN: the waveform, with a playhead for each voice.' },
-            ...seq('web-sampler', ['s02-strt', 's03-strt'], 1000, 'E', 'E, STRT: where the sample starts.'),
-            { s: 'web-sampler/s04-list', ms: 1600, k: 'D', say: 'D, SAMP: the list of samples.' },
-            { s: 'web-sampler/s05-list', ms: 1600, k: 'D', say: 'YES takes one, NO closes the list.' },
+            { s: 'web-sampler7/s00-machine', ms: 1600, say: 'FUNC + SYN: MACHINE SEL.' },
+            ...seq('web-sampler7', ['s01-page', 's02-page', 's03-page', 's04-page'], 700, null, 'SYN: the waveform, with a playhead for each voice.'),
+            ...seq('web-sampler7', ['s10-strt', 's11-strt'], 1000, 'E', 'E, STRT: where the sample starts.'),
+            { s: 'web-sampler7/s20-list', ms: 1500, k: 'D', say: "D, SAMP: the list of the project's samples." },
+            { s: 'web-sampler7/s21-list', ms: 1200, k: 'D', say: 'YES selects one, NO closes the list. FUNC + LEFT or RIGHT goes a bank on.' },
+            { s: 'web-sampler7/s32-drive', ms: 1500, say: 'FUNC + YES: the +Drive with its folders.' },
+            ...seq('web-sampler7', ['s30-folder', 's31-folder'], 1100, null, "In a folder: hear one with the track's notes. YES puts it into the slot."),
+            { s: 'web-sampler7/s34-selected', ms: 1600, say: 'And it is on the track.' },
         ],
         from: 'Our code.',
     },
     {
-        id: 'overdrive', n: '02', icon: 'odrv', title: 'The track overdrive: TUBE and FOLD', short: 'TUBE and FOLD',
+        id: 'reverb', n: '03', icon: 'mrb', star: true, title: 'MRB, a room, a hall and a spring', short: 'MRB, three reverbs',
+        one: 'A room, a hall and a spring, all new in 0.7.',
+        kicker: 'Reverb slot', keys: ['FUNC', '+', 'FX', ',', 'DOWN'], diagram: 'char',
+        text: ['Three reverbs of ours in the reverb slot, and CHAR picks one: ROOM, HALL or SPRING.',
+               'On ROOM and HALL, SIZE is the size of the space, whatever the decay time. On SPRING it is the spring: from short and taut to long ' +
+               'and slack.'],
+        knobs: [['A', 'PRE', 'Pre-delay, up to 120 ms.'], ['B', 'DEC', 'The decay time, 0.3 s to 36 s.'],
+                ['C', 'CHAR', 'ROOM, HALL or SPRING.'], ['D', 'SIZE', 'The size of the space, or the length of the spring.'],
+                ['E', 'HPF', 'Keeps the lows out of the tail.'], ['F', 'TONE', 'From dark to bright.']],
+        notes: ['Kits from before 0.7 sound different: the reverb is a new one. Their CHAR opens as the nearest of the three.',
+                'Turning CHAR ends the tail and starts the other reverb.'],
+        frames: [
+            { s: 'web-reverb/r02-hall', ms: 1800, say: 'FUNC + FX, then DOWN: the Reverb page.' },
+            { s: 'web-reverb/r00-room', ms: 1500, k: 'C', say: 'C, CHAR: ROOM.' },
+            { s: 'web-reverb/r01-hall', ms: 1500, k: 'C', say: 'C, CHAR: HALL.' },
+            { s: 'web-reverb/r03-spring', ms: 1500, k: 'C', say: 'C, CHAR: SPRING.' },
+            { s: 'web-reverb/r10-size', ms: 1300, k: 'D', say: 'D, SIZE: the size of the space, or the length of the spring.' },
+            { s: 'web-reverb/r11-dec', ms: 1300, k: 'B', say: 'B, DEC: the decay time.' },
+            { s: 'web-reverb/r12-pre', ms: 1300, k: 'A', say: 'A, PRE: the pre-delay.' },
+            { s: 'web-reverb/r13-hpf', ms: 1300, k: 'E', say: 'E, HPF: keeps the lows out of the tail.' },
+            { s: 'web-reverb/r14-tone', ms: 1300, k: 'F', say: 'F, TONE: dark to bright.' },
+        ],
+        from: 'Our code.',
+    },
+    {
+        id: 'overdrive', n: '04', icon: 'odrv', title: 'The track overdrive: TUBE and FOLD', short: 'TUBE and FOLD',
         one: 'Two overdrives for every track.',
         kicker: 'FX page', keys: ['FX'],
         text: ["OD.TY picks the track overdrive's type, in place of Elektron's OD.RT, and OVER is the amount. TUBE is " +
@@ -55,7 +123,7 @@ export const CHAPTERS = [
         from: "TUBE is our code; FOLD runs Elektron's own FM Drum wavefolder.",
     },
     {
-        id: 'compressor', n: '03', icon: 'cmp3', star: true, short: '3-band compressor', title: '3-band compressor',
+        id: 'compressor', n: '05', icon: 'cmp3', short: '3-band compressor', title: '3-band compressor',
         one: 'Elektron\'s master compressor, in three bands.',
         kicker: 'Mixer · Compressor Low, Mid, High', keys: ['FUNC', '+', 'MOD'], diagram: 'xover',
         text: ["Elektron's master compressor, split into three bands at two crossovers. Each band follows the stock " +
@@ -97,32 +165,7 @@ export const CHAPTERS = [
         from: 'Our code. The bands follow Elektron\'s master compressor, as we measured it in their code.',
     },
     {
-        id: 'reverb', n: '04', icon: 'mrb', title: 'MRB, the morphing reverb', short: 'MRB reverb',
-        one: 'Room to hall to spring, on one knob.',
-        kicker: 'Reverb slot', keys: ['FUNC', '+', 'FX', ',', 'DOWN'], diagram: 'char',
-        text: ['A reverb of ours in the reverb slot. CHAR morphs its character from a room (0) through a hall (64) to a ' +
-               'spring (127), and only the character: the size and the decay stay where SIZE and DEC put them.'],
-        knobs: [['A', 'PRE', 'Pre-delay.'], ['B', 'DEC', 'The decay time, 0.3 s to 36 s.'],
-                ['C', 'CHAR', 'The character: room, hall, spring.'], ['D', 'SIZE', 'The size of the space.'],
-                ['E', 'HPF', 'Keeps the lows out of the tail.'], ['F', 'TONE', 'From dark to bright.']],
-        notes: ['A new kit starts at PRE 0, DEC 64, CHAR 64, SIZE 64, HPF 0, TONE 70. For a small room, turn CHAR, ' +
-                'SIZE and DEC down.'],
-        frames: [
-            { s: 'web-mrb/m00-page', ms: 1800, say: 'FUNC + FX, then DOWN: the Reverb page.' },
-            ...seq('web-mrb', ['m10-char000', 'm11-char008', 'm12-char016', 'm13-char024', 'm14-char032', 'm15-char040',
-                               'm16-char048', 'm17-char056', 'm18-char064', 'm19-char072', 'm1a-char080', 'm1b-char088',
-                               'm1c-char096', 'm1d-char104', 'm1e-char112', 'm1f-char120', 'm1h-char127'], 360, 'C',
-                   'C, CHAR: from a room through a hall to a spring.'),
-            { s: 'web-mrb/m30-size-up', ms: 1300, k: 'D', say: 'D, SIZE: the size, whatever the character.' },
-            { s: 'web-mrb/m40-dec-up', ms: 1300, k: 'B', say: 'B, DEC: the decay time.' },
-            { s: 'web-mrb/m50-pre', ms: 1300, k: 'A', say: 'A, PRE: the pre-delay.' },
-            { s: 'web-mrb/m70-hpf', ms: 1300, k: 'E', say: 'E, HPF: keeps the lows out of the tail.' },
-            { s: 'web-mrb/m60-tone', ms: 1300, k: 'F', say: 'F, TONE: dark to bright.' },
-        ],
-        from: 'Our code.',
-    },
-    {
-        id: 'wow', n: '05', icon: 'wow', title: "WOW on Elektron's delay", short: 'Delay WOW',
+        id: 'wow', n: '06', icon: 'wow', title: "WOW on Elektron's delay", short: 'Delay WOW',
         one: 'A slow tape wobble on the stock delay.',
         kicker: 'Delay slot', keys: ['FUNC', '+', 'FX'], diagram: 'wow',
         text: ["Elektron's own delay, with a slow, tape-like wobble in pitch on knob G. At 0 the delay is exactly " +
@@ -139,7 +182,7 @@ export const CHAPTERS = [
         from: 'Our code.',
     },
     {
-        id: 'flanger', n: '06', icon: 'flng', title: 'Flanger', short: 'Flanger',
+        id: 'flanger', n: '07', icon: 'flng', title: 'Flanger', short: 'Flanger',
         one: 'From a phaser-like sweep to a chorus.',
         kicker: 'Chorus slot', keys: ['FUNC', '+', 'FX', ',', 'DOWN', 'DOWN'],
         text: ['A flanger in the chorus slot that reaches from a phaser-like sweep to a chorus. TIME sets the ' +
@@ -161,7 +204,7 @@ export const CHAPTERS = [
         from: 'Our code.',
     },
     {
-        id: 'stereo-filter', n: '07', icon: 'sprd', title: 'The stereo filter', short: 'Stereo filter',
+        id: 'stereo-filter', n: '08', icon: 'sprd', title: 'The stereo filter', short: 'Stereo filter',
         one: 'The Multimode filter in stereo, on every track.',
         kicker: 'Filter page 2', keys: ['FLTR', ',', 'FLTR'], diagram: 'sprd',
         text: ['The MULTI-MODE filter runs in stereo on every voice. SPRD, knob B on the second filter page, moves ' +
@@ -181,7 +224,7 @@ export const CHAPTERS = [
         from: "Our code, running Elektron's own filter code a second time for the right channel.",
     },
     {
-        id: 'arp', n: '08', icon: 'arp', title: 'Arp: SHUF, RAND and TM', short: 'Arp modes',
+        id: 'arp', n: '09', icon: 'arp', title: 'Arp: SHUF, RAND and TM', short: 'Arp modes',
         one: 'Three arp modes, offsets in scale, the arp on MIDI tracks.',
         kicker: 'Arpeggiator', keys: ['ARP'],
         text: ['Three more arpeggiator modes after CYCL. SHUF plays every held note, in every octave of RANGE, once per ' +
@@ -225,7 +268,7 @@ export const CHAPTERS = [
               "elekloader's value rows.",
     },
     {
-        id: 'lfo', n: '09', icon: 'djvu', title: 'Déjà vu LFO, KEY, ONE and HALF', short: 'Déjà vu LFO',
+        id: 'lfo', n: '10', icon: 'djvu', title: 'Déjà vu LFO, KEY, ONE and HALF', short: 'Déjà vu LFO',
         one: 'Nine looping LFO waves, one in the key, ONE and HALF fixed.',
         kicker: 'LFO pages', keys: ['MOD'], diagram: 'onehalf',
         text: ['Nine new LFO waves after RAND. DV-F is a loop of random values. DV-T is the same loop, started again ' +
@@ -253,7 +296,7 @@ export const CHAPTERS = [
               "the déjà vu of Émilie Gillet's Marbles.",
     },
     {
-        id: 'usb', n: '10', icon: 'usb', title: 'Multitrack USB audio', short: 'Multitrack USB',
+        id: 'usb', n: '11', icon: 'usb', title: 'Multitrack USB audio', short: 'Multitrack USB',
         one: '42 inputs on the computer, no driver.',
         kicker: 'Settings · System · USB config', keys: ['SETTINGS', '>', 'SYSTEM', '>', 'USB CONFIG'], diagram: 'usb',
         text: ['A fourth USB CONFIG choice, USB MULTI/MIDI. With it the Digitone shows up as a class-compliant USB audio ' +
@@ -275,7 +318,7 @@ export const CHAPTERS = [
         from: 'Our code.',
     },
     {
-        id: 'vitel2', n: '11', glyph: 'blocks', title: 'BLOCKS, POOL and MIDI LFO3', short: 'BLOCKS · POOL · LFO3',
+        id: 'vitel2', n: '12', glyph: 'blocks', title: 'BLOCKS, POOL and MIDI LFO3', short: 'BLOCKS · POOL · LFO3',
         one: "vitel2's three mods, as they are.",
         kicker: "vitel2's mods",
         text: ['Three mods by vitel2, in Digiwerk as they are.',
@@ -297,21 +340,22 @@ export const CHAPTERS = [
         from: "vitel2's code (github.com/vitel2/digitone2-mods, GPL-2.0-or-later).",
     },
     {
-        id: 'screensaver', n: '12', glyph: 'fold', title: 'The screensaver', short: 'Screensaver',
-        one: 'A sine that folds and unfolds.',
+        id: 'screensaver', n: '13', glyph: 'fold', title: 'The screensaver', short: 'Screensaver',
+        one: 'A sine that folds and unfolds, and the name in its calm.',
         kicker: 'After 15 minutes without input',
-        text: ['After 15 minutes without a key or knob, a sine wave folds and unfolds on the screen. Any key or knob ' +
-               'brings the page back. After an hour without input the screen goes dark, as on Elektron\'s OS.'],
+        text: ['After 15 minutes without a key or knob, a sine wave folds and unfolds on the screen, and DIGIWERK shows in the calm between ' +
+               "two rounds. Any key or knob brings the page back. After an hour without input the screen goes dark, as on Elektron's OS."],
         frames: [
-            { s: 'ss1-saver/01-opening', ms: 900, say: 'It opens from a flat line.' },
-            { s: 'ss1-saver/02-grown', ms: 900, say: 'The sine.' },
-            ...seq('ss1-saver', ['03-folding', '04-folding', '05-folding'], 1100, null, 'It folds, and the fold moves.'),
-            { s: 'ss1-saver/07-woken', ms: 1500, say: 'A key brings the page back.' },
+            { s: 'saver/opening', ms: 700, say: 'It opens from a flat line.' },
+            { s: 'saver/sine', ms: 900, say: 'The sine.' },
+            ...seq('saver', ['fold1', 'fold2', 'fold3', 'fold4', 'fold5'], 420, null, 'It folds, and the fold moves.'),
+            { s: 'saver/calm', ms: 700, say: 'It comes to rest.' },
+            { s: 'saver/name', ms: 2200, say: 'DIGIWERK, in the calm between two rounds.' },
         ],
         from: 'Our code.',
     },
     {
-        id: 'stability', n: '13', glyph: 'shield', title: 'The stability pack', short: 'Stability pack',
+        id: 'stability', n: '14', glyph: 'shield', title: 'The stability pack', short: 'Stability pack',
         one: 'Fixes you don\'t see.',
         kicker: 'Under the hood', diagram: 'frames',
         text: ['A song whose row count is damaged makes Elektron\'s OS fault when it loads the project. Digiwerk reads ' +
@@ -327,7 +371,9 @@ export const CHAPTERS = [
 const DW = 'Digiwerk', DNFW = 'https://github.com/angellinares/dn2_firmware_explore';
 const ELK = 'https://github.com/irpina/elekloader', VIT = 'https://github.com/vitel2/digitone2-mods';
 export const SOURCES = [
-    { id: 'sampler', title: 'SAMPLER and its library', code: [[DW, ''], ['elekloader', ': how a machine is added', ELK]],
+    { id: 'multi', icon: 'mult', title: 'MULTI, the multi-samples', code: [[DW, '']],
+      ideas: [['Elektron', "'s Tonverk: which parts of SFZ to read"]] },
+    { id: 'sampler', icon: 'smpl', title: 'SAMPLER and its library', code: [[DW, ''], ['elekloader', ': how a machine is added', ELK]],
       ideas: [['Elektron', "'s Digitakt II: the page's layout"],
               ['dn2mk2', ': how a machine plays samples', 'https://github.com/De-Pattern/dn2mk2-firmware'],
               ['lalzart', ': the fast link', 'https://github.com/lalzart/digitakt-ii-firmware-research-public']] },
@@ -336,7 +382,7 @@ export const SOURCES = [
       ideas: [['Elektron', "'s master compressor, measured"], ['dn2_firmware_explore', ': the parameter table', DNFW],
               ['syxgrid-digitone-ii', ': the kit record', 'https://github.com/xrcstrecords/syxgrid-digitone-ii'],
               ['digirta', ': band meters', 'https://github.com/Alez22/digirta']] },
-    { id: 'reverb', icon: 'mrb', title: 'MRB, the morphing reverb', code: [[DW, '']], ideas: [] },
+    { id: 'reverb', icon: 'mrb', title: 'MRB, room, hall and spring', code: [[DW, '']], ideas: [] },
     { id: 'wow', icon: 'wow', title: 'WOW on the delay', code: [[DW, '']], ideas: [] },
     { id: 'flanger', icon: 'flng', title: 'Flanger', code: [[DW, '']], ideas: [] },
     { id: 'stereo-filter', icon: 'sprd', title: 'Stereo filter', code: [[DW, ''], ['Elektron', "'s filter, run twice"]],

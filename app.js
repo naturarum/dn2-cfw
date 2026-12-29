@@ -280,11 +280,11 @@ function hero() {
         h('div', { class: 'hero-text' },
             h('div', { class: 'kicker caps' }, marker(2, '#ff781f'), 'Custom firmware for the Digitone II'),
             h('h1', { text: `Digiwerk ${screens.version.split('.').slice(0, 2).join('.')}` }),
-            h('p', { class: 'sub', text: 'New: SAMPLER plays your own samples.' }),
-            h('p', { class: 'lede' }, 'A machine for any synth track, with a library of 64 samples on the +Drive. ' +
-                'Fill it from your browser with ', h('a', { href: 'library.html' }, 'Sample Library'), '.'),
-            h('p', { class: 'lede', text: 'Also new: the TUBE and FOLD overdrives, a delay WOW that turns random in ' +
-                'its upper half, and a screensaver.' }),
+            h('p', { class: 'sub', text: 'New: MULTI plays multi-samples.' }),
+            h('p', { class: 'lede' }, 'A piano, a drum kit, a choir: many recordings on one keyboard, as a machine for any synth ' +
+                'track. Use an SFZ pack, or build your own in the browser with ', h('a', { href: 'library.html' }, 'Sample Library'), '.'),
+            h('p', { class: 'lede', text: 'Also new: a sample library on the +Drive with 1,016 slots for every project, and three ' +
+                'new reverbs: a room, a hall and a spring.' }),
             h('p', { class: 'lede', text: "One build with everything below in it, the one I play every day. It's " +
                 "made in your browser from Elektron's own OS 1.12 file, and nothing is uploaded." }),
             h('div', { class: 'buildline' },
@@ -329,11 +329,12 @@ const DIAGRAMS = {
             xover(d, low, mid, page, f && f.k === 'F' ? page : null);
         };
     } },
-    char: { w: 128, h: 24, label: "CHAR's place between room, hall and spring", make(d) {
+    char: { w: 128, h: 24, label: 'CHAR: room, hall or spring', make(d) {
         let v = 64;
         return (f, i, s) => {
-            if (/^Character=/.test(s.t || ''))
-                v = value(s.t);
+            const k = /^Character=(ROOM|HALL|SPRING)/.exec(s.t || '');
+            if (k)
+                v = { ROOM: 0, HALL: 64, SPRING: 127 }[k[1]];
             charLine(d, v);
         };
     } },
@@ -522,12 +523,14 @@ function renderGet() {
         step('02', st.made ? 'Download it' : 'Drop it here', st.saved, false, drop),
         step('03', 'Send it to your Digitone', false, !st.saved,
             h('ol', {}, send.map((s, i) => h('li', {}, h('b', { text: String(i + 1) }), h('span', { text: s })))),
+            h('p', { class: 'grey', text: "Samples from dn2mk2, RIFT or Wishes on this Digitone? Keep their sound files: past about 800 MB, " +
+                "their library and Digiwerk's overwrite each other." }),
             h('div', { class: 'grow' }),
             h('div', { class: 'buttons' },
                 h('a', { class: 'btn', href: TRANSFER_PAGE, target: '_blank', rel: 'noopener' }, 'Get Transfer'))),
-        step('04', 'Add your samples', false, !st.saved,
-            h('p', { text: 'For the SAMPLER machine: once Digiwerk is on the Digitone, the Sample Library page sends your sound files ' +
-                'to it over USB. Close Transfer first. It needs Chrome, Edge or Brave on a computer.' }),
+        step('04', 'Add your sounds', false, !st.saved,
+            h('p', { text: 'For the machines MULTI and SAMPLER: once Digiwerk is on the Digitone, the Sample Library page sends your sound ' +
+                'files to it over USB and says which knob brings them up. Close Transfer first. It needs Chrome, Edge or Brave on a computer.' }),
             h('div', { class: 'grow' }),
             h('div', { class: 'buttons' }, h('a', { class: 'btn', href: 'library.html' }, 'Open Sample Library'))));
     renderStatus();

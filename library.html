@@ -5,16 +5,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Digiwerk Sample Library</title>
-<meta name="description" content="The samples on a Digitone II running Digiwerk's SAMPLER machine: add, replace, rename, reorder and remove them from your browser over USB. Nothing is uploaded.">
+<meta name="description" content="Samples and multi-samples for a Digitone II running Digiwerk: drop your files, and the page says where they are on the Digitone. In your browser, over USB. Nothing is uploaded.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f4f4f1" media="(prefers-color-scheme: light)">
 <link rel="icon" href="identity/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="library.css">
-<script type="module" src="library.js"></script>
+<link rel="stylesheet" href="drive.css">
+<script type="module" src="drive.js"></script>
 </head>
-<body>
+<body class="dv">
 <div id="app">
   <header id="bar">
     <a id="home" class="home" href="./" aria-label="Digiwerk"></a><span class="spacer"></span>
@@ -23,85 +24,138 @@
     <a id="help-link" class="navlink caps hide-narrow" href="https://github.com/naturarum/dn2-cfw/blob/main/README.md" target="_blank" rel="noopener">Help</a>
   </header>
   <main id="page" class="lib">
-    <section class="hero lk-hero">
-      <div class="device hero-device" id="panel"><div id="panel-say" class="caption caps"></div></div>
-      <div class="hero-text">
-        <div id="kicker" class="kicker caps">For the SAMPLER machine</div>
-        <h1>Sample Library</h1>
-        <p class="lede">64 samples live on the Digitone's +Drive. Drop sound files anywhere on this page: each is mixed to mono,
-          16-bit at its own sample rate, and sent over USB. Nothing leaves your computer.</p>
-        <div class="buttons">
+    <section class="now" aria-label="Your Digitone">
+      <div class="device" id="panel"><div id="panel-say" class="caption caps"></div></div>
+      <div class="told">
+        <div id="kicker" class="kicker caps"><span id="now-kick">For the machines SAMPLER and MULTI</span></div>
+        <h1 id="now-h">Sample Library</h1>
+        <p id="now-where" class="where">Drop your sounds here, and the page says where they are on the Digitone.</p>
+        <div class="buttons" id="now-buttons">
           <button id="connect" class="btn primary" type="button">Connect</button>
-          <button id="pick" class="btn" type="button">Choose files</button>
           <select id="port" class="lib-select" hidden aria-label="MIDI port"></select>
+          <a id="demo-link" class="btn" href="?demo">Look around without a Digitone</a>
+          <a id="old-link" class="btn" href="library-0.6.html" hidden>Open the page for 0.6</a>
         </div>
-        <a id="demo-link" class="lk-link" href="?demo">Look around without a Digitone</a>
-        <p id="unit-say" class="grey" role="status">Connect the Digitone with a USB cable and close Elektron Transfer. Chrome, Edge
-          or Brave on a computer.</p>
-        <div id="situation" class="lib-situation" hidden>
-          <p id="situation-say"></p>
-          <div id="situation-meter" class="lib-meter" hidden><i id="situation-bar"></i></div>
-          <div class="buttons"><button id="load" class="btn" type="button" hidden>Load the samples</button></div>
+        <p id="unit-say" class="grey" role="status">Connect the Digitone with a USB cable and close Elektron Transfer. Chrome, Edge or Brave on a computer.</p>
+        <div id="state" class="state" hidden>
+          <span id="doing"><i class="dot"></i><span id="doing-say">Connected</span></span>
+          <span>Project <b id="project-name"></b></span>
+          <span class="m">+Drive <b id="room-say"></b><i class="bar"><i id="room-bar"></i><i id="room-wait" class="wait"></i></i></span>
+          <span class="m">Sound memory <b id="sound-say"></b><i class="bar"><i id="sound-bar"></i></i></span>
+          <button id="load" class="btn" type="button" hidden>Load the samples</button>
         </div>
       </div>
     </section>
-    <div id="demo-note" class="lib-demo" hidden><p><b class="caps">Demo</b> No Digitone is connected: a stand-in in this page
-      answers, with a few made-up samples.</p><button id="demo-restart" class="btn" type="button">Switch it off and on</button></div>
+    <div id="demo-note" class="lib-demo" hidden><p><b class="caps">Demo</b> No Digitone is connected: a stand-in in this page answers, with
+      made-up samples.</p><span class="buttons"><button id="demo-project" class="btn" type="button">Load its other project</button>
+      <button id="demo-restart" class="btn" type="button">Switch it off and on</button></span></div>
 
-    <section class="lk-map" id="add" aria-labelledby="slots-h">
-      <div class="lib-line"><h2 id="slots-h" class="caps">Slots</h2><span id="slots-count" class="grey caps"></span><span class="spacer"></span>
-        <span class="lib-options"><label title="The loudest point goes to −0.3 dBFS"><input id="opt-norm" type="checkbox"> Normalise</label>
-        <label title="At the start and the end"><input id="opt-trim" type="checkbox"> Trim silence</label></span></div>
-      <div id="cells" class="lk-cells"></div>
-      <div class="lib-room"><div class="lib-meter" aria-hidden="true"><i id="room-used"></i><i id="room-wait" class="wait"></i></div>
-        <p id="room-say" class="grey"></p></div>
+    <div id="sides" class="sides">
+      <section id="side-1" class="col" aria-labelledby="side-h-1">
+        <header><canvas id="ico-1" class="ico" aria-hidden="true"></canvas><div><h2 id="side-h-1">Samples</h2><p>One file is one sound.</p></div>
+          <span class="tag caps">Machine <b>SAMPLER</b></span></header>
+        <div id="drop-1" class="drop"><b>Drop sound files here</b><button id="add-1" class="btn primary" type="button" disabled>Choose files</button><small id="to-1"></small></div>
+        <div class="use"><p><b id="used-1">0</b> of 1,016 slots used <span id="slot-say-1" class="slot-say"></span></p><div id="map-1" class="banks"></div></div>
+        <div class="seg"><span role="tablist" aria-label="Samples"><button id="tab-project-1" type="button" role="tab" aria-controls="list-1">In this project <i id="n-project-1"></i></button>
+          <button id="tab-drive-1" type="button" role="tab" aria-controls="list-1">On the +Drive <i id="n-drive-1"></i></button></span>
+          <input id="find-1" class="find" type="search" placeholder="Search" aria-label="Search the samples" autocomplete="off" spellcheck="false"></div>
+        <nav id="crumbs-1" class="crumbs" aria-label="Folder" hidden></nav>
+        <div id="list-1" class="vl" aria-describedby="keys"></div>
+        <p id="none-1" class="none grey" hidden></p>
+      </section>
+      <section id="side-2" class="col" aria-labelledby="side-h-2">
+        <header><canvas id="ico-2" class="ico" aria-hidden="true"></canvas><div><h2 id="side-h-2">Multi-samples</h2><p>Many files, one instrument: a piano, a drum kit.</p></div>
+          <span class="tag caps">Machine <b>MULTI</b></span></header>
+        <p class="none grey no-multi-say">This Digitone has no MULTI machine. Multi-samples need Digiwerk 0.7.</p>
+        <div id="drop-2" class="drop"><b>Drop a folder or an SFZ pack here</b><span class="buttons"><button id="add-2" class="btn primary" type="button" disabled>Choose a folder</button>
+          <button id="build" class="btn" type="button" disabled>Build your own</button></span><small id="to-2"></small></div>
+        <div class="use"><p><b id="used-2">0</b> of 127 slots used <span id="slot-say-2" class="slot-say"></span></p><div id="map-2" class="strip"></div></div>
+        <div class="seg"><span role="tablist" aria-label="Multi-samples"><button id="tab-project-2" type="button" role="tab" aria-controls="list-2">In this project <i id="n-project-2"></i></button>
+          <button id="tab-drive-2" type="button" role="tab" aria-controls="list-2">On the +Drive <i id="n-drive-2"></i></button></span>
+          <input id="find-2" class="find" type="search" placeholder="Search" aria-label="Search the multi-samples" autocomplete="off" spellcheck="false"></div>
+        <nav id="crumbs-2" class="crumbs" aria-label="Folder" hidden></nav>
+        <div id="list-2" class="vl cards" aria-describedby="keys"></div>
+        <p id="none-2" class="none grey" hidden></p>
+      </section>
+    </div>
+
+    <section id="editor" class="ed" aria-labelledby="ed-h" hidden>
+      <div class="ed-h"><h2 id="ed-h" class="lib-sr">Multi-sample</h2><input id="ed-name" type="text" maxlength="24" aria-label="Its name" spellcheck="false" autocomplete="off">
+        <p class="grey"><b id="ed-where"></b> <span id="ed-say"></span></p><span class="spacer"></span>
+        <button id="ed-cancel" class="btn" type="button">Cancel</button><button id="ed-save" class="btn primary" type="button">Save</button></div>
+      <p class="tip">Drop a sound on a key. Pull an edge to cover more keys. Two sounds on one key: one plays when you hit it softly, one when you hit it hard.</p>
+      <div class="ed-map"><span class="caps ed-hard" aria-hidden="true">Hard</span><span class="caps ed-soft" aria-hidden="true">Soft</span>
+        <div id="ed-scroll" tabindex="0" role="application" aria-label="The keys and their sounds" aria-describedby="ed-keys"><canvas id="ed-canvas" aria-hidden="true"></canvas><div id="ed-wide"></div></div></div>
+      <div class="ed-tools"><span id="ed-hear" class="grey"></span><span class="spacer"></span>
+        <button id="ed-undo" class="small" type="button">Undo</button><button id="ed-redo" class="small" type="button">Redo</button>
+        <button id="ed-each" class="small" type="button">One key each</button><button id="ed-names" class="small" type="button">By the notes in the names</button>
+        <button id="ed-out" class="small" type="button" aria-label="More keys">−</button><button id="ed-in" class="small" type="button" aria-label="Fewer keys">+</button></div>
+      <div class="low">
+        <section class="col" aria-labelledby="tray-h"><h3 id="tray-h">Add sounds</h3>
+          <div class="seg"><span role="tablist" aria-label="Where from"><button id="tray-drive" type="button" role="tab" aria-controls="tray">On the +Drive</button>
+            <button id="tray-here" type="button" role="tab" aria-controls="tray">From this computer <i id="tray-n"></i></button></span>
+            <input id="tray-find" class="find" type="search" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false"></div>
+          <div id="tray-drop" class="drop" hidden><b>Drop sound files here or on a key</b><button id="tray-add" class="btn primary" type="button">Choose files</button></div>
+          <div id="tray" class="vl"></div><p id="tray-none" class="none grey" hidden></p></section>
+        <section class="col" aria-labelledby="set-h"><h3 id="set-h">No sound chosen</h3>
+          <p id="set-none" class="grey">Click a sound on the keys to hear it and to change it here.</p>
+          <div id="set" class="set" hidden>
+            <div><span id="l-keys">Keys</span><b><select id="set-lo" aria-label="From key"></select> to <select id="set-hi" aria-label="To key"></select></b></div>
+            <div><label for="set-root">Its own pitch is on</label><b><select id="set-root"></select></b></div>
+            <div><span>Plays from soft to hard</span><b><input id="set-vlo" type="number" min="0" max="127" aria-label="From"> to <input id="set-vhi" type="number" min="0" max="127" aria-label="To"></b></div>
+            <div><label for="set-level">Level</label><b><input id="set-level" type="number" min="-60" max="18" step="0.5"> dB</b></div>
+            <div><label for="set-loop">Loop</label><b><button id="set-loop" type="button" role="switch"></button></b></div>
+            <div><label for="set-track">Other keys change its pitch</label><b><button id="set-track" type="button" role="switch"></button></b></div>
+          </div>
+          <div id="set-buttons" class="buttons" hidden><button id="set-play" class="btn" type="button">Play</button><button id="set-next" class="btn" type="button">Next of these</button>
+            <button id="set-remove" class="btn" type="button">Remove</button></div>
+          <ul id="ed-lines" class="why"></ul>
+          <p id="ed-keep" class="ed-keep">Saving makes a new version for this project. The one before stays on the +Drive, for other projects that use it.</p></section>
+      </div>
+      <p id="ed-keys" class="grey ed-help">Keyboard, on the keys: left and right go from sound to sound, up and down to a louder or a softer one, with Shift they pull its upper edge, with Alt they move it.
+        Space plays, Delete removes, Ctrl or Cmd + Z undoes. Keys are named as on the Digitone, where MIDI note 60 is C5.</p>
     </section>
 
-    <section id="review" class="lib-panel lib-review" aria-labelledby="review-h" hidden>
-      <div class="lib-line"><h2 id="review-h" class="caps">Before sending</h2></div>
-      <p class="grey">Something about these files is worth a look. Change what you like, then send.</p>
-      <ol id="review-list" class="lib-review-list"></ol>
+    <details id="more" class="more">
+      <summary class="caps">More</summary>
+      <div class="lib-options"><span class="grey">New samples:</span><label title="The loudest point goes to −0.3 dBFS"><input id="opt-norm" type="checkbox"> Normalise</label>
+        <label title="At the start and the end. Files shorter than 4,800 samples stay whole"><input id="opt-trim" type="checkbox"> Trim silence</label></div>
+      <ul class="dv-facts">
+        <li>Files are mixed to mono, 16-bit, at their own sample rate. WAV, AIFF, FLAC, MP3, and what else your browser can read.</li>
+        <li>The +Drive keeps every sound you send, in folders. A project has 1,016 slots for samples, in the banks A to H, and 127 for multi-samples. Projects are switched on the Digitone; this page follows.</li>
+        <li>What you drop goes into the project while “In this project” is open, and only onto the +Drive while “On the +Drive” is open.</li>
+        <li>A multi-sample is made from an SFZ pack's folder, or from plain sound files: notes in their names (PIANO C3) spread them over the keyboard, files without notes get a key each.</li>
+        <li id="keys">Keyboard, in a list: arrows move, Shift extends, Ctrl or Cmd + A selects all, Enter opens a folder or adds a sound to the project, Space plays, F2 renames, Delete removes, Backspace goes up.
+          Ctrl or Cmd + Z undoes the last change of the slots.</li>
+      </ul>
       <div class="buttons">
-        <button id="review-send" class="btn primary" type="button">Send</button>
-        <button id="review-cancel" class="btn" type="button">Leave them out</button>
+        <button id="reread" class="btn" type="button" disabled>Read everything again</button>
+        <button id="clear" class="btn" type="button" disabled>Empty the +Drive library</button>
       </div>
-    </section>
-
-    <section id="work" class="lib-panel lib-work" aria-labelledby="work-h" hidden>
-      <div class="lib-line">
-        <h2 id="work-h" class="caps">Now</h2>
-        <span id="work-say" class="lib-work-say"></span>
-        <span class="spacer"></span>
-        <button id="work-cancel" class="btn" type="button">Cancel</button>
-      </div>
-      <div class="lib-meter"><i id="work-bar"></i></div>
-      <ol id="queue" class="lib-queue" aria-label="Waiting"></ol>
-    </section>
-
-    <ul id="notes" class="lib-notes" aria-live="polite"></ul>
-    <p id="live" class="lib-sr" role="status" aria-live="polite"></p>
-
-    <ol id="slots" class="lib-slot-list" aria-label="Slots"></ol>
-    <p class="grey lib-hint">Slot 1 is the first value of SAMP on the SAMPLER machine's page, slot 2 the next, and so on. A file dropped
-      on a slot goes there; anywhere else, into the next free one. WAV, AIFF, FLAC, MP3, and what else your browser can read. To swap
-      two samples, drag one onto the other's row or number, or focus its row and press Alt with the up or down arrow. Samples sent
-      since this page was opened can be played here; the others are only on the Digitone.</p>
-
-    <section class="lib-panel lib-more" aria-labelledby="more-h">
-      <div class="lib-line"><h2 id="more-h" class="caps">More</h2></div>
-      <div class="buttons">
-        <button id="reread" class="btn" type="button" disabled>Read the library again</button>
-        <button id="clear" class="btn" type="button" disabled>Empty the library</button>
-      </div>
-      <p class="grey">Empty the library removes every sample from the Digitone's list at once. The sound data stay on the
-        +Drive until new samples are written over them, but the page cannot bring them back.</p>
-    </section>
+    </details>
   </main>
   <footer id="foot"><span>Not made or supported by Elektron. Elektron and Digitone are trademarks of Elektron Music Machines.</span>
     <span>Digiwerk · custom firmware for the Digitone II · GPL-2.0-or-later ·
       <a href="https://github.com/naturarum/dn2-cfw" target="_blank" rel="noopener">Source</a></span></footer>
 </div>
-<input id="file" type="file" accept="audio/*,.wav,.wave,.aif,.aiff,.aifc,.flac,.mp3,.ogg,.oga,.opus,.m4a" multiple hidden>
+
+<div id="corner" class="dv-tray"><ul id="notes" class="lib-notes" aria-live="polite"></ul><div id="acts" class="dv-acts"></div></div>
+<p id="live" class="lib-sr" role="status" aria-live="polite"></p>
+<div id="ghost" class="dv-ghost" aria-hidden="true"></div>
+
+<dialog id="dlg" class="dv-dlg" aria-labelledby="dlg-h"><form method="dialog">
+  <h2 id="dlg-h"></h2><div id="dlg-body"></div>
+  <div class="buttons"><button id="dlg-ok" class="btn primary" type="submit" value="ok"></button><button id="dlg-no" class="btn" type="button">Cancel</button></div>
+</form></dialog>
+<dialog id="ask" class="dv-dlg dv-ask" aria-labelledby="ask-h"><form method="dialog">
+  <h2 id="ask-h"></h2>
+  <div class="two"><button id="ask-multi" class="pick best" type="submit" value="multi"><canvas id="ask-keys" aria-hidden="true"></canvas><b>One multi-sample</b><span id="ask-multi-say"></span><em class="caps" id="ask-multi-to"></em></button>
+    <button id="ask-samples" class="pick" type="submit" value="samples"><span id="ask-waves" class="minis" aria-hidden="true"></span><b id="ask-n"></b><span>Each file gets a slot of its own.</span><em class="caps" id="ask-samples-to"></em></button></div>
+  <div class="buttons"><button id="ask-no" class="btn" type="button">Cancel</button></div>
+</form></dialog>
+
+<input id="files" type="file" accept="audio/*,.wav,.wave,.aif,.aiff,.aifc,.flac,.mp3,.ogg,.oga,.opus,.m4a" multiple hidden>
+<input id="dir" type="file" webkitdirectory multiple hidden>
 <noscript><p class="noscript">This page runs in your browser and needs JavaScript.</p></noscript>
 </body>
 </html>
