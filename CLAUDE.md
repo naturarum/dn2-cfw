@@ -99,6 +99,8 @@ python3 scripts/tidy_out.py                          # out/ has grown: lists wha
 - digikit's smoothed parameter values show where a value travels, never how large it is. With the audio clock on, it
   loses key presses.
 - `emu.harness.call` returns the same way when its instruction limit ran out. Check that the routine came back.
+- digikit's Unicorn loses the flags of a bit test right before the last 32 bytes of a 4 KB page in runs with an instruction limit (`scripts/sme_rig.py`):
+  `scripts/emu_flags_check.py BUILD` names such places. Look there before believing a FAIL.
 - selas: `IF cc JUMP (PC,.label)` assembles as a jump to itself; write a number. m68k-elf-gcc 16.2 can miscompile
   `(aN)+` copies; use a noinline copy helper.
 - The DSP's branch predictor can crash rarely-run code depending on its address; `btb_guard.s` is the cure.

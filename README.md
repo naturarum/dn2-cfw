@@ -260,16 +260,19 @@ Custom firmware is at your own risk. This is what we do to keep that risk low:
   they give RAND).
 - **dn2_firmware_explore's lfowaves mod** (OS 1.11) uses the same WAVE values for other waves, so a project made with
   one doesn't carry over to the other.
-- **dn2mk2, RIFT and Wishes** keep their samples in the same part of the +Drive. With more than about 800 MB of samples in
-  one of them, installing Digiwerk 0.7 can overwrite some, and a library of theirs that grows past that overwrites
-  Digiwerk's. Erasing the mod data in dn2mk2 or RIFT erases Digiwerk's library too. Keep the sound files.
+- **dn2mk2, RIFT and Wishes:** since 0.7.1 Digiwerk's samples lie in the library that these firmwares share on the +Drive.
+  None writes over another's samples, and yours show up over there in the folder DIGIWERK. Theirs don't show up in Digiwerk.
+  Delete Digiwerk's samples in Digiwerk: one that you delete over there comes back, as long as nothing else was stored in
+  its place. Erasing the mod data in dn2mk2 or RIFT, or the samples in Multitone, erases Digiwerk's library too. 0.6.0 and
+  0.7.0 don't know the shared library: don't go back to them on such a Digitone.
 
 ## Known limitations
 
 - **SAMPLER and MULTI:** a backup made with Transfer doesn't hold the library, so keep the sound files. The sounds of one
   project share 419 MB of memory. After power-on, and after loading a project, these tracks stay silent until the sounds
   have loaded. Mono only, no MIDI CCs, and no sampling on the Digitone itself. Of an SFZ file, MULTI uses the keys,
-  velocities, roots, tuning, volume, loops, round robin and random ranges, not its envelopes, filters or effects.
+  velocities, roots, tuning, volume, loops, round robin and random ranges, not its envelopes, filters or effects. With
+  several trigs held, some with a sample lock and some without, those without get the track's own sample.
 - **The Overbridge plugin knows only Elektron's names and ranges.** It offers LFO WAVE only up to RAND (don't
   automate WAVE from the plugin on a track that uses a new wave). It most likely calls the flanger's TIME "HPF" and
   MRB's knobs by the reverb's names, and shows a synced flanger speed as a plain number. The compressor's band knobs,

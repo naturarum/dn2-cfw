@@ -404,3 +404,12 @@ Sample Library page on gh-pages (naturarum.dev/digiwerk passes it through).
 - **MULTI** (24 to 28 Dec, notes/MSM1): the multi-sample machine, first on 0.6's storage (MS01, never played), then on the new one (MS02 to MS05). On the unit since 28 Dec.
 - **The library page** (28 and 29 Dec, notes/MSM1 section 12): samples and multi-samples side by side, the project's slots as maps, where a sound is on the Digitone, an editor for multi-samples. A second reviewer went over everything it writes.
 - **DW70** (29 Dec 2026): the release candidate, played and released. Tests: `tools/patcher/web/test_*.mjs`, `test_drive_page.js` in a browser, `scripts/mu_unit.py`, `sme_unit.py`, `tools/dspsplice/verify_join.py MS5A`, `verify_mrb2.py RC9G`, `blockrule.py MS5A`.
+
+## 2026-12-29: 0.7.1
+
+- **Why:** dn2mk2, RIFT and Wishes keep their samples in one library on the +Drive. 0.6.0's and 0.7.0's samples lay in the same range without an entry in it, so the two sides could overwrite each other.
+- **The storage** (sample-store 1.4, notes/SMP17): every sample of ours and our tables have an entry there now, which all versions of the three go round; what is in the list is never written over. A power cut at every single write is part of the tests (`scripts/shared_unit.py`).
+- **A sample lock** set with a single move in the list kept the track's own sample (sample-machine 1.4, notes/SMP16 section 16).
+- **The KEY wave** took its root by SCALE's per-track switch (lfo-dejavu 0.4). Found by the port of the wave to Wishes.
+- **The library page** says when samples of other firmwares count as used.
+- **DW71**: the full brick check, 12 of 12; played on a Digitone II on 29 Dec 2026. The sound engine is DW70's. `scripts/emu_flags_check.py` names places where the emulator works out a wrong flag.

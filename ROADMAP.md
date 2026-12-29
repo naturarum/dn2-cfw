@@ -11,8 +11,8 @@ Ask the owner before any public action: pushes, releases, forks, issues, pull re
 
 | | |
 |---|---|
-| **Released** | Digiwerk **0.7.0** (29 Dec), one build, DW70 |
-| **On the unit** | **DW70** |
+| **Released** | Digiwerk **0.7.1** (29 Dec), one build, DW71: 0.7.0 with Digiwerk's samples in the library that dn2mk2, RIFT and Wishes share (notes/SMP17), and two fixes |
+| **On the unit** | **DW71** |
 | **Next** | not decided. In study: a time-stretch machine, a granular machine, wavetables of one's own, a six-operator FM machine, changing patterns at once |
 
 **What 0.7.0 is** (the owner, 28 Dec: the new storage, the new reverb and one new machine)
@@ -73,6 +73,7 @@ Digitone. Features are done right or not at all. The owner sets the dates.
 | 0.5.0 | 10 Dec | one build (DW01): the morphing reverb, the stereo filter, WOW, vitel2's three mods, the start-up animation |
 | 0.6.0 | 24 Dec | one build (DW07): SAMPLER and its library page, the TUBE and FOLD overdrives, WOW's random half, the screensaver |
 | 0.7.0 | 29 Dec | one build (DW70): MULTI, samples on the +Drive with slots for every project, three new reverbs, the new library page |
+| 0.7.1 | 29 Dec | one build (DW71): the samples in the +Drive library that dn2mk2, RIFT and Wishes share; fixes for sample locks and the KEY wave |
 
 There was no 0.4: its round of builds led to 0.5.0.
 
