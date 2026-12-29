@@ -7,11 +7,10 @@ allowed to share Elektron's firmware, so you download it from Elektron and the p
 browser. Nothing is uploaded, nothing is installed, and nothing is sent to your Digitone until you send it yourself
 with Transfer.
 
-**One build.** Since 0.5 Digiwerk is one build with everything in it: SAMPLER and its library, the TUBE and FOLD
-overdrives, the 3-band compressor, the flanger, WOW on
-Elektron's delay, MRB the morphing reverb, the stereo filter, the arp modes, the Déjà vu LFO waves, multitrack USB
+**One build.** Since 0.5 Digiwerk is one build with everything in it: MULTI and SAMPLER with their library, the TUBE and
+FOLD overdrives, the 3-band compressor, the flanger, WOW on Elektron's delay, MRB with its three reverbs, the stereo filter, the arp modes, the Déjà vu LFO waves, multitrack USB
 audio and the rest. There is nothing to pick. The page shows what each part does and where it is, with the
-Digitone's own screens. The examples below use `DW07.syx`; the page names the file it makes.
+Digitone's own screens. The examples below use `DW70.syx`; the page names the file it makes.
 
 ## Step by step
 
@@ -26,7 +25,7 @@ Open [Digiwerk Patcher](https://naturarum.github.io/dn2-cfw/) and go to **Get it
 3. **Send it to your Digitone.**
    1. Back up your projects with Elektron Transfer first.
    2. Connect the Digitone over USB and open **Elektron Transfer**.
-   3. Drag the build, for example `DW07.syx`, onto Transfer's **Drop files here**.
+   3. Drag the build, for example `DW70.syx`, onto Transfer's **Drop files here**.
    4. Answer **YES** on the Digitone, then wait for **SUCCESS! REBOOTING**. The power-on screen shows the build's name
       at the top right.
 
@@ -54,13 +53,13 @@ your report.
 
 | The page says | What to do |
 |---|---|
-| Checked: this is Elektron's original OS 1.12 file. DW07.syx (...) is ready to download ... | Click **Download**, then go on with step 3. |
+| Checked: this is Elektron's original OS 1.12 file. DW70.syx (...) is ready to download ... | Click **Download**, then go on with step 3. |
 | That's Digitone II OS 1.11. This needs OS 1.12 ... (or another version) | Download OS 1.12 from Elektron's page (step 1). |
 | That's Elektron's OS 1.12 file, but it is damaged or incomplete. | Download it again from Elektron. |
 | That's not Elektron's Digitone II OS 1.12 file. | You used another file. Use `Digitone_II_OS1.12_dist.zip` from Elektron. |
 | That .zip doesn't have Digitone_II_OS1.12.syx in it. | Use the .zip from Elektron's page. |
 | This browser can't unzip files. | Unzip the .zip first, then drop the `Digitone_II_OS1.12.syx` inside it. |
-| That's DW07.syx already, the file this makes. | You used the page's result. Use Elektron's file. |
+| That's DW70.syx already, the file this makes. | You used the page's result. Use Elektron's file. |
 | That's DW04, a custom OS, not Elektron's OS 1.12 file. | You used one of our builds. Use Elektron's file. |
 | This copy of the patcher is damaged. Reload the page. | Reload the page. |
 | Something went wrong ... nothing was saved. | Please report it, with the grey line. The page never offers a file it can't vouch for. |
@@ -88,12 +87,18 @@ To check Elektron's file yourself (optional), open Terminal, type `shasum -a 256
   (`web/screens.py` -> `out/patcher/web-screens/screens.json`), the site (`web/build.mjs` -> `out/patcher/web/`), and
   runs `web/test.mjs` (the build from Elektron's .syx and .zip byte for byte, the refusals). The site's files are what
   the `gh-pages` branch holds.
-- The tour is `web/tour.js`: its texts, and for each chapter the screens it plays (`RUN/NAME`, from
-  `out/DW04/emu/RUN/NAME.png`). The screens come from the emulator: `scripts/pack-emu.sh DW04 run t63b_live
-  scripts/RUN.script` for each run in `screens.py`'s `RUNS` (the `web-*.script` files and some older ones).
-  screens.py refuses when the build's main OS isn't the screens' build's byte for byte: then run the scripts on the
-  new build and pass `--from ID`. The start-up animation is drawn by boot-mark's model (`scripts/bm1_make_boot.py`),
-  with the build's name.
+- The tour is `web/tour.js`: its texts, and for each chapter the screens it plays (`RUN/NAME`). The screens come from the
+  emulator, one run for each name in `screens.py`'s `RUNS` and `DEMO` (the scripts are `scripts/RUN.script`):
+  - boot the build once (`scripts/sme_boot.py`), then `CLOCK= scripts/hot_walk.sh ID RUN` for each of `RUNS`;
+  - for `DEMO`, boot it again as `IDW` with the demo +Drive that `scripts/web_card.py` makes, and walk it with
+    `WALKER=web_walk` in front: it answers for the sound engine, which the emulator doesn't have.
+
+  screens.py refuses when the main OS of the runs isn't the build's byte for byte. The start-up animation and the
+  screensaver are drawn by their models (`scripts/bm1_make_boot.py`, `scripts/ss1_art.py`).
+- Sample Library is `web/drive.html` with its scripts; the site serves it as `library.html`, and 0.6's page, the
+  `library.html` here, as `library-0.6.html` (`PAGES` in `web/build.mjs`). To try it without a Digitone:
+  `node web/drivestage.mjs`, serve `out/patcher/web-ms02/`, open `drive.html?demo`. Its tests are `web/test_*.mjs`, and
+  `web/test_drive_page.js` in the browser.
 - The pixel art (the mark, the wordmark, the icons) is `docs/identity/*.svg`, made by its `make_icons.py`.
 - The C core and the Terminal tool (`make`, `make test`) and the Mac app (`app/`) are kept for the record; the Mac
   app is no longer released.

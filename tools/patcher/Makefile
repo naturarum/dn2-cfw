@@ -44,7 +44,7 @@ app: $(PATCHES)
 # the web patcher for the one build (README.md, For the maintainer): web/release.json names it
 BUILD   := $(shell $(PYTHON) -c "import json; print(json.load(open('web/release.json'))['build'])")
 web: $(ROOT)/out/patcher/$(BUILD)/patch.bin
-	$(PYTHON) web/screens.py --from $(BUILD)
+	$(PYTHON) web/screens.py
 	node web/build.mjs
 	node web/test.mjs $(BUILD)
 

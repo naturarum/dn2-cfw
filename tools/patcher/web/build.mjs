@@ -3,8 +3,8 @@
 // -> out/patcher/web/. The build is release.json's ("build": the one place to change it; `make web` in tools/patcher
 // makes its pack, the screens and the site, then runs test.mjs). It stages:
 //   index.html, style.css and the scripts (app.js, art.js, lcd.js, tour.js, dn2patch.js, unzip.js);
-//   the Sample Library page for SAMPLER (library.html, library.css, library.js, look.js, smplib.js, smpimage.js,
-//   fakeunit.js);
+//   the Sample Library page of 0.7 (drive.html and its scripts, served as library.html, the address it always had) and 0.6's (library.html and its
+//   scripts, as library-0.6.html), which the first one links to for a Digitone that still runs 0.6;
 //   identity/*.svg (docs/identity: the mark, the wordmark, the icons the page shows);
 //   packs/ID.dn2p (out/patcher/ID/patch.bin, as `make` makes it) and packs/index.json: the pack's fields, read from the
 //   pack by dn2patch.js, with the pack's own sha256 (the page refuses a pack that isn't);
@@ -24,8 +24,11 @@ const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '..', '.
 const OUT = join(ROOT, 'out', 'patcher', 'web');
 const { build: id, version } = JSON.parse(readFileSync(join(HERE, 'release.json'), 'utf8'));
 const FILES = ['index.html', 'style.css', 'app.js', 'art.js', 'lcd.js', 'tour.js', 'dn2patch.js', 'unzip.js',
-               'library.html', 'library.css', 'library.js', 'look.js', 'smplib.js', 'smpimage.js', 'fakeunit.js'];
-const ART = ['mark', 'wordmark', 'smpl', 'odrv', 'cmp3', 'flng', 'mrb', 'wow', 'sprd', 'arp', 'djvu', 'usb'];
+               'drive.css', 'drive.js', 'drivelib.js', 'drivefake.js', 'drivelist.js', 'dom.js', 'multiedit.js', 'packedit.js', 'packfiles.js', 'msmsfz.js',
+               'library.css', 'library.js', 'look.js', 'smplib.js', 'smpimage.js', 'fakeunit.js'];
+const PAGES = [['drive.html', 'library.html', [['href="library.html"', 'href="library-0.6.html"'], ['href="drive.html"', 'href="library.html"']]],
+               ['library.html', 'library-0.6.html', [['href="drive.html"', 'href="library.html"']]]];        // [the file, its name on the site, its links]
+const ART = ['mark', 'wordmark', 'mult', 'smpl', 'odrv', 'cmp3', 'flng', 'mrb', 'wow', 'sprd', 'arp', 'djvu', 'usb'];
 const sha = b => createHash('sha256').update(b).digest('hex');
 const die = msg => { console.error(`build.mjs: ${msg}; nothing written`); process.exit(1); };
 
@@ -63,11 +66,24 @@ if (missing.length)
 const screens = { build: id, version, source: all.source, main_sha256: all.main_sha256,
                   screens: Object.fromEntries(named.map(n => [n, all.screens[n]])), boot: all.boot };
 
+// the pages under their names on the site
+const pages = PAGES.map(([file, name, links]) => {
+    let html = readFileSync(join(HERE, file), 'utf8');
+    for (const [a, b] of links) {
+        if (!html.includes(a))
+            die(`${file} has no ${a}`);
+        html = html.replaceAll(a, b);
+    }
+    return [file, name, html];
+});
+
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, 'packs'), { recursive: true });
 mkdirSync(join(OUT, 'identity'), { recursive: true });
 for (const file of FILES)
     copyFileSync(join(HERE, file), join(OUT, file));
+for (const [file, name, html] of pages)
+    writeFileSync(join(OUT, name), html);
 for (const a of ART)
     copyFileSync(join(ROOT, 'docs', 'identity', `${a}.svg`), join(OUT, 'identity', `${a}.svg`));
 writeFileSync(join(OUT, 'packs', `${id}.dn2p`), blob);
@@ -76,4 +92,4 @@ writeFileSync(join(OUT, 'screens.json'), JSON.stringify(screens));
 writeFileSync(join(OUT, '.nojekyll'), '');          // GitHub Pages: serve the files as they are
 console.log(`out/patcher/web: ${id} (${(blob.length / 1e6).toFixed(1)} MB${stock ? ', rebuilt here' : ''}), ` +
             `${named.length} screens from ${all.source} and ${all.boot.frames.length} start-up frames, ` +
-            `${FILES.length} files, ${ART.length} pictures`);
+            `${FILES.length + pages.length} files, ${ART.length} pictures`);

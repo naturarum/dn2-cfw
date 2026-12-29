@@ -3,16 +3,21 @@
 """screens.py: the web patcher's screens (tools/patcher/web, 0.4): the Digitone's panel as the emulator drew it, for the
 page's feature tour, and the start-up animation with the build's name.
 
-    python3 tools/patcher/web/screens.py [--from DW04]      -> out/patcher/web-screens/screens.json
+    python3 tools/patcher/web/screens.py [--from BUILD] [--demo BUILDW]      -> out/patcher/web-screens/screens.json
 
-The build is release.json's ("build"). Its screens come from emulator runs of the key scripts on a build whose main
-OS is the release build's byte for byte (--from, default DW04: out/DW04/emu/RUN/NAME.png, made by
-`scripts/pack-emu.sh DW04 run t63b_live scripts/RUN.script`); the emulator runs no DSP, so only the main OS matters.
-It refuses when the two main OS images differ (out/ID/ID.main.bin): then run the scripts on the release build itself
-and pass --from ID. Each PNG (768 x 384, 6 x 6 per panel pixel, as emu.panel decodes the panel) becomes 128 x 64 bits,
-rows from the top, the left pixel the high bit, base64; with it the header text last drawn before the capture
-(t63b.json's drawn texts: it can lag the picture by a knob step, so the page reads only which page or knob it is). The start-up animation is boot-mark 0.3's model (scripts/bm1_make_boot.py: the frames bm.c draws, byte for
-byte, notes/BM01 section 6) with release.json's version and the build's name, as the unit shows them.
+The build is release.json's ("build"). Its screens come from emulator runs of the key scripts (scripts/RUN.script) on a
+build whose main OS is the release build's byte for byte; the emulator runs no DSP, so only the main OS matters:
+  --from   (the build itself) out/NAME/emu/RUN/, each made by `CLOCK= scripts/hot_walk.sh NAME RUN` on a machine that
+           scripts/sme_boot.py booted;
+  --demo   (the build's name and a W) the runs that show samples and multi-samples: the same build booted with
+           scripts/web_card.py's +Drive, walked with WALKER=web_walk, which answers for the sound engine what a unit
+           with those sounds loaded would.
+It refuses when the main OS images differ (out/NAME/NAME.main.bin). Each PNG (768 x 384, 6 x 6 per panel pixel, as
+emu.panel decodes the panel) becomes 128 x 64 bits, rows from the top, the left pixel the high bit, base64; with it the
+header text last drawn before the capture (t63b.json's drawn texts: it can lag the picture by a knob step, so the page
+reads only which page or knob it is). Two things are drawn from their models, which their checks compare with the built
+code picture for picture: the start-up animation (scripts/bm1_make_boot.py, notes/BM01 section 6) with release.json's
+version and the build's name, and the screensaver (scripts/ss1_art.py; scripts/ss2_check.py).
 """
 import argparse
 import base64
@@ -28,9 +33,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 sys.dont_write_bytecode = True
 import bm1_make_boot as BOOT  # noqa: E402
+import ss1_art as SAVER  # noqa: E402
 
-RUNS = ['web-comp', 'web-mrb', 'web-flanger', 'web-wow', 'sf2-glyph', 'web-arp', 'pt1-ui', 'ba05-midi', 'dj01-lfo',
-        'um03-usb', 'vt1-ui', 'vt1-ui2', 'vt1-ui3', 'web-sampler', 'web-drive', 'ss1-saver']
+RUNS = ['web-reverb', 'web-comp', 'web-flanger', 'web-wow', 'sf2-glyph', 'web-arp', 'pt1-ui', 'ba05-midi', 'dj01-lfo',
+        'um03-usb', 'vt1-ui', 'vt1-ui2', 'vt1-ui3', 'web-drive']
+DEMO = ['web-multi', 'web-sampler7']
+# the screensaver's frames, 30 a second: it opens, folds for eleven seconds, rests for five and a half
+FILM = {'opening': 18, 'sine': 62, 'fold1': 96, 'fold2': 122, 'fold3': 148, 'fold4': 176, 'fold5': 206, 'calm': 352, 'name': 420}
 W, H, CELL = 128, 64, 6
 
 
@@ -63,19 +72,21 @@ def header(texts):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--from', dest='src', default='DW04')
+    ap.add_argument('--from', dest='src')
+    ap.add_argument('--demo')
     ap.add_argument('--out', default=os.path.join(ROOT, 'out', 'patcher', 'web-screens', 'screens.json'))
     a = ap.parse_args()
     rel = json.load(open(os.path.join(HERE, 'release.json')))
     build, version = rel['build'], rel['version']
-    mine, theirs = (os.path.join(ROOT, 'out', n, n + '.main.bin') for n in (build, a.src))
-    if sha(mine) != sha(theirs):
-        raise SystemExit('%s\'s main OS is not %s\'s: run the key scripts on %s and pass --from %s'
-                         % (build, a.src, build, build))
-    screens = {}
-    for run in RUNS:
-        d = os.path.join(ROOT, 'out', a.src, 'emu', run)
-        tf = os.path.join(d, 't63b.json')                       # web-sampler's runner takes screens only (sm10_walk.py)
+    a.src, a.demo = a.src or build, a.demo or build + 'W'
+    mine = os.path.join(ROOT, 'out', build, build + '.main.bin')
+    for n in (a.src, a.demo):
+        if sha(mine) != sha(os.path.join(ROOT, 'out', n, n + '.main.bin')):
+            raise SystemExit('%s\'s main OS is not %s\'s: run the key scripts on %s' % (build, n, build))
+    screens = {'saver/' + n: {'b': bits(SAVER.picture(f)), 't': ''} for n, f in FILM.items()}
+    for run in RUNS + DEMO:
+        d = os.path.join(ROOT, 'out', a.demo if run in DEMO else a.src, 'emu', run)
+        tf = os.path.join(d, 't63b.json')
         texts = json.load(open(tf)) if os.path.exists(tf) else {}
         names = sorted(f[:-4] for f in os.listdir(d) if f.endswith('.png') and not f.endswith('.leds.png'))
         if not names:
@@ -91,7 +102,7 @@ def main():
     with open(a.out, 'w') as f:
         json.dump(doc, f, separators=(',', ':'))
     print('%s: %d screens from %s (%d runs, main OS %s... = %s\'s), the start-up animation (%d frames, "%s  %s")'
-          % (os.path.relpath(a.out, ROOT), len(screens), a.src, len(RUNS), doc['main_sha256'][:12], build,
+          % (os.path.relpath(a.out, ROOT), len(screens), a.src, len(RUNS + DEMO), doc['main_sha256'][:12], build,
              len(frames), release, build))
 
 

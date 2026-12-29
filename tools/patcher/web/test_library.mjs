@@ -71,8 +71,8 @@ const prep = (n, name = 'TONE', hz = 48000, f = 440) => L.prepareAudio({ channel
     check(o.length === 256 && cols[0][0] === 127 && cols[0][1] === 127 && cols[127][0] === -127 && cols[127][1] === -127,
           'outline: 128 columns of (min, max), -127..127');
     const short = L.outlineColumns(L.outlineOf(Int16Array.from([16384, -16384, 0])));
-    check(short.every(c => c[0] === c[1]) && short[0][0] === 64 && short[60][0] === -64 && short[127][0] === 0,
-          'outline: a 3-frame sample still fills 128 columns');
+    check(short.every((c, i) => c[0] <= c[1] && (!i || (c[0] <= short[i - 1][1] && c[1] >= short[i - 1][0]))) && short[0][1] === 64 && short[64][0] === -64 && short[127][1] === 0,
+          'outline: a 3-frame sample fills 128 columns, with a line from frame to frame');
     const sweep = L.outlineColumns(L.outlineOf(Int16Array.from({ length: 12800 }, (_, i) => Math.round(32767 * Math.sin(i / 3)))));
     check(sweep.every(c => c[0] <= c[1] && c[0] < -120 && c[1] > 120), 'outline: each column spans its frames\' min and max');
     const p = L.prepareAudio({ channels: [tone(4800, 48000, 440, 0.1), tone(4800, 48000, 440, 0.1)], rate: 44100, sourceChannels: 2 },

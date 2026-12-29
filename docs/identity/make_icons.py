@@ -240,6 +240,22 @@ def smpl():
     return g
 
 
+def mult():
+    """MULTI: recordings over the keys, soft and hard; two of them sound."""
+    g = blank(W, H)
+    for c in range(4):
+        for r in range(2):
+            x, y, on = 6 * c, 5 * r, (c, r) in ((1, 0), (2, 1))
+            for i in range(5):
+                for j in range(4):
+                    if on or i in (0, 4) or j in (0, 3):
+                        g[y + j][x + i] = 1
+    for k in range(8):
+        for y in range(11, 16):
+            g[y][3 * k] = g[y][3 * k + 1] = 1
+    return g
+
+
 def odrv():
     """FOLD: one round of a sine whose tops fold back."""
     g = blank(W, H)
@@ -264,11 +280,12 @@ def mark():
 
 
 ICONS = {'cmp3': cmp3, 'flng': flng, 'tape': tape, 'spng': spng, 'djvu': djvu, 'mark': mark,
-         'mrb': mrb, 'sprd': sprd, 'wow': wow, 'arp': arp, 'usb': usb, 'smpl': smpl, 'odrv': odrv}
+         'mrb': mrb, 'sprd': sprd, 'wow': wow, 'arp': arp, 'usb': usb, 'smpl': smpl, 'odrv': odrv, 'mult': mult}
 LABELS = {'cmp3': '3-band compressor', 'flng': 'flanger: phaser to chorus', 'tape': 'tape echo',
-          'spng': 'spring reverb', 'djvu': 'Deja vu LFO', 'mark': 'Digiwerk', 'mrb': 'MRB, the morphing reverb',
+          'spng': 'spring reverb', 'djvu': 'Deja vu LFO', 'mark': 'Digiwerk', 'mrb': 'MRB, the multi-reverb',
           'sprd': 'the stereo filter\'s SPRD', 'wow': 'WOW on the delay', 'arp': 'arp modes', 'usb': 'multitrack USB',
-          'smpl': 'SAMPLER', 'odrv': 'the track overdrive: TUBE and FOLD'}
+          'smpl': 'SAMPLER', 'odrv': 'the track overdrive: TUBE and FOLD',
+          'mult': 'MULTI'}
 
 
 # --- output -----------------------------------------------------------------

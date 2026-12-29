@@ -207,7 +207,12 @@ export function outlineOf(frames) {
         if (z <= a)
             z = Math.min(n, a + 1);
         let lo = 0, hi = 0;
-        if (a < n) {
+        if (n < 8 * OUTLINE_COLUMNS && n > 1) {         // few frames (a single cycle): the line between them, so that it has no gaps
+            const at = x => { const i = Math.min(n - 1, Math.floor(x)), j = Math.min(n - 1, i + 1); return Math.round(frames[i] + (frames[j] - frames[i]) * (x - i)); };
+            const p = at(c * (n - 1) / OUTLINE_COLUMNS), q = at((c + 1) * (n - 1) / OUTLINE_COLUMNS);
+            lo = Math.min(p, q); hi = Math.max(p, q);
+            for (let i = Math.ceil(c * (n - 1) / OUTLINE_COLUMNS); i <= (c + 1) * (n - 1) / OUTLINE_COLUMNS; i++) { lo = Math.min(lo, frames[i]); hi = Math.max(hi, frames[i]); }
+        } else if (a < n) {
             lo = hi = frames[a];
             for (let i = a + 1; i < z; i++) {
                 const v = frames[i];
@@ -561,8 +566,8 @@ export async function hello(link, opt = {}) {
         throw new LibError(`This Digitone runs an older sample test build (version ${version}). The sample library needs ` +
             'a build with the library (version 8): send that build to the Digitone first.', 'old', { version });
     if (version > VERSION)
-        throw new LibError(`This Digitone speaks a newer version (${version}) than this page (${VERSION}). Reload the page; ` +
-            'if it stays, this page has not been updated for that build yet.', 'newer', { version });
+        throw new LibError('This Digitone runs a newer Digiwerk than 0.6, which this page is for. Open Sample Library in the menu above.',
+            'newer', { version });
     return stateOf(r, 'hello');
 }
 
