@@ -222,12 +222,77 @@ STAB['JN4A'] = ('RC6A', VT_MODS + ['delay-wow', 'drive-type', 'screensaver'] + l
 DW7_MODS = VT_MODS + ['delay-wow', 'drive-type', 'screensaver'] + list(SM_MODS)
 STAB['DW07'] = ('RC6A', DW7_MODS, ['PT1', 'DW2', 'BM2', 'SF2', 'DT3', 'SS1', ('SMD', SM_MODS)])
 STAB['DW7T'] = ('RC6A', DW7_MODS, ['PT1', 'DW2', 'BM2', 'SF2', 'DT3', 'SS1', ('SMDT', SM_MODS)])
+# MS01 (12-24, notes/MSM1-multi-sample-study.md; for 0.7): DW7T with the multi-sample machine, MULTI, machine type 6: the DSP
+# MS1A (RC6A with the machine in the sample engine) and the sampler's two mods at 1.1-ms1 (SAMPLER as it is, MULTI beside it;
+# the library with 20 multi-sample slots and the zone choice), with the test commands, pinned by MSAT's link record
+# (scripts/msa_build.py). For the owner's unit only, never published
+PROBES['MS1A'] = 'CFEM'
+STAB['MS01'] = ('MS1A', DW7_MODS, ['PT1', 'DW2', 'BM2', 'SF2', 'DT3', 'SS1', ('MSAT', SM_MODS)])
+# SM12 (12-25, notes/SMP16-library-format-and-design.md; for 0.6.1): DW7T with samples stored on the +Drive, 1,016 slots for every project, and
+# presets and kits that bring their sample: the DSP RC7A (RC6A with a directory of 1,024 samples) and the sampler's two mods at
+# 1.1, with the test commands, pinned by SMET's link record (scripts/sme_build.py). For the owner's unit only, never published
+PROBES['RC7A'] = 'CFEM'
+STAB['SM12'] = ('RC7A', DW7_MODS, ['PT1', 'DW2', 'BM2', 'SF2', 'DT3', 'SS1', ('SMET', SM_MODS)])
+# DW08 (12-27, notes/SMP16-library-format-and-design.md section 12; the owner after SM12's two rounds: "Build DW08"): the 0.6.1 release
+# candidate: SM12's DSP and mods without the test commands (SMF: sample-store 1.2, which keeps library entries of kinds it does not know)
+# and boot-mark 0.5 (its version line says 0.6.1)
+# The second DW08 (12-27, evening, section 13; the owner: "build it"): loops of their full length and never less than 32 frames to play (RC8A;
+# SMG: sample-machine 1.2). The first one, sha256 c2e13fb2..., was ('RC7A', the same mods, ('SMF', SM_MODS)); its files: out/DW08/first
+PROBES['RC8A'] = 'CFEM'
+STAB['DW08'] = ('RC8A', DW7_MODS, ['PT1', 'DW2', 'BM3', 'SF2', 'DT3', 'SS1', ('SMG', SM_MODS)])
+# RV01 (12-27, night, notes/MR04-new-mrb.md; the owner: "i want a big reverb change IN 0.6.1"): the second DW08 with MRB 2, the multi-reverb: the DSP
+# RC9A (RC8A with it) and morph-names 0.2 (MN2: CHAR a switch, ROOM, HALL, SPRING), and with the test commands (SMGT), so that the
+# load can be read. For the owner's unit only, never published; its public twin will be DW08's next file
+PROBES['RC9A'] = 'CFEM'
+# RV01 was never flashed. RV02 (12-27) had RC9A with its loops mended (notes/MR04 section 8) and stopped at start-up on the unit all the same (12-28).
+# RV03 (12-28, notes/MR04 section 9): the same with RC9B: everything but the reverb is RC8A's at RC8A's addresses, the reverb sets itself up in the
+# first audio blocks, and it leaves marks of how far it got that can be read over USB
+# RV03 started on the unit and stopped in the reverb's first loop with an illegal instruction (12-28). RV04 (section 10): the same with RC9C, the
+# hand-written loops of the type that Elektron's assembler gives them
+PROBES['RC9C'] = 'CFEM'
+# RV04 ran 39 blocks of the reverb on the unit and stopped with the same alarm at a place it had passed 39 times (12-28). RV05 (section 11): the same with
+# RC9D: the interrupts wait while the reverb runs (not with PRE at 126 and up), and the alarm is logged and survived
+PROBES['RC9D'] = 'CFEM'
+STAB['RV05'] = ('RC9D', DW7_MODS, [('MN2', 'morph-names'), 'PT1', 'DW2', 'BM3', 'SF2', 'DT3', 'SS1', ('SMGT', SM_MODS)])
+# RV05 ran on the unit (12-28) and logged every alarm at an access to the reverb's working data in external memory. RV06 (section 13): the same with RC9E:
+# that data lies in L1, only the delay lines outside; the alarm is still logged and survived, the interrupts come through again
+PROBES['RC9E'] = 'CFEM'
+STAB['RV06'] = ('RC9E', DW7_MODS, [('MN2', 'morph-names'), 'PT1', 'DW2', 'BM3', 'SF2', 'DT3', 'SS1', ('SMGT', SM_MODS)])
+# MS02 (12-28; the owner: "Build MULTI"; notes/MSM1 section 11): RV06 with MULTI, the multi-sample machine, for 0.7: DSP MS2A (RC9E with MULTI), sample-machine
+# and sample-store 1.3 with the test commands (SMHT), and "0.7" in the start-up animation's version line (BM4)
+PROBES['MS2A'] = 'CFEM'
+STAB['MS02'] = ('MS2A', DW7_MODS, [('MN2', 'morph-names'), 'PT1', 'DW2', 'BM4', 'SF2', 'DT3', 'SS1', ('SMHT', SM_MODS)])
+# MS03 (12-28, evening): MS02 stopped on the unit in the new reverb, before MULTI had played (notes/MR04 section 14). The same with DW08's sound engine and
+# its reverb: DSP MS3A (RC8A with MULTI), without the new reverb's names on CHAR
+PROBES['MS3A'] = 'CFEM'
+STAB['MS03'] = ('MS3A', DW7_MODS, ['PT1', 'DW2', 'BM4', 'SF2', 'DT3', 'SS1', ('SMHT', SM_MODS)])
+# MS04 (12-28, night; the owner: "I want the reverb in 0.7 bro"; notes/MR04 section 15): MS02 with the false alarm switched off while the new reverb
+# runs, and with the twin that provokes it while PRE stands at 127: DSP MS4P. For the owner's unit only, never published; its public twin is MS4A
+PROBES['MS4P'] = 'CFEM'
+PROBES['MS4A'] = 'CFEM'
+STAB['MS04'] = ('MS4P', DW7_MODS, [('MN2', 'morph-names'), 'PT1', 'DW2', 'BM4', 'SF2', 'DT3', 'SS1', ('SMHT', SM_MODS)])
+# MS05 (12-29; notes/MR04 section 16): MS04 crackled: an instruction lost behind a read of outer memory, because the reverb's loops lay in an L1 block that
+# holds a data cache, which the manual forbids. The same with the loops in L2: DSP MS5P. For the owner's unit only; its public twin is MS5A
+PROBES['MS5P'] = 'CFEM'
+PROBES['MS5A'] = 'CFEM'
+STAB['MS05'] = ('MS5P', DW7_MODS, [('MN2', 'morph-names'), 'PT1', 'DW2', 'BM4', 'SF2', 'DT3', 'SS1', ('SMHT', SM_MODS)])
+# DW70 (12-29; the owner: "we might be getting to a release candidate hehe"): the release candidate for 0.7.0: MS05 without the second reverb (MS5A) and
+# without the test messages (SMH), and the screensaver 0.2 with DIGIWERK (SS2; "Love the calm one"). The name is the version, 0.7.0 -> 70,
+# one code a candidate as the owner asked on 22 Dec; a second file of the same candidate keeps it
+STAB['DW70'] = ('MS5A', DW7_MODS, [('MN2', 'morph-names'), 'PT1', 'DW2', 'BM4', 'SF2', 'DT3', 'SS2', ('SMH', SM_MODS)])
+# DSPs that stopped on the unit: never packed again
+DEAD = {'RC9A': 'no sound and no frames on the unit, twice (DW09 12-27, RV02 12-28; notes/MR04 section 9)',
+        'RC9B': 'stops in the reverb\'s first loop on the unit (RV03 12-28; notes/MR04 section 10)',
+        'RC9C': 'stops after 39 blocks of the reverb on the unit (RV04 12-28; notes/MR04 section 11)'}
+# DW09 (12-27, night; the owner: "build dw09 with the reverb and latest fixes"; notes/SMP16 section 14, notes/MR04 section 6): the 0.6.1 release
+# candidate: 02-DW08 with MRB 2, which is RV01 without the test commands (SMG)
+STAB['DW09'] = ('RC9A', DW7_MODS, [('MN2', 'morph-names'), 'PT1', 'DW2', 'BM3', 'SF2', 'DT3', 'SS1', ('SMG', SM_MODS)])
 SF_KNOB = 'filter-spread'
 # where each mod file comes from: the build whose manifest pins it, and the folders that hold the files
 MOD_SRC = [('BA05', None), ('TE01', 'echo-names'), ('SP02', 'spring-names'), ('UM04', 'usb-multi'),
            ('MR03', 'morph-names'), ('SF1', SF_KNOB)]
 WHERE = [os.path.join(OUT, d, 'mods') for d in ('BA05', 'TE01', 'SP02', 'UM04', 'DJ01', 'FL02', 'FL01', 'OB01', 'MR03', 'SF1',
-                                                 'ST1', 'VT1', 'PT1', 'BM1', 'BM2', 'DW1', 'DW2', 'SF2', 'DX1', 'DX2', 'DX3', 'DT1', 'DT2', 'DT3', 'SS1', 'SM2')] + [
+                                                 'ST1', 'VT1', 'PT1', 'BM1', 'BM2', 'BM3', 'DW1', 'DW2', 'SF2', 'DX1', 'DX2', 'DX3', 'DT1', 'DT2', 'DT3', 'SS1', 'SS2', 'SM2')] + [
     os.path.join(OUT, 'CMP4', 'main', 'mods')]
 WHERE.append(os.path.join(OUT, 'SM4', 'mods'))      # SM02's sample-store 0.2
 WHERE.append(os.path.join(OUT, 'SM5', 'mods'))      # SM03's sample-store 0.3
@@ -240,6 +305,18 @@ WHERE.append(os.path.join(OUT, 'SMB', 'mods'))      # SM09's sample-machine 0.4 
 WHERE.append(os.path.join(OUT, 'SMC', 'mods'))      # SM10's sample-machine 0.5 and sample-store 0.9
 WHERE.append(os.path.join(OUT, 'SMD', 'mods'))      # sample-machine 1.0 and sample-store 1.0
 WHERE.append(os.path.join(OUT, 'SMDT', 'mods'))     # the same with SMP_TEST
+WHERE.append(os.path.join(OUT, 'MSA', 'mods'))      # MS01's sample-machine and sample-store 1.1-ms1 (with MULTI)
+WHERE.append(os.path.join(OUT, 'MSAT', 'mods'))     # the same with SMP_TEST
+WHERE.append(os.path.join(OUT, 'SME', 'mods'))      # sample-machine 1.1 and sample-store 1.1 (0.6.1)
+WHERE.append(os.path.join(OUT, 'SMET', 'mods'))     # the same with SMP_TEST
+WHERE.append(os.path.join(OUT, 'SMF', 'mods'))      # sample-machine 1.1 and sample-store 1.2 (DW08)
+WHERE.append(os.path.join(OUT, 'SMFT', 'mods'))     # the same with SMP_TEST
+WHERE.append(os.path.join(OUT, 'SMG', 'mods'))      # sample-machine 1.2 and sample-store 1.2 (the second DW08)
+WHERE.append(os.path.join(OUT, 'SMGT', 'mods'))     # the same with SMP_TEST
+WHERE.append(os.path.join(OUT, 'BM4', 'mods'))      # boot-mark 0.6 ("0.7")
+WHERE.append(os.path.join(OUT, 'SMH', 'mods'))      # sample-machine 1.3 and sample-store 1.3 (with MULTI)
+WHERE.append(os.path.join(OUT, 'SMHT', 'mods'))     # the same with SMP_TEST
+WHERE.append(os.path.join(OUT, 'MN2', 'mods'))      # morph-names 0.2 (MRB 2's page)
 log = T.log
 
 
@@ -266,7 +343,7 @@ def mod_files(checks, stab=False, first=()):
         '%s %s (%s)' % (k, v[0], os.path.relpath(v[1], ROOT)) for k, v in out.items())] = (
         set(out) == set(BASE) | {m for v in FX_MODS.values() for m in v} | {SF_KNOB} | ({'stability'} | set(VT_MODS) if stab else set()) | (
             {'delay-wow'} if {'DW1', 'DW2'} & set(first) else set()) | ({'dsp-fault'} if {'DX1', 'DX2', 'DX3'} & set(first) else set()) | (
-            {'drive-type'} if {'DT1', 'DT2', 'DT3'} & set(first) else set()) | ({'screensaver'} if 'SS1' in first else set()) | (set(SM_MODS) if {('SM2', SM_MODS), ('SM4', SM_MODS), ('SM5', SM_MODS), ('SM6', SM_MODS), ('SM7', SM_MODS), ('SM8', SM_MODS), ('SM9', SM_MODS), ('SMA', SM_MODS), ('SMB', SM_MODS), ('SMC', SM_MODS), ('SMD', SM_MODS), ('SMDT', SM_MODS)} & set(first) else set()))
+            {'drive-type'} if {'DT1', 'DT2', 'DT3'} & set(first) else set()) | ({'screensaver'} if {'SS1', 'SS2'} & set(first) else set()) | (set(SM_MODS) if {('SM2', SM_MODS), ('SM4', SM_MODS), ('SM5', SM_MODS), ('SM6', SM_MODS), ('SM7', SM_MODS), ('SM8', SM_MODS), ('SM9', SM_MODS), ('SMA', SM_MODS), ('SMB', SM_MODS), ('SMC', SM_MODS), ('SMD', SM_MODS), ('SMDT', SM_MODS), ('TTM', SM_MODS), ('TTMT', SM_MODS), ('MSA', SM_MODS), ('MSAT', SM_MODS), ('SME', SM_MODS), ('SMET', SM_MODS), ('SMF', SM_MODS), ('SMFT', SM_MODS), ('SMG', SM_MODS), ('SMGT', SM_MODS), ('SMH', SM_MODS), ('SMHT', SM_MODS)} & set(first) else set()))
     return out
 
 
@@ -274,6 +351,8 @@ def dsp_of(name, checks):
     """(section7 path or None for Elektron's, the DSP .syx, its build record)"""
     import build as BD  # noqa: E402   (tools/dspsplice)
     src = STAB[name][0] if name in STAB else name          # a stability build has its pack's DSP
+    if src in DEAD:
+        raise SystemExit('%s: its DSP %s is dead: %s' % (name, src, DEAD[src]))
     if src == 'EEEE':
         return None, None, None
     base = PROBES.get(src, src)
@@ -291,6 +370,11 @@ def dsp_of(name, checks):
         os.path.relpath(sub, ROOT), s7[:8], js['syx']['path'])] = (
         js['section7']['sha256'] == s7 and js['syx']['sha256'] == sha(open(dsyx, 'rb').read())
         and (src not in REUSED or s7 == REUSED[src][1]))
+    # the SHARC+ rules that selas and sharcvm let pass and the chip does not (tools/dspsplice/legal.py). DW09 (12-27) stopped at start-up with 13
+    # loops that broke one of them, and nobody had run the checker
+    import legal as LG
+    broken, nloop, _ = LG.problems(os.path.basename(d))
+    checks['DSP %s: the chip\'s own rules (legal.py): %d hardware loops, %d problem(s)' % (name, nloop, len(broken))] = not broken
     if src not in REUSED:
         on = {o for ch, o in zip(base, 'CFTS') if ch != 'E'}
         rec = BD.RECIPES[src]
@@ -329,6 +413,15 @@ def dsp_of(name, checks):
             # SF8C (T006): the recipe's own parks, the handlers' park to ft_capture (which goes on to ft_fault)
             sym = {k: int(v, 16) for k, v in js['symbols'].items()}
             parks = [p for p in js['patches'] if p['why'].startswith('fault tone')]
+            if rec.get('ilopi'):
+                # RC9D: the illegal-opcode handler's first 8 bytes to a JUMP to ours and a NOP, in proven code
+                il = [p for p in parks if 'the ILOPI handler' in p['why']]
+                parks = [p for p in parks if p not in il]
+                checks['DSP %s: the illegal-opcode handler (SW 0xb8b560): the stock bytes to a JUMP to %s and a NOP, the routine in proven code (%#x)' % (
+                    name, rec['ilopi'], sym[rec['ilopi']])] = (
+                    [(p['core'], p['old'], p['new']) for p in il] == [('%#x' % BD.E.sw_to_byte(0xb8b560), '221400000010840f',
+                                                                      (BD.jump_bytes(sym[rec['ilopi']]) + b'\x01\x00').hex())]
+                    and any(lo <= BD.E.sw_to_byte(sym[rec['ilopi']]) < hi for lo, hi, _ in BD.PROVEN))
             rparks = rec.get('parks') or []
             want = [('fault tone at SW %#x' % site, (b'\x81\x00' + BD.jump_bytes(site)).hex(),
                      (BD.jump_bytes(sym[label]) + b'\x01\x00').hex()) for site, label, _ in rparks]

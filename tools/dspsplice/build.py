@@ -76,7 +76,8 @@ L1B1_LIMIT = 0x2e7000           # all our block-1 bytes inside dnfw's silicon-pr
 STATE = (0x300000, 0x310000)    # L1 block 2: effect state (below the PM cache 0x31c000/0x318000)
 CODE2 = (0x310000, 0x318000)    # L1 block 2: more code when block 1's tail is full (FTD1's tape delay)
 # T6.3: ranges no block of ours may touch (layout_check), the caches at their larger (32 KB) size and L2
-FORBIDDEN = [(0x2e8000, 0x2f0000, "L1 block 1 DM cache (32 KB at its largest; brickcheck: 16 KB from 0x2ec000)"),
+FORBIDDEN = [(0x2ec000, 0x2f0000, "L1 block 1 DM cache: 16 KB (brickcheck reads it so in Elektron's set-up; on the running unit 0x2e6fdc-0x2ec000 "
+              "is all zero, and an alarm of the DSP came just when a 16 KB cache makes a write miss: notes/MR04 section 12, 28 Dec 2026)"),
              (0x318000, 0x320000, "L1 block 2 PM cache (32 KB at its largest; brickcheck: 16 KB from 0x31c000)"),
              (0x398000, 0x3a0000, "L1 block 3 I-cache (32 KB at its largest)"),
              (0x200918c0, 0x200c2000, "L2 range dnfw found holding live pointers (keep data out)"),
@@ -1359,6 +1360,172 @@ def join_recipe(name, sampler, what):
 RECIPES["RC6A"] = join_recipe("RC6A", "SM9A", "RC6A: SM9A (the sampler, SM10's DSP) with DRFM's pre-filter drive, TUBE "
                               "and FOLD (DW06's): the 0.6 build with the sample link's test commands")
 
+# RC7A (2026-12-25, notes/SMP16-library-format-and-design.md; 0.6.1): RC6A with the sample engine's directory of 1,024 entries of four
+# words ('DWS3', by bank and slot) and voices that fade out when their entry goes (cdef SMP_DIR1K). Only place C changes, and
+# code5 where it names the engine's entry
+RECIPES["RC7A"] = _copy.deepcopy(RECIPES["RC6A"])
+RECIPES["RC7A"]["what"] = "RC7A: RC6A with the sample directory of 1,024 entries, 8 banks of 127 slots (0.6.1's DSP)"
+RECIPES["RC7A"]["cdefs"] = RECIPES["RC7A"]["cdefs"] + ["SMP_DIR1K"]
+RECIPES["RC7A"].update(outdir="out/RC7A/RC7A-dsp", syx="RC7A-dsp.syx", version="RC7A")
+
+# RC8A (2026-12-27, notes/SMP16-library-format-and-design.md section 13; 0.6.1): RC7A with loops of their full length, so that a
+# looped single cycle is in tune, and never less than 32 frames to play (cdef SMP_CYCLE). Only place C changes, and code5 where it
+# names the engine's entry
+RECIPES["RC8A"] = _copy.deepcopy(RECIPES["RC7A"])
+RECIPES["RC8A"]["what"] = "RC8A: RC7A with whole loops and a shortest part of 32 frames (0.6.1's DSP)"
+RECIPES["RC8A"]["cdefs"] = RECIPES["RC8A"]["cdefs"] + ["SMP_CYCLE"]
+RECIPES["RC8A"].update(outdir="out/RC8A/RC8A-dsp", syx="RC8A-dsp.syx", version="RC8A")
+
+# RC9A (2026-12-27): RC8A with MRB 2, the multi-reverb. DEAD: it stopped the core in the effect init on the unit, twice (DW09, then RV02
+# with its loops mended; notes/MR04 section 9). Its sources: out/RC9A/failed-2026-12-27 and -28.
+# RC9B (2026-12-28, notes/MR04-new-mrb.md section 9; 0.6.1): RC8A with MRB 2 in MRB's place and nothing else changed: every other
+# function has RC8A's bytes at RC8A's address (keys peephole_like, and mrb2_pad.s, which fills code2 up to where RC8A's tail begins;
+# verify_mrb2.py's part pins checks it on the images), and the reverb does nothing in the effect init: it sets itself up in the first audio blocks. It leaves marks of how far it got
+# in three words of the reply nobody else uses (-DMB2_CRUMB), so that a stop can be read over USB; they stay in the release.
+_mrb2 = ["fx/mrb2.c", "tools/dspsplice/src/mrb2_glue.c"]
+MRB2_C2_END = 0x315c54          # the end of RC8A's code2
+
+
+def mrb2_recipe(name, what):
+    r = _copy.deepcopy(RECIPES["RC8A"])
+    r.update(what=what, split=list(_mrb2), dmda_ddr_src=list(_mrb2), peephole_like="RC8A",
+             h=[("fx/mrb2.h" if x == "fx/mrb.h" else x) for x in r["h"]], drop=r["drop"] + ["mrb2_init", "mrb2_snap"],
+             asm_tail=["tools/dspsplice/src/mrb2_loops.s", "tools/dspsplice/src/mrb2_pad.s"] + r["asm_tail"],
+             by_address=r.get("by_address", []) + ["mrb2_pad"],      # never run: only there to fill
+             cdefs=r["cdefs"] + ["MB2_ASM", "MB2_CRUMB"], outdir=f"out/{name}/{name}-dsp", syx=f"{name}-dsp.syx", version=name)
+    # code region c1 ends at least 72 bytes before the compressor's state at 0x2e1c40 (PRM 4-14; the builds before leave 54);
+    # code2 ends exactly where RC8A's does, so that RC8A's tail keeps its addresses: the pad takes what the reverb leaves
+    r["fit"] = [(n, x, a, {"c1": 0x2e1c40 - 72, "c2": MRB2_C2_END}.get(n, b)) for n, x, a, b in r["fit"]]
+    r["pad"] = ("mrb2_pad", "c2")
+    r["pins"] = {"mrb_glue_guarded": 0x3159d8, "smp_resume": 0x315aac, "smph_entry": 0x315abc}
+    r["asm_tail_subst"] = dict(r.get("asm_tail_subst", {}),
+                               mrb2_loops=[(".SECTION/SW seg_swco;", ".SECTION/SW seg_t38c2;", 1)],
+                               mrb2_pad=[("// NOPS\n", "// NOPS\n", 1)])     # so the build folder's copy is used
+    return r
+
+
+# RC9B (28 Dec 2026, RV03) starts on the unit and stops in its first hand-written loop, with an illegal instruction (notes/MR04 section 10).
+# RC9C: the same with the loop type of the hand-written loops as Elektron's assembler sets it (key fast_loops), and more marks.
+RECIPES["RC9C"] = mrb2_recipe("RC9C", "RC9C: RC8A with MRB 2, the multi-reverb, and nothing else moved (0.6.1's DSP)")
+RECIPES["RC9C"]["fast_loops"] = ["mrb2_loops"]
+# RC9D (28 Dec 2026, a test build's DSP; notes/MR04 section 11): RC9C ran 39 blocks on the unit and stopped with the same alarm at a place it had passed
+# 39 times. RC9D holds the interrupts back while the reverb runs, and the alarm writes down where it was and goes back (mrb2_irq.s)
+RECIPES["RC9D"] = mrb2_recipe("RC9D", "RC9D: RC9C with the interrupts held back round the reverb and an illegal-opcode alarm that is logged and "
+                              "survived (a test build's DSP)")
+RECIPES["RC9D"].update(fast_loops=["mrb2_loops"], raw_rti=["mrb2_irq"], ilopi="mrb_ilop",
+                       asm_tail=["tools/dspsplice/src/mrb2_loops.s", "tools/dspsplice/src/mrb2_irq.s", "tools/dspsplice/src/mrb2_pad.s"]
+                       + RECIPES["RC8A"]["asm_tail"])
+RECIPES["RC9D"]["fills_sym"] = RECIPES["RC9D"]["fills_sym"] + [((0x2e5d50, 0x2e5e00), "mrb_log_bytes", "the reverb's alarm log, zeroed at boot")]
+RECIPES["RC9D"]["cdefs"] = RECIPES["RC9D"]["cdefs"] + ["MB2_LOG"]
+# RC9E (28 Dec 2026; notes/MR04 section 13): RC9D's log showed every alarm at an access to the reverb's working data in DDR. That data now lies in L1 (0x2e7000,
+# read on the running unit as unused), the rings alone in DDR. The alarm stays logged; the interrupts come through again (PRE at 126 and up holds them)
+RECIPES["RC9E"] = _copy.deepcopy(RECIPES["RC9D"])
+RECIPES["RC9E"].update(what="RC9E: MRB 2 with its working data in L1 and only its rings in DDR, and the alarm log (a test build's DSP)",
+                       ddr_slot=("mrb_mem_bytes", 0x80000040, 0x590ec, "MRB 2's rings in the stock reverb's DDR state, 0x80000018-0x8005912c"),
+                       fills_sym=RECIPES["RC9D"]["fills_sym"] + [((0x2e7000, 0x2e8a00), "mrb_slot_bytes",
+                                                                  "MRB 2's working data (Mrb2Slot), zeroed at boot")],
+                       dmda_ddr=(0x2e8a00, 0x2e8d00), ddata_load=0x80058000,        # the tables: linked for L1, loaded into DDR, copied by the glue
+                       outdir="out/RC9E/RC9E-dsp", syx="RC9E-dsp.syx", version="RC9E")
+
+# RC9F (28 Dec 2026, night; notes/MR04 section 15): MS02 stopped in RC9E's all-pass loop: an alarm at a delay line, and RTI came back into the middle
+# of the loop. All six instructions the alarm ever named are legal ones; the harm is done by the interrupt. RC9F is RC9E with the alarm switched off
+# (mrb2_mask.s: the chip keeps a record, which is counted) and without a handler of ours
+RECIPES["RC9F"] = _copy.deepcopy(RECIPES["RC9E"])
+RECIPES["RC9F"].update(what="RC9F: MRB 2 with its working data in L1 and the illegal-opcode alarm switched off",
+                       asm_tail=[x.replace("mrb2_irq.s", "mrb2_mask.s") for x in RECIPES["RC9E"]["asm_tail"]],
+                       cdefs=[x for x in RECIPES["RC9E"]["cdefs"] if x != "MB2_LOG"] + ["MB2_MASK"],
+                       outdir="out/RC9F/RC9F-dsp", syx="RC9F-dsp.syx", version="RC9F")
+for _k in ("raw_rti", "ilopi"):
+    del RECIPES["RC9F"][_k]
+
+# RC9G (29 Dec 2026; notes/MR04 section 16): MS04 crackled: in mvk_tap one instruction was lost right behind a read of a ring, without an alarm. The
+# manual forbids code in L1 blocks 1 and 2 while the data caches are on (PRM 8-2; the caches lie there, and a miss in the one is looked up in the
+# other), and all of ours lies there but the sample engine's. RC9G is RC9F with every loop of MRB 2 (mrb2_loops.s, all that touches the
+# rings) in place D, in L2, byte for byte the same code. tools/dspsplice/blockrule.py checks the rule
+def out_of_l1(rec):
+    rec = _copy.deepcopy(rec)
+    loops = "tools/dspsplice/src/mrb2_loops.s"
+    rec["asm_tail"] = [x for x in rec["asm_tail"] if x != loops]
+    rec["asm_tail_subst"]["mrb2_loops"] = [(".SECTION/SW seg_swco;", ".SECTION/SW seg_t38pd;", 1)]
+    rec["spots"] = {**rec.get("spots", {}), "pd": SM4_SPOTS["pd"]}
+    rec["spots_asm"] = {**rec.get("spots_asm", {}), "pd": [loops] + rec.get("spots_asm", {}).get("pd", [])}
+    rec["spots_asm_first"] = ("pd",)
+    return rec
+
+
+RECIPES["RC9G"] = out_of_l1(RECIPES["RC9F"])
+RECIPES["RC9G"].update(what="RC9G: MRB 2 with its loops in L2 (place D), its working data in L1, the illegal-opcode alarm switched off",
+                       outdir="out/RC9G/RC9G-dsp", syx="RC9G-dsp.syx", version="RC9G")
+
+
+# MS1A (2026-12-24, notes/MSM1-multi-sample-study.md; the unit build MS01's DSP): RC6A with the multi-sample machine,
+# machine type 6, in the sample engine. The engine's source in place C is src/msm/smp_eng.c: 0.6's smp_eng.c with the
+# machine added under -DMSM (the zone the main processor names is checked and played; the render loop is SAMPLER's). Its
+# own state, MsmEng, lies in SmpSlot's unused SmpVoice records, which SmpSlot's fill zeroes at boot. The machine lookup's
+# entry 6 gets the value entry 5 has (the stock dispatch's arm that renders nothing). code5 is RC6A's but for the
+# engine's entry address
+def msm_recipe(name, base, what):
+    import copy
+    rec = copy.deepcopy(RECIPES[base])
+    rec["what"] = what
+    rec["inc"] = rec["inc"] + ["tools/dspsplice/src/msm"]
+    rec["cdefs"] = rec["cdefs"] + ["MSM"]
+    rec["spots_c"] = {"pc": "tools/dspsplice/src/msm/smp_eng.c"}
+    rec["words"] = rec["words"] + [(SMP_LOOKUP5 + 4, 0, 5, "the machine lookup's entry 6: FM Tone -> the arm type 5 takes")]
+    rec.update(outdir=f"out/{name}/{name}-dsp", syx=f"{name}-dsp.syx", version=name)
+    return rec
+
+
+RECIPES["MS1A"] = msm_recipe("MS1A", "RC6A", "MS1A: RC6A (0.6's DSP) with the multi-sample machine, type 6, in the sample "
+                             "engine (MS01's DSP)")
+
+# MS2A (2026-12-28, notes/MSM1-multi-sample-study.md section 11; the unit build MS02's DSP): RC9E with MULTI, machine type 6, for 0.7:
+# the sample engine with -DSMP_MULTI (its directory has 1,152 entries, a voice of type 6 plays through SAMPLER's loop) in place C, and
+# multi.c, which starts its notes, in place D (8 KB; our sample engine ran there on the unit in SM04). Its state, MultiEng (240 B),
+# lies in SmpSlot's unused SmpVoice records; entry 6 of the machine lookup gets entry 5's value. code5 names the engine's entry
+def multi_recipe(name, base, what):
+    rec = _copy.deepcopy(RECIPES[base])
+    rec["cdefs"] = rec["cdefs"] + ["SMP_MULTI"]
+    rec["spots"] = {**rec["spots"], "pd": SM4_SPOTS["pd"]}
+    rec["spots_c"] = {**rec["spots_c"], "pd": "tools/dspsplice/src/smp/multi.c"}
+    rec["h"] = rec.get("h", []) + ["tools/dspsplice/src/smp/multi.h"]
+    rec["words"] = rec["words"] + [(SMP_LOOKUP5 + 4, 0, 5, "the machine lookup's entry 6: FM Tone -> the arm type 5 takes")]
+    rec.update(what=what, outdir=f"out/{name}/{name}-dsp", syx=f"{name}-dsp.syx", version=name)
+    return rec
+
+
+RECIPES["MS2A"] = multi_recipe("MS2A", "RC9E", "MS2A: RC9E (0.6.1's sampler, MRB 2 with its data in L1 and the alarm log) with MULTI, the "
+                               "multi-sample machine (MS02's DSP)")
+
+# MS3A (2026-12-28, evening; MS03's DSP): MULTI on RC8A, the engine of 02-DW08, which has the old reverb and has held on the unit. MS2A
+# stopped there after some fifteen minutes in all, in MRB 2's all-pass loop, before MULTI had played a note (notes/MR04 section 14). multi.c
+# reads outer memory through mvk_fill, which is MRB 2's; here it comes from multi_fill.s, in place D as well
+RECIPES["MS3A"] = multi_recipe("MS3A", "RC8A", "MS3A: RC8A (0.6.1's DSP: its sampler, the old reverb) with MULTI, the multi-sample machine (MS03's DSP)")
+RECIPES["MS3A"].update(spots_asm={"pd": ["tools/dspsplice/src/smp/multi_fill.s"]}, fast_loops=["multi_fill"])
+
+# MS4A (28 Dec 2026, night; notes/MR04 section 15): MULTI on RC9F, the engine meant for 0.7. MS4P is MS4A for a test build (MS04): while PRE stands
+# at 127 a twin of the reverb runs beside it with its working data in external memory, where the alarm comes many times a second, and
+# both are compared bit by bit (places E and F, where ours ran in SM04; mrb2_mask_probe.s in mrb2_mask.s's place). Never published
+RECIPES["MS4A"] = multi_recipe("MS4A", "RC9F", "MS4A: RC9F (the sampler, MRB 2 with the alarm switched off) with MULTI, the multi-sample machine (0.7's DSP)")
+RECIPES["MS4P"] = _copy.deepcopy(RECIPES["MS4A"])
+RECIPES["MS4P"]["spots"] = {**RECIPES["MS4P"]["spots"], "pe": SM4_SPOTS["pe"], "pf": SM4_SPOTS["pf"]}
+RECIPES["MS4P"]["spots_c"] = {**RECIPES["MS4P"]["spots_c"], "pe": "tools/dspsplice/src/mrb2_twin.c", "pf": "tools/dspsplice/src/mrb2_note.c"}
+RECIPES["MS4P"].update(what="MS4P: MS4A with a twin of the reverb that provokes the alarm, for a test build (MS04's DSP)",
+                       asm_tail=[x.replace("mrb2_mask.s", "mrb2_mask_probe.s") for x in RECIPES["MS4A"]["asm_tail"]],
+                       outdir="out/MS4P/MS4P-dsp", syx="MS4P-dsp.syx", version="MS4P")
+
+# MS5A (29 Dec 2026; notes/MR04 section 16): MULTI on RC9G, the engine meant for 0.7. MS5P is MS5A for a test build (MS05) with a fair twin: while PRE
+# stands at 127 a second reverb runs as the first one does (working data in L1 at 0x2e9000, rings in DDR), and any lost instruction in
+# either shows as a difference. Never published
+RECIPES["MS5A"] = multi_recipe("MS5A", "RC9G", "MS5A: RC9G (the sampler, MRB 2 with its loops in L2) with MULTI, the multi-sample machine (0.7's DSP)")
+RECIPES["MS5P"] = _copy.deepcopy(RECIPES["MS5A"])
+RECIPES["MS5P"]["spots"] = {**RECIPES["MS5P"]["spots"], "pe": SM4_SPOTS["pe"], "pf": SM4_SPOTS["pf"]}
+RECIPES["MS5P"]["spots_c"] = {**RECIPES["MS5P"]["spots_c"], "pe": "tools/dspsplice/src/mrb2_twin.c", "pf": "tools/dspsplice/src/mrb2_note.c"}
+RECIPES["MS5P"].update(what="MS5P: MS5A with a second reverb beside the first, compared bit by bit, for a test build (MS05's DSP)",
+                       asm_tail=[x.replace("mrb2_mask.s", "mrb2_mask_probe.s") for x in RECIPES["MS5A"]["asm_tail"]],
+                       cdefs=RECIPES["MS5A"]["cdefs"] + ["MB2_PROBE", "TWIN_AT=0x2e9000u", "TWIN_RINGS=0x9cf00040u"],
+                       outdir="out/MS5P/MS5P-dsp", syx="MS5P-dsp.syx", version="MS5P")
+
 # SX05 (2026-11-07, diagnostic): EEES's DSP with a floor of 1e-12 (-240 dB) kept inside the spring (a DC into its input,
 # +-1e-12 at 12 kHz into the pre-delay ring), so that no state of it decays to zero or to the underflow range after the
 # sound stops. On the unit EEES's sound stops for good after one or two minutes of a stopped pattern (2026-11-06); sharcvm
@@ -1728,6 +1895,53 @@ def reach_check(bdir, stems, entries):
     return rows, [f"{r['file']}:{r['function']} is never reached from the hooks" for r in rows if not r["reached"]]
 
 
+def raw_rti(path):
+    """RC9D: Elektron's RTI (DB) and NOP (0x0bfe, 0x0001, as at 0x1c0b5a) in the place of R15 = 0x5EED (one 32-bit instruction): selas
+    writes RTI (DB) as something else. In an object file 16-bit steps are stored high byte first"""
+    b = Path(path).read_bytes()
+    mark = bytes.fromhex("0f8f5eed")
+    if b.count(mark) != 1:
+        raise SystemExit(f"{path}: {b.count(mark)} places for RTI, not one")
+    Path(path).write_bytes(b.replace(mark, bytes.fromhex("0bfe0001")))
+
+
+def fast_loops(path):
+    """RC9C: the loop type of a selas object's hardware loops, set as Elektron's assembler sets it. Bit 23 of DO ... UNTIL LCE chooses
+    when the chip checks the count: at fetch (1, F1-active) or at the end of the pipeline (0, E2-active, the only one selas
+    writes). The manual (PRM 4-33, 4-37): the assembler gives 1 to every counter loop without a change of flow or IDLE in its last
+    eleven instructions. In Elektron's image that holds for all 230 of them; the 57 of type 0 all have a jump or a call there. RV03
+    (28 Dec 2026, on the unit) stopped with an illegal instruction right after a type-0 loop of four instructions, the first of
+    our hand-written loops to run (notes/MR04 section 10). -> (loops, set)"""
+    import audit as A
+    b = bytearray(Path(path).read_bytes())
+    shoff, = struct.unpack_from("<I", b, 32)
+    entsz, num, _ = struct.unpack_from("<HHH", b, 46)
+    flow = ("8a", "9a", "9b", "10a", "11a", "11c", "22a", "22c", "25a", "25c", "13a")
+    loops = done = 0
+    for i in range(num):
+        _, typ, flags, addr, off, size, _, _, _, es = struct.unpack_from("<IIIIIIIIII", b, shoff + i * entsz)
+        if typ != 1 or not flags & 4 or es != 1:
+            continue
+        sec = E.Section("", addr, b"".join(bytes(b[off + k:off + k + 2][::-1]) for k in range(0, size, 2)), "sw_code")
+        ins = list(A.decode_section(sec))
+        at = {pc: k for k, (pc, _) in enumerate(ins)}
+        for k, (pc, d) in enumerate(ins):
+            if d.type_name.split("_")[0] != "12a":
+                continue
+            loops += 1
+            rel = (d.fields.get("reladdr[22:16]", 0) << 16) | d.fields.get("reladdr[15:0]", 0)
+            body = ins[k + 1:at[pc + rel] + 1]
+            if any(x.type_name.split("_")[0] in flow for _, x in body[-11:]):
+                continue
+            p = off + 2 * (pc - addr)               # the object holds the 48 bits high byte first; bit 23 is byte 3's top bit
+            if b[p] not in (0x0c, 0x0d) or b[p + 3] & 0x80:
+                raise SystemExit(f"{path}: no DO of type 0 at {pc:#x}: {bytes(b[p:p + 6]).hex()}")
+            b[p + 3] |= 0x80
+            done += 1
+    Path(path).write_bytes(bytes(b))
+    return loops, done
+
+
 def fit_place(rec, e1, place):
     """TE01: the split functions placed by best fit, largest first, into the room each region of recipe key fit
     [(region, section, byte lo, byte hi)] leaves after the code linked there before them (split files link last).
@@ -1767,24 +1981,45 @@ def compile_link(name, rec, bdir, log):
         raise SystemExit("the key peephole runs only in the diet path (a recipe with drop or share)")
     if rec.get("drop") or rec.get("share"):
         # DT01: every file compiled (and its section renamed) first, the diet applied over all of them, then assembled
-        texts = {}
-        for src in all_c(rec):
-            stem = Path(src).stem
-            run([SEL / "selcc", *flags, "-S", "-o", bdir / f"{stem}.s", ROOT / src], log)
-            seg = seg_of(rec, src)
-            s = (bdir / f"{stem}.s").read_text()
-            (bdir / f"{stem}.sel.s").write_text(s)          # selcc's own output, kept for review
-            for old, new, count in rec.get("asm_subst", {}).get(stem, []):
-                # key asm_subst (SX06): exact text swaps in selcc's output (same-size immediates), each counted
-                if s.count(old) != count:
-                    raise SystemExit(f"{stem}.s: asm_subst {old!r} found {s.count(old)} times, not {count}")
-                s = s.replace(old, new)
-            if s.count(".SECTION/SW seg_swco;") != 1 or ".SECTION/" in s.replace(".SECTION/SW seg_swco;", "").replace(
-                    ".SECTION/DOUBLE32 seg_dmda;", ""):
-                raise SystemExit(f"{stem}.s: unexpected sections")
-            texts[stem] = dmda_ddr_of(rec, src, s.replace(".SECTION/SW seg_swco;", f".SECTION/SW {seg};") if seg else s)
-        texts, rec["_diet"] = diet_asm(texts, rec)
-        if rec.get("peephole"):
+        def diet_texts(rc, fl, d):
+            texts = {}
+            for src in all_c(rc):
+                stem = Path(src).stem
+                run([SEL / "selcc", *fl, "-S", "-o", d / f"{stem}.s", ROOT / src], log)
+                seg = seg_of(rc, src)
+                s = (d / f"{stem}.s").read_text()
+                (d / f"{stem}.sel.s").write_text(s)          # selcc's own output, kept for review
+                for old, new, count in rc.get("asm_subst", {}).get(stem, []):
+                    # key asm_subst (SX06): exact text swaps in selcc's output (same-size immediates), each counted
+                    if s.count(old) != count:
+                        raise SystemExit(f"{stem}.s: asm_subst {old!r} found {s.count(old)} times, not {count}")
+                    s = s.replace(old, new)
+                if s.count(".SECTION/SW seg_swco;") != 1 or ".SECTION/" in s.replace(".SECTION/SW seg_swco;", "").replace(
+                        ".SECTION/DOUBLE32 seg_dmda;", ""):
+                    raise SystemExit(f"{stem}.s: unexpected sections")
+                texts[stem] = dmda_ddr_of(rc, src, s.replace(".SECTION/SW seg_swco;", f".SECTION/SW {seg};") if seg else s)
+            return diet_asm(texts, rc)
+        texts, rec["_diet"] = diet_texts(rec, flags, bdir)
+        if rec.get("peephole_like"):
+            # RC9B: key peephole_like, the name of a recipe with the same files but the split ones. The pass works out what is
+            # live over the whole program, so another reverb changed the flanger's and the compressor's code, and moved it
+            # (RC9A). Here it runs over that recipe's program, and every file but the split ones takes its text from there,
+            # line for line; the split files stay as selcc wrote them.
+            import peephole
+            like = RECIPES[rec["peephole_like"]]
+            d2 = bdir / "like"
+            d2.mkdir(exist_ok=True)
+            fl2 = (["-proc", "ADSP-21569", "-char-size-8", "-O1"] + [f"-I{ROOT / i}" for i in like["inc"]]
+                   + [f"-D{d}" for d in like.get("cdefs", [])])
+            old, _ = diet_texts(like, fl2, d2)
+            old, rec["_peephole"] = peephole.run(old, patterns=like["peephole"], entries=peephole.stub_entries(
+                like["stubs"] + like.get("stubs2", []) + like.get("stubs3", []), stub.SAVE_REGS),
+                rewrite=[t for t in old if t not in like.get("peephole_skip", [])])
+            own = {Path(x).stem for x in rec["split"]}
+            if set(texts) - own != set(old) - {Path(x).stem for x in like["split"]}:
+                raise SystemExit("peephole_like: the two recipes' files differ in more than the split ones")
+            texts = {t: (x if t in own else old[t]) for t, x in texts.items()}
+        elif rec.get("peephole"):
             # DC01: the peephole pass (tools/dspsplice/peephole.py) over every file after the diet; its report in
             # build/peephole.json
             import peephole
@@ -1845,6 +2080,10 @@ def compile_link(name, rec, bdir, log):
         (bdir / f"{stem}.s").write_text(asm_tail_text(rec, src))     # the reach check reads it there
         run([SEL / "selas", "-proc", "ADSP-21569", "-o", bdir / f"{stem}.doj",
              bdir / f"{stem}.s" if rec.get("asm_tail_subst", {}).get(stem) else ROOT / src], log)
+        if stem in rec.get("fast_loops", []):       # RC9C
+            rec.setdefault("_fast_loops", {})[stem] = fast_loops(bdir / f"{stem}.doj")
+        if stem in rec.get("raw_rti", []):          # RC9D
+            raw_rti(bdir / f"{stem}.doj")
         tail_objs.append(bdir / f"{stem}.doj")
     # SM1A (SMP1): keys c5, asm5, stubs5: a fifth code region (code5) of its own. Its C is compiled as selcc writes it
     # (no diet, no peephole pass), only its code section renamed; all of it is linked after every other object, so
@@ -1859,6 +2098,26 @@ def compile_link(name, rec, bdir, log):
         (bdir / f"{stem}.s").write_text(s.replace(".SECTION/SW seg_swco;", ".SECTION/SW seg_t38c5;"))
         run([SEL / "selas", "-proc", "ADSP-21569", "-o", bdir / f"{stem}.doj", bdir / f"{stem}.s"], log)
         tail_objs.append(bdir / f"{stem}.doj")
+    # key spots_asm (name -> [hand-written files], each naming its spot's section seg_t38<name> and only
+    # it): linked after the spots' C, in this order; a copy goes in the build folder, where the reach check and the
+    # function table read every other file
+    # key spots_asm_first (RC9G): these places' hand-written files come before their C, so that they lie at the same address with and without it
+    def link_spots_asm(first):
+        for n, srcs in rec.get("spots_asm", {}).items():
+            if (n in rec.get("spots_asm_first", ())) != first:
+                continue
+            for src in srcs:
+                stem = Path(src).stem
+                t = asm_tail_text(rec, src)             # with the recipe's swaps (RC9G: the section)
+                if re.findall(r"^\s*\.SECTION/SW (\w+);", t, re.M) != [f"seg_t38{n}"]:
+                    raise SystemExit(f"{src}: a spots_asm file of {n} names the section seg_t38{n}, and only it")
+                (bdir / f"{stem}.s").write_text(t)
+                run([SEL / "selas", "-proc", "ADSP-21569", "-o", bdir / f"{stem}.doj", bdir / f"{stem}.s"], log)
+                if stem in rec.get("fast_loops", []):       # RC9C's rule for the loops (MS3A)
+                    rec.setdefault("_fast_loops", {})[stem] = fast_loops(bdir / f"{stem}.doj")
+                tail_objs.append(bdir / f"{stem}.doj")
+
+    link_spots_asm(True)
     # SM3A (SMP2 8): each spot's source compiled with -DPL=<name>, as selcc writes it, into the spot's own section
     for n, stem, src in spot_files(rec):
         run([SEL / "selcc", *flags, f"-DPL={n}", "-S", "-o", bdir / f"{stem}.s", ROOT / src], log)
@@ -1870,6 +2129,7 @@ def compile_link(name, rec, bdir, log):
         (bdir / f"{stem}.s").write_text(s.replace(".SECTION/SW seg_swco;", f".SECTION/SW {seg};"))
         run([SEL / "selas", "-proc", "ADSP-21569", "-o", bdir / f"{stem}.doj", bdir / f"{stem}.s"], log)
         tail_objs.append(bdir / f"{stem}.doj")
+    link_spots_asm(False)
     for src in rec.get("asm5", []):
         stem = Path(src).stem
         if asm5_seg(src) is None:
@@ -1977,6 +2237,20 @@ def compile_link(name, rec, bdir, log):
         meas = {f"{st}:{n}": "fitm" for st, t in split_texts.items() for n, _ in asm_chunks(t, st)[1]}
         e1 = link(emit_split({**place, **{k: v for k, v in meas.items() if k not in place}}) + tail_objs, True)
         place, rec["_fit"] = fit_place(rec, e1, place)
+        if rec.get("pad"):
+            # RC9B: key pad (an asm_tail stem, a region): the room the split functions leave in the region is filled with NOPs in
+            # that file, so what is linked after it ends exactly at the region's end (key fit), whatever the split files are. The
+            # first link shows how much room there is (fit_place's own figure counts a few alignment bytes too many).
+            stem, reg = rec["pad"]
+            sec, hi = next((x, b) for n, x, _, b in rec["fit"] if n == reg)
+            text = (bdir / f"{stem}.s").read_text()
+            e2 = link(emit_split(place) + tail_objs, False)
+            left = hi - next(E.sw_to_byte(x.addr) + len(x.data) for x in e2.sections if x.name == sec)
+            if left < 0 or left % 4 or text.count("// NOPS\n") != 1:
+                raise SystemExit(f"pad: {left} B left in {reg}, or no line for the NOPs in {stem}.s")
+            (bdir / f"{stem}.s").write_text(text.replace("// NOPS\n", "    NOP;\n" * (left // 2)))
+            run([SEL / "selas", "-proc", "ADSP-21569", "-o", bdir / f"{stem}.doj", bdir / f"{stem}.s"], log)
+            rec["_fit"]["pad"] = left
     return link(emit_split(place) + tail_objs, False)
 
 
@@ -2045,6 +2319,7 @@ def selcc_shift_imm_count(bdir, rec):
     n = 0
     for p in ([bdir / f"{Path(s).stem}.s" for s in all_c(rec) + c5_of(rec)] + [bdir / "stubs.s"]
               + [bdir / f"{stem}.s" for _, stem, _ in spot_files(rec)]
+              + [ROOT / a for v in rec.get("spots_asm", {}).values() for a in v]
               + ([bdir / "stubs5.s"] if rec.get("stubs5") else []) + [ROOT / a for a in rec.get("asm5", [])]
               + ([bdir / "stubs3.s"] if rec.get("stubs3") else []) + ([bdir / "stubs2.s"] if rec.get("stubs2") else [])
               + [ROOT / a for a in rec.get("asm2", [])]
@@ -2380,6 +2655,12 @@ def build(name, out_root=ROOT / "out/T3.8", odir=None):
         old = b"\x81\x00" + jump_bytes(site)
         new = jump_bytes(sym[label]) + b"\x01\x00"
         st.patch(2 * site, old, new, why=f"fault tone at SW {site:#x}: park -> {label} {sym[label]:#x} ({what})")
+    if rec.get("ilopi"):
+        # RC9D: key ilopi (a label): Elektron's handler of the illegal-opcode interrupt at SW 0xb8b560 begins with BIT CLR MODE1 0x1000 and
+        # R4 = 0x8; the JUMP to ours and a NOP stand on its first 8 bytes (they are done again before going back there)
+        at, old = E.sw_to_byte(0xb8b560), bytes.fromhex("221400000010840f")
+        st.patch(at, old, jump_bytes(sym[rec["ilopi"]]) + b"\x01\x00",
+                 why=f"fault tone at SW 0xb8b560: the ILOPI handler -> {rec['ilopi']} {sym[rec['ilopi']]:#x}")
     for site, old, label, what in rec.get("jumps", []):
         # SM1A: two stock instructions (8 bytes, checked) -> JUMP to our code and the stock 16-bit NOP; our code runs
         # the two instructions itself before it jumps back to site + 4
@@ -2406,6 +2687,10 @@ def build(name, out_root=ROOT / "out/T3.8", odir=None):
             l2_patched.append({"section": s.name, "core": "%#x" % addr, "sw": "%#x" % s.addr, "bytes": n,
                                "stock_sha256": sha(old)})
         else:
+            if s.name == "t38_ddata" and rec.get("ddata_load"):
+                # RC9E: key ddata_load: the constant tables are linked for L1 (key dmda_ddr) but loaded into DDR at this address; the glue
+                # copies them in the first block, so that compiled code never reads them from external memory
+                addr += rec["ddata_load"] - rec["dmda_ddr"][0]
             st.add_payload(addr, s.data, why=f"{s.name} ({s.kind})")
     st.add_fill(SAVE, (stub.SAVE_BYTES + 3) // 4 * 4, why="hook register save area")
     # SM3A (SMP2 8): key marks: [(byte lo, byte hi, why)]: candidate memory zero-filled at boot, less the spots' own
@@ -2459,12 +2744,14 @@ def build(name, out_root=ROOT / "out/T3.8", odir=None):
                                      + (["stubs2"] if rec.get("stubs2") else [])
                                      + [Path(a).stem for a in rec.get("asm_tail", [])]
                                      + [Path(s).stem for s in c5_of(rec)] + (["stubs5"] if rec.get("stubs5") else [])
-                                     + [stem for _, stem, _ in spot_files(rec)],
+                                     + [stem for _, stem, _ in spot_files(rec)]
+                                     + [Path(a).stem for v in rec.get("spots_asm", {}).values() for a in v],
                                      [n for n, _ in rec["stubs"] + rec.get("stubs3", []) + rec.get("stubs2", [])
                                       + rec.get("stubs5", [])]
                                      + [f"{Path(src).stem}_{n}" for n, _, src in spot_files(rec)]   # called by address
                                      + rec.get("by_address", [])     # SM4A: more routines called by address
                                      + [lab for _, lab, _ in rec.get("parks", [])]
+                                     + ([rec["ilopi"]] if rec.get("ilopi") else [])
                                      + [lab for _, _, lab in rec["hooks"]])      # DRV6: a hook on an asm_tail label
         problems += pp
     ddr_slot = None
@@ -2478,7 +2765,8 @@ def build(name, out_root=ROOT / "out/T3.8", odir=None):
             problems.append(f"{dwhy}: {dn} bytes, more than the region's {dsize}")
         if rec.get("dmda_ddr"):
             ddr_slot["constant_data"] = "%#x-%#x" % tuple(rec["dmda_ddr"])
-            if not (dlo + dn <= rec["dmda_ddr"][0] and rec["dmda_ddr"][1] <= dlo + dsize):
+            at = rec.get("ddata_load", rec["dmda_ddr"][0])
+            if not (dlo + dn <= at and at + rec["dmda_ddr"][1] - rec["dmda_ddr"][0] <= dlo + dsize):
                 problems.append(f"{dwhy}: the constant data {rec['dmda_ddr']} is not after the slot inside the region")
     if rec.get("ddr_slot2"):
         # SF3C: a second DDR slot (SfSlot) in the same region, after the first and before its constant data
@@ -2493,6 +2781,10 @@ def build(name, out_root=ROOT / "out/T3.8", odir=None):
             problems.append(f"{dwhy2}: starts inside the first slot ({ddr_slot['core']})")
         if dlo2 + dsize2 > (rec["dmda_ddr"][0] if rec.get("dmda_ddr") else dlo + dsize):
             problems.append(f"{dwhy2}: runs into the constant data or past the region")
+    for lab, addr in rec.get("pins", {}).items():
+        # RC9B: key pins, labels that must lie at a given byte address (those of the build it is held against)
+        if sym.get(lab, 0) * 2 != addr:
+            problems.append(f"{lab} is at {sym.get(lab, 0) * 2:#x}, not at {addr:#x} (key pins)")
     if problems:
         raise SystemExit("layout check failed:\n  " + "\n  ".join(problems))
     stream = st.to_bytes()
@@ -2517,6 +2809,8 @@ def build(name, out_root=ROOT / "out/T3.8", odir=None):
     allowed = [(ldr.loader_addr(2 * site), ldr.loader_addr(2 * site) + 6) for site, _, _ in rec["hooks"]]
     allowed += [(ldr.loader_addr(2 * site), ldr.loader_addr(2 * site) + 8) for site, _, _ in rec.get("parks", [])]
     allowed += [(ldr.loader_addr(2 * site), ldr.loader_addr(2 * site) + 8) for site, _, _, _ in rec.get("jumps", [])]
+    if rec.get("ilopi"):
+        allowed.append((ldr.loader_addr(E.sw_to_byte(0xb8b560)), ldr.loader_addr(E.sw_to_byte(0xb8b560)) + 8))
     allowed += [(ldr.loader_addr(addr), ldr.loader_addr(addr) + 4) for addr, _, _, _ in rec.get("words", [])]
     allowed += [(ldr.loader_addr(2 * site), ldr.loader_addr(2 * site) + 6) for site, _, _, _ in rec.get("always", [])]
     allowed += [(ldr.loader_addr(CODE[0]), ldr.loader_addr(L1B1_LIMIT)),
@@ -2529,6 +2823,8 @@ def build(name, out_root=ROOT / "out/T3.8", odir=None):
         allowed.append((E.sw_to_byte(lo), E.sw_to_byte(hi)))
     if rec.get("dmda_ddr"):
         allowed.append(tuple(rec["dmda_ddr"]))
+    if rec.get("ddata_load"):
+        allowed.append((rec["ddata_load"], rec["ddata_load"] + rec["dmda_ddr"][1] - rec["dmda_ddr"][0]))
     for n, (lo, hi) in rec.get("spots", {}).items():
         allowed.append((ldr.loader_addr(E.sw_to_byte(lo)), ldr.loader_addr(E.sw_to_byte(hi))))
     for lo, hi in marks:
@@ -2585,7 +2881,7 @@ def build(name, out_root=ROOT / "out/T3.8", odir=None):
         "placed": placed, "symbols": {k: "%#x" % v for k, v in sorted(sym.items(), key=lambda kv: kv[1])},
         "sources": {src: sha((ROOT / src).read_bytes()) for src in
                     all_c(rec) + [f"tools/dspsplice/src/{h}" for h in ("fxio.h",)]
-                    + ["fx/fxmath.h"] + rec.get("asm2", []) + rec.get("asm_tail", []) + c5_of(rec) + sorted(set(rec.get("spots_c", {}).values())) + rec.get("asm5", []) + rec.get("h", []) + [str(Path(src).with_suffix(".h")) for src in all_c(rec)
+                    + ["fx/fxmath.h"] + rec.get("asm2", []) + rec.get("asm_tail", []) + c5_of(rec) + sorted(set(rec.get("spots_c", {}).values())) + [a for v in rec.get("spots_asm", {}).values() for a in v] + rec.get("asm5", []) + rec.get("h", []) + [str(Path(src).with_suffix(".h")) for src in all_c(rec)
                                          if (ROOT / Path(src).with_suffix(".h")).exists()]},
         "layout_check": {"rows": layout, "problems": problems, "forbidden": [("%#x" % a, "%#x" % b, w) for a, b, w in FORBIDDEN + rec.get("forbid", [])],
                          "slot_sizes_from_image": slot_sizes},
@@ -2598,6 +2894,7 @@ def build(name, out_root=ROOT / "out/T3.8", odir=None):
         "functions": fn_rows,
         "proven_check": proven_rows, "stock_hooks": stock_hooks or None, "ddr_slot": ddr_slot,
         "fit": rec.get("_fit"),
+        "fast_loops": rec.get("_fast_loops"),
         "shift_immediates_in_our_asm": selcc_shift_imm_count(bdir, rec),
         "register_census": dict(sorted(census.items())),
         "save_area": {"core": "%#x" % SAVE, "bytes": stub.SAVE_BYTES, "regs": stub.SAVE_REGS},
@@ -2647,6 +2944,13 @@ def function_table(rec, bdir, e):
     for n, st_, _ in spot_files(rec):
         # SM3A: each spot's copy in its own section; a reference copy in code5
         order.setdefault("t38_" + n if n in rec.get("spots", {}) else "t38_code5", []).append(bdir / f"{st_}.s")
+    for n, srcs in rec.get("spots_asm", {}).items():
+        # a spot's hand-written files, after its C; RC9G (key spots_asm_first): before it, as they are linked
+        files = [bdir / f"{Path(a).stem}.s" for a in srcs]
+        if n in rec.get("spots_asm_first", ()):
+            order["t38_" + n] = files + order.get("t38_" + n, [])
+        else:
+            order.setdefault("t38_" + n, []).extend(files)
     if rec.get("fit"):
         # TE01: the split files' functions of each region last, in the link's order
         for reg, sec, _, _ in rec["fit"]:

@@ -1,7 +1,7 @@
 # SCR1: a screensaver, a study (2026-12-22)
 
 The owner: instead of turning the screen off, "a really cool animation ... some cool math thing", if it is possible
-without bloat, instability or harm to the screen. Read in the decompile dump; nothing is built.
+without bloat, instability or harm to the screen. Built since: 0.1 in 0.6.0, 0.2 with the name (section 6) in 0.7.0.
 
 Marks: [verified] = read in the code or bytes; [inferred]; [unit].
 
@@ -75,3 +75,22 @@ On the unit, DW07, 23 Dec: "screensaver is good" (the owner). They found the scr
 intended. Start and end use one count: the idle count (0x4002e322) and the view's tick run in the same routine (0x4011d9ac to
 0x4011d9e6), and the OS turns seconds into counts by 30. [verified]
 Taking it out again: 'screensaver' and 'SS1' out of DW07's line in scripts/pack_build.py.
+
+## 6. With DIGIWERK on it (28 December 2026)
+
+The owner, after seeing the wordmark over the live wave in the jam's film: "for 0.7 can you also add some digiwerk branding to the
+screensaver? ... i like the spirit of the folding sine but some branding would be even cooler". The model: out/SCR1/brand_model.py
+(whole numbers only, as the C will be), the films beside it, at the unit's 30 pictures a second.
+
+1. **The name in the calm** (`b`): the folding sine as it is; the calm between two rounds lasts 5.7 s instead of 2, the wave shrinks to a third and
+   makes room, and the wordmark (43 x 7 cells, twice as large) comes and goes pixel by pixel, above and below by turns, seven places.
+2. **The name folds** (`c`): the wordmark lies on the line; each of its columns moves with the wave, so it bends, folds and comes back.
+
+| | pixels lit, mean / most | busiest pixel lit |
+|---|---|---|
+| 0.1 (0.6.0) | 4.7 % / 10.8 % | 9 % of the time |
+| 1 | 5.2 % / 10.8 % | 18 % |
+| 2 | 7.2 % / 11.3 % | 39 % (can drift further) |
+
+Both far below a page that stands still. **Chosen: 1** (the owner, 28 Dec: "Love the calm one"). **Built as `screensaver-dn2` 0.2** (29 Dec; `scripts/ss2_build.py`, the numbers and the film in `scripts/ss1_art.py`): 697 pictures of the built code equal the film (`scripts/ss2_check.py DW70`),
+68,192 instructions at most a picture (the start-up animation takes 150,110), the lights off once at the end. In DW70.

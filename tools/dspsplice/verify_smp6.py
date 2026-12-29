@@ -68,7 +68,22 @@ def main():
     skip = (P.ours(info) + [P.STACK, (sp - 0x20000, sp), (0x2c49d0, 0x2c49d4), (0x2c59d0, 0x2c59d4)] + P.ours(rinfo)
             + [(x, x + (32 if "SMP_HEADS" in rec["cdefs"] else 16)) for x in S2.REPLY] + [(B.E.sw_to_byte(lo), B.E.sw_to_byte(hi)) for lo, hi in rec["spots"].values()]
             + [(LOOKUP5, LOOKUP5 + 4)])
+    if info["ddr_slot"]["bytes"] != rinfo["ddr_slot"]["bytes"]:
+        # another reverb than the reference's (MRB 2, 0.6.1): its own state holds other things, and it leaves marks in three
+        # words of both reply pages (verify_mrb2.py); every other word must still be the reference's
+        import verify_mrb2 as V2M
+        skip += [tuple(int(x, 16) for x in i["ddr_slot"]["core"].split("-")) for i in (info, rinfo)]
+        skip += [(x, x + 4) for x in V2M.MARKS]
+        slot, n, _, _ = V2M.places(info)
+        skip.append((slot, slot + n + 3 & ~3))                 # RC9E: its working data in L1
+        if rec.get("ddata_load"):                              # and its constant tables where they are loaded (linked for L1)
+            skip.append((rec["ddata_load"], rec["ddata_load"] + rec["dmda_ddr"][1] - rec["dmda_ddr"][0]))
+        print("boot: the reverb is not the reference's: its state is left out")
+        if rec.get("ilopi"):
+            skip.append((0x20016ac0, 0x20016ac8))           # RC9D: the JUMP on the illegal-opcode handler
     md = P.mem_diff(d.vm, r.vm, skip)
+    if md:
+        print("boot: words that differ, first", [hex(x) for x in md[:6]], "last", hex(md[-1]))
     res["boot"] = dict(armed=d.vm.rd32(ENG_AT) == ARMED, entry_pc=d.vm.rd32(ENG_AT + 4) == sym["smp_eng_pc"],
                        lookup5=d.vm.rd32(LOOKUP5), outputs_bit_exact=out_eq, mem_words_differ=len(md))
     ok = ok and res["boot"] == dict(armed=True, entry_pc=True, lookup5=5, outputs_bit_exact=True, mem_words_differ=0)
@@ -176,7 +191,8 @@ def main():
     res["verdict"] = "PASS" if ok else "FAIL"
     print(res["verdict"])
     (ROOT / f"out/{a.name}/verify-smp6.json").write_text(json.dumps(res, indent=1, default=str))
+    return ok
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(0 if main() else 1)

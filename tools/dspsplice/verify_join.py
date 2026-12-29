@@ -8,6 +8,10 @@ own checks and the drive's on the joined image, and SAMPLE through the drive. Sm
   heads   verify_smp9: the voices' positions in the SPI reply
   a b c d the drive against SFGC (DW01's DSP): OVER 0 bit for bit; TUBE; FOLD on one row; FOLD on all, every call equal
           to its reference (out/DRV9/verify_drv9.py, the drive's work folder)
+  dir     RC7A's directory (verify_smp16.py): banks, samples without a slot, voices that end when their entry goes; passes at
+          once for a DSP without it
+  cycle   RC8A's loops (verify_cycle.py): whole, so that a single cycle is in tune, and a shortest part; the same
+  multi multi2   MULTI, the multi-sample machine (verify_multi.py; MS2A, its reference the engine it is built on); the same
   s1 s2 s3 SAMPLE through TUBE and FOLD, one voice and sixteen: the voices bit for bit the model as the engine leaves
           them, then every drive call equal to its reference
 
@@ -25,7 +29,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-PARTS = ("smp", "far", "heads", "a", "b", "d", "c", "s1", "s2", "s3")
+PARTS = ("smp", "far", "heads", "a", "b", "d", "c", "s1", "s2", "s3", "dir", "cycle", "multi", "multi2")
 ALL = list(range(16))
 
 
@@ -48,19 +52,26 @@ def run_all(name):
     return ok
 
 
-def sampler(name, part):
+def sampler(name, part):                        # smp, far, heads, dir, cycle, multi
     import verify_smp2 as S2
     import verify_smp4 as V4
     S2.REF = "DRFM"
     if part == "smp":
         import verify_smp6 as V6
         sys.argv = ["verify_smp6.py", name]
-        try:
-            r = V6.main()
-        except SystemExit as e:
-            r = e.code
-        return r in (None, 0, True)
+        return V6.main() is True         # until 28 Dec 2026 every answer counted as a pass here, FAIL too
     import verify_smp8 as V8
+    if part == "dir":
+        import verify_smp16 as V16
+        return not V4.DIR1K or V16.main(name)
+    if part == "cycle":
+        import verify_cycle as VC
+        return not V4.CYCLE or VC.main(name)
+    if part in ("multi", "multi2"):
+        if os.environ.get("SMP_MULTI") != "1":
+            return True
+        import verify_multi as VM
+        return VM.main(name, 1 if part == "multi" else 2)
     if part == "heads":
         import verify_smp9 as V9
         return V9.main(name)
@@ -167,8 +178,14 @@ def main():
     sys.path[:0] = [str(HERE), str(ROOT / "tools/sharcvm")]
     import build as B
     os.environ["SMP_ENG_AT"] = next(hex(f[0][0]) for f in B.RECIPES[name]["fills_sym"] if f[1] == "smp_eng_bytes")
+    if "SMP_DIR1K" in B.RECIPES[name]["cdefs"]:
+        os.environ["SMP_DIR1K"] = "1"
+    if "SMP_CYCLE" in B.RECIPES[name]["cdefs"]:
+        os.environ["SMP_CYCLE"] = "1"
+    if "SMP_MULTI" in B.RECIPES[name]["cdefs"]:
+        os.environ["SMP_MULTI"] = "1"
     t0, nb = time.time(), int(sys.argv[3]) if len(sys.argv) > 3 else 10
-    ok = sampler(name, part) if part in ("smp", "far", "heads") else drive(name, part, nb)
+    ok = sampler(name, part) if part in ("smp", "far", "heads", "dir", "cycle", "multi", "multi2") else drive(name, part, nb)
     print(name, part, "PASS" if ok else "FAIL", "%.0f s" % (time.time() - t0))
     return ok
 

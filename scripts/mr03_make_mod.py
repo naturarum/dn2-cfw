@@ -5,8 +5,9 @@ the stock image first): the reverb page for MRB, the morphing reverb EEEM's DSP 
 (tools/dspsplice/src/mrb_glue.c). scripts/sp02_make_mod.py's sites (spring-names-dn2 0.2) for MRB's page: knob C
 labelled CHAR ("Character"), D SIZE ("Size"), F TONE ("Tone"); DEC's value text the plain number; C and D drawn as
 plain knobs (the same switch-table and shelf-picture sites); new-kit defaults PRE 0, DEC 64, CHAR 64, SIZE 64, HPF 0,
-TONE 70. The page title stays "Reverb" (no title site) and row 0x83 (k 48) is untouched, so no code: the mod's one
-source, morph_names.c, holds only the six strings.
+TONE 70. The page title stays "Reverb" (no title site) and row 0x83 (k 48) is untouched.
+0.2 (2026-12-27, notes/MR04-new-mrb.md): for MRB 2, the multi-reverb: CHAR is a switch, 0..2, ROOM, HALL and SPRING
+(its maximum, default 1, value text and picture; morph_names.c).
 
     venv/bin/python scripts/mr03_make_mod.py [--list]
 """
@@ -52,7 +53,7 @@ if rd(TITLE_PEA, 6) != bytes.fromhex('487940210b13') or cstr(0x40210b13) != 'Rev
 ROWS = [
     (0x7b, 41, 'Pre-delay', 'PRE', 127, 16, FMT_NUMBER, None, None, None, 0, None),
     (0x7c, 42, 'Decay Time', 'DEC', 127, 31, FMT_DEC, None, None, None, 64, FMT_NUMBER),
-    (0x7d, 43, 'FB Shelving Freq', 'FREQ', 127, 64, FMT_NUMBER, 'mrn_char', 'mrn_char_s', None, None, None),
+    (0x7d, 43, 'FB Shelving Freq', 'FREQ', 127, 64, FMT_NUMBER, 'mrn_char', 'mrn_char_s', 2, 1, 'mrn_fmt'),
     (0x7e, 44, 'FB Shelving Gain', 'GAIN', 127, 50, FMT_NUMBER, 'mrn_size', 'mrn_size_s', None, 64, None),
     (0x7f, 45, 'Input HPF', 'HPF', 127, 32, FMT_NUMBER, None, None, None, 0, None),
     (0x80, 46, 'Input LPF', 'LPF', 127, 96, FMT_NUMBER, 'mrn_tone', 'mrn_tone_s', None, 70, None),
@@ -80,7 +81,10 @@ for r, k, lname, sname, mx, df, fmt, nl, ns, nmx, ndf, nfmt in ROWS:
     if ndf is not None:
         sites.append({'addr': '0x%08x' % (a + DEFAULT), 'stock': rd(a + DEFAULT, 4).hex(), 'op': 'bytes',
                       'new': '%08x' % (ndf << 8), 'note': 'row 0x%x +0x10 new-kit default %d -> %d' % (r, df, ndf)})
-    if nfmt is not None:
+    if isinstance(nfmt, str):
+        sites.append({'addr': '0x%08x' % (a + FMT), 'stock': rd(a + FMT, 4).hex(), 'op': 'ptr', 'target': nfmt,
+                      'note': 'row 0x%x +0x34 value text 0x%08x -> %s' % (r, fmt, nfmt)})
+    elif nfmt is not None:
         sites.append({'addr': '0x%08x' % (a + FMT), 'stock': rd(a + FMT, 4).hex(), 'op': 'bytes',
                       'new': '%08x' % nfmt, 'note': 'row 0x%x +0x34 value text 0x%08x -> 0x%08x (plain number)'
                       % (r, fmt, nfmt)})
@@ -103,21 +107,23 @@ sites.append({'addr': '0x%08x' % SHELF_PAGE, 'stock': rd(SHELF_PAGE, 2).hex(), '
 strip = lambda ss: [{k: v for k, v in s.items() if k != 'note'} for s in ss]      # noqa: E731
 mod = {
     'id': 'morph-names',
-    'version': '0.1',
-    'title': 'Morph reverb names (EEEM)',
+    'version': '0.2',
+    'title': 'Multi-reverb names (MRB)',
     'category': 'Examples',
     'license': 'GPL-2.0-or-later',
     'author': 'naturarum',
-    'description': 'EXPERIMENT: emulator-tested only. For dn2-cfw\'s EEEM build, whose DSP runs MRB, a morphing reverb '
-                   '(room through hall to spring on one knob), in the reverb slot: the reverb page reads PRE DEC CHAR '
-                   'SIZE / VOL HPF TONE. C (was FREQ) is CHAR ("Character"), room at 0, hall in the middle, spring at '
-                   '127; D (was GAIN) is SIZE; F (was LPF) is TONE. C and D are drawn as knobs instead of the stock '
-                   'shelf picture; DEC shows a plain number (no INF); a new kit starts at PRE 0, DEC 64, CHAR 64, SIZE '
-                   '64, HPF 0, TONE 70. The title stays Reverb. Every knob keeps its MIDI CC, storage and DSP frame '
-                   'word; old kits keep their values. On a stock DSP the names would be wrong.',
+    'description': 'For dn2-cfw builds whose DSP runs MRB, the multi-reverb, in the reverb slot: the reverb page reads '
+                   'PRE DEC CHAR SIZE / VOL HPF TONE. C (was FREQ) is CHAR ("Character"), a switch: ROOM, HALL, SPRING, '
+                   'with a picture of each; D (was GAIN) is SIZE; F (was LPF) is TONE. D is drawn as a knob instead of '
+                   'the stock shelf picture; DEC shows a plain number (no INF); a new kit starts at PRE 0, DEC 64, HALL, '
+                   'SIZE 64, HPF 0, TONE 70. The title stays Reverb. Every knob keeps its MIDI CC, storage and DSP frame '
+                   'word; a kit saved with CHAR 3..127 (MRB before 0.6.1) keeps its number, which the DSP and the page '
+                   'read as the nearest of the three. On a stock DSP the names would be wrong.',
     'device': 'digitone-mk2',
     'os': '1.12',
     'sources': ['morph_names.c'],
+    'subscribe': [{'event': 'ev_tick', 'fn': 'mrn_tick', 'order': 50}],
+    'exports': ['mrn_state', 'mrn_gvalue', 'mrn_gx', 'mrn_gy', 'mrn_gcount'],
     'sites': strip(sites),
     'requires': ['core'],
 }

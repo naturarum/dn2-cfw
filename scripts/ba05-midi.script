@@ -15,7 +15,9 @@ tap Down
 wait-emu 0.2
 tap Down
 wait-emu 0.2
-tap Down             # MIDI (0.6: SAMPLER sits before it, one row more than on 0.5 and earlier)
+tap Down
+wait-emu 0.2
+tap Down             # MIDI (SAMPLER of 0.6 and MULTI of 0.7 sit before it: two rows more than on 0.5 and earlier)
 wait-emu 0.2
 tap Return           # select it
 wait-emu 0.6

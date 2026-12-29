@@ -2,9 +2,13 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Silicon rules the assembler and our simulators accept but the SHARC+ chip does not, checked on our code in a DSP
 build (out/NAME/NAME-dsp: build.json and the .dxe). The rules are digikit's (m-dwyer/digikit, patchkit
-build/sharc_legal.rs; findings 49 section 10 and 91), each from the SHARC+ Core Programming Reference:
+build/sharc_legal.rs; findings 49 section 10 and 91), each from the SHARC+ Core Programming Reference, but the loop type, which is ours:
 
   loop end   the last 11 instructions of a hardware loop body (all of a shorter body) are 48-bit (PRM 4-42)
+  loop type  a short counter loop (at most 10 instructions) without a change of flow is of type 1 (bit 23 of the DO, F1-active),
+             as Elektron's assembler writes all of its own (PRM 4-33, 4-37). selas writes type 0 always. Our unit stopped with an
+             illegal instruction right after a type-0 loop of 4 instructions (RV03, 28 Dec 2026; notes/MR04 section 10); type-0 loops
+             of 3 and 8 instructions have run there (SLOW_RAN). build.py's key fast_loops sets the type
   DAG store  no DM store of a DAG1 register (I0-I7, M0-M7, L0-L7, B0-B7) through an index register, no PM store of a
              DAG2 register (Types 3a, 3b, 3d, 15a, 15b)
   DAG load   no post-modify load (Types 3a, 3b, 3d, u = 1) of a register of the index register's DAG
@@ -20,6 +24,8 @@ sys.path.insert(0, str(ROOT / "tools/dspsplice"))
 import audit as A  # noqa: E402
 
 LOOP_END = 11
+SLOW_RAN = (3, 8)
+FLOW = ("8a", "9a", "9b", "10a", "11a", "11c", "22a", "22c", "25a", "25c", "13a")
 IDX, MOD = ("3a", "3b", "3d", "15a", "15b"), ("3a", "3b", "3d")
 
 
@@ -52,6 +58,10 @@ def problems(name):
                 if short:
                     out.append(f"{where(pc)}: loop ending {end:#x} has {len(short)} VISA instruction(s) in its last "
                                f"{LOOP_END}, first at {short[0]:#x}")
+                body = ins[i + 1:at[end] + 1]
+                if t == "12a" and len(body) <= 10 and not d.raw & 0x800000 and len(body) not in SLOW_RAN and not any(
+                        x.type_name.split("_")[0] in FLOW for _, x in body):
+                    out.append(f"{where(pc)}: loop of {len(body)} instructions of type 0 (E2-active) without a change of flow")
             if t in IDX:
                 accesses += 1
                 r = dag_register(f.get("ureg"))

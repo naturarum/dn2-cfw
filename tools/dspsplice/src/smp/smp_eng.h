@@ -34,10 +34,30 @@
 #else
 #define SMP2_POOL_BYTES 0x1000000u      /* 16 MB: 174 s of 16-bit mono at 48 kHz */
 #endif
+#ifdef SMP_DIR1K
+/* SMP16 (recipe RC7A, 0.6.1; notes/SMP16-library-format-and-design.md 6): 'DWS3', 1,024 entries of four words by n = bank x 128 +
+   slot (entry 0 is OFF; 128, 256, .. 896 are samples heard without a slot): [0] the byte offset, 0 when nothing is there,
+   [1] frames, [2] rate / 48000, [3] 0. SAMP's word: the slot in bits 8 to 14, the bank in bits 0 to 2; the ColdFire sends
+   nothing else. A voice whose entry no longer names its data fades out, so the ColdFire can use that memory again */
+#define SMP2_MAGIC 0x33535744u          /* 'DWS3', little-endian */
+#ifdef SMP_MULTI
+#define SMP2_MAX 1152                   /* and the multi-samples' (recipe MS2A, multi.h): 1024 to 1151 */
+#else
+#define SMP2_MAX 1024
+#endif
+#define SMP2_ENT 4
+#else
 #define SMP2_MAGIC 0x32535744u          /* 'DWS2', little-endian */
 #define SMP2_MAX 64
 #define SMP2_ENT 8                      /* directory words a sample */
+#endif
 #define SMP2_DIR_WORDS (2 + SMP2_ENT * SMP2_MAX)
+
+/* SMP_CYCLE (recipe RC8A, 0.6.1; notes/SMP16-library-format-and-design.md 13): a loop is as long as its frames, its last one read
+   with its first (before, it was a frame or two short, and a looped single cycle sharp); STRT + LEN at 120 is the last frame; the
+   three are rounded to the nearest frame, so that one cycle of a row of n is found exactly at multiples of 120 / n;
+   a part and a loop have SMP_E_LEAST frames at least, or the whole sample if it is shorter */
+#define SMP_E_LEAST 32u
 
 #ifndef SMP_ENG_AT                      /* the 0.6 build's recipes move it (cdefs): the drive shares code5 with the link */
 #define SMP_ENG_AT 0x2e5a00u            /* SmpEng: FILL-zeroed at boot (recipe SM4A) */
@@ -47,12 +67,12 @@
 
 typedef struct {
     uint32_t on;                        /* 0 silent, 1 playing */
-    uint32_t mode;                      /* PLAY as taken at the start */
+    uint32_t mode;                      /* PLAY as taken at the start (SMP_DIR1K: and the directory entry << 8) */
     uint32_t pos;                       /* the frame it reads next (with pos + 1) */
     uint32_t frac;                      /* 16 fraction bits */
     uint32_t data;                      /* the address of the sample's first word */
     uint32_t lo;                        /* the first frame of its part */
-    uint32_t hi;                        /* the last frame of its part that can be read with its successor */
+    uint32_t hi;                        /* the last frame of its part that can be read with its successor (SMP_CYCLE: a loop's last) */
     uint32_t loop;                      /* the frame a loop returns to */
     float rate;                         /* the sample's rate / 48000 */
     float lev;                          /* the level, moving to the knob's */

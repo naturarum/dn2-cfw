@@ -262,6 +262,11 @@ typedef struct vm {
     /* write watch (debugging): byte range [watch_lo, watch_hi) */
     uint32_t watch_lo, watch_hi; int n_watch;
     uint32_t watch_pc[65536], watch_addr[65536], watch_val[65536];
+    /* the block rule (PRM 8-2): code in L1 blocks 1 and 2 must not touch cached memory while the data caches are on.
+     * One entry an instruction that did: its address, the last address it touched, how often, whether it wrote */
+    uint8_t rule_on; int n_rule;
+    uint32_t rule_pc[1024], rule_addr[1024], rule_cnt[1024], rule_wr[1024], rule_miss[1024];
+    uint32_t dmc_tag[128][2]; uint8_t dmc_old[128];      /* the 16 KB DM cache as set up on the unit: two ways, 64-byte lines, the older one goes */
     /* MMR stores: core MMRs (word-addressed 0x30000-0x3ffff) directly, system MMRs hashed */
     uint32_t core_mmr[0x10000];
     uint32_t mmr_addr[65536]; uint32_t mmr_val[65536]; uint8_t mmr_used[65536]; int n_mmr;

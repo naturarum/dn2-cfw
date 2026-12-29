@@ -93,3 +93,25 @@ Checked: mrphcheck `--src mrb` (39 cases, 1 s): every case and the state bit-ide
 (19.0k still, 20.4-20.9k moving) [verified: `out/morph/mrbcheck_v3.json`]. EFEM and SF1F's DSP rebuilt with it;
 verify_sf1 SF1F PASS (SPRD 0 bit-exact against the new EFEM, the spread exact, worst block 59.6 %). Before/after
 renders (chords, drums, pluck; room, hall, spring; SIZE/DEC 64, TONE 70, dry + 0.6 wet): `out/morph/char-only/`.
+
+## The owner finds it tinny: measured, and a change of six numbers (27 Dec 2026, not built)
+
+The owner: "I feel its sound is tinny on many configurations". Impulse responses on the Mac (MRB from fx/mrb.c, Elektron's reverb from its own code in sharcvm), 48 kHz, TONE 70; `out/morph/tone/tone.c`. [verified offline; what the owner
+hears on the unit is a separate question: the listening page `out/morph/tone/listen.html`]
+
+**1. Bass is missing at both ends of CHAR.** The characters' own low cut (one-pole, room 90 Hz, hall 25, spring 160) sits under HPF, so HPF 0 does not remove it. Level at 40 / 63 Hz against 1 kHz, SIZE and DEC 64:
+
+| | now | T2 | Elektron's |
+|---|---|---|---|
+| CHAR 0 | -8.3 / -6.9 | -2.8 / -3.7 | -0.6 / -0.5 |
+| CHAR 64 | -2.9 / -3.3 | -2.5 / -3.5 | |
+| CHAR 127 | -12.8 / -9.2 (125 Hz: -3.6) | -4.9 / -3.0 (125 Hz: -0.2) | |
+
+**2. It rings.** Four lines where Elektron's has eight: fewer resonances, further apart. Spread of the spectrum in 2 Hz steps, 125 Hz to 1 kHz (smooth = low): Elektron's 4.3 dB; MRB now 7.0 (CHAR 0), 6.3 (CHAR 64), 5.5 (CHAR 127); T2 5.3, 5.4, 5.5. At small
+sizes (SIZE 20) T2 hardly helps: 6.5 -> 6.0. An allpass in lines 2 and 3 made it worse. A real cure is more lines: a redesign, not studied.
+
+**T2**, tables only, `out/morph/tone/mrb_t2.c`: room low cut 90 -> 25 Hz, movement 0.08 -> 0.60 ms at 0.35 -> 0.45 Hz; hall 25 -> 20 Hz, 0.45 -> 0.80 ms; spring 160 -> 50 Hz. The compiled program differs in six constants and nothing else; mrphcheck, 37 cases
+of 0.5 s: bit-identical SHARC = Mac, cost unchanged (19.0k still, 20.4-20.9k moving). No code room needed (RC7A has 14 to 132 bytes left a region, so nothing that adds code fits).
+
+**To hear:** the deeper movement on held pads (a slight wobble), and kicks in the reverb, whose lows now stay in the tail (HPF takes them out). The output gains were not balanced again: T2 is 0 to 0.7 dB louder at 1 kHz. A kit that uses
+MRB will sound different: for the release notes. **Dropped the same day:** the owner wants a bigger rework in 0.6.1 (notes/MR04).

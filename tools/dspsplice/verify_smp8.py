@@ -32,10 +32,10 @@ FAR = 0x12000000
 
 def directory(entries):
     """entries: [(byte offset, frames, rate, name)] -> the pool's first DIR words as bytes"""
-    head = [V4.MAGIC, len(entries)]
+    head = [V4.MAGIC, V4.MAXS, 0, 0, 0, 0] if V4.DIR1K else [V4.MAGIC, len(entries)]
     for off, frames, rate, name in entries:
         nm = name.encode()[:16].ljust(16, b"\0")
-        head += [off, frames, struct.unpack("<I", struct.pack("<f", rate))[0], 0, *struct.unpack("<4I", nm)]
+        head += [off, frames, struct.unpack("<I", struct.pack("<f", rate))[0], 0, *(() if V4.DIR1K else struct.unpack("<4I", nm))]
     head += [0] * (V4.DIR - len(head))
     return struct.pack(f"<{len(head)}I", *head)
 

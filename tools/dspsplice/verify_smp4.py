@@ -44,7 +44,12 @@ P = S2.P
 M = 0xffffffff
 f32 = S.f32
 POOL, POOL_BYTES, MAGIC, MAXS, ENT = 0x84000000, 0x1000000, 0x32535744, 64, 8
+DIR1K = os.environ.get("SMP_DIR1K") == "1"      # RC7A's directory (0.6.1): 'DWS3', 1,024 entries of four words by n
+if DIR1K:
+    MAGIC, MAXS, ENT = 0x33535744, 1152 if os.environ.get("SMP_MULTI") == "1" else 1024, 4       # MS2A: and the multi-samples
 DIR = 2 + ENT * MAXS
+CYCLE = os.environ.get("SMP_CYCLE") == "1"      # RC8A's loops (notes/SMP16 section 13): whole, and never fewer than 32 frames
+LEAST = 32
 ENG_AT = int(os.environ.get("SMP_ENG_AT", "0x2e5a00"), 0)      # SmpEng; 0x2e5ac0 in the 0.6 build (recipe RC6A)
 ARMED, LOOKUP5 = 0x41524d31, 0x25d75c
 EV, EV0 = 40, 16                      # SmpEv bytes, the first one's offset in SmpEng
@@ -53,13 +58,13 @@ REPLY4 = 0xD5A4
 
 def pool_bytes(samples):
     """samples: [(int16 list, rate / 48000, name)] -> the 'DWS2' pool's bytes (smp_eng.h)"""
-    head = [MAGIC, len(samples)]
+    head = [MAGIC, MAXS, 0, 0, 0, 0] if DIR1K else [MAGIC, len(samples)]
     off = 4 * DIR
     body = b""
     for frames, rate, name in samples:
         nm = name.encode()[:16].ljust(16, b"\0")
         head += [off + len(body), len(frames), struct.unpack("<I", struct.pack("<f", rate))[0], 0,
-                 *struct.unpack("<4I", nm)]
+                 *(() if DIR1K else struct.unpack("<4I", nm))]
         body += struct.pack(f"<{len(frames)}h", *frames)
         body += b"\0" * (-len(body) % 4)
     head += [0] * (DIR - len(head))
@@ -142,28 +147,43 @@ class Model:
         self.on = 0
         if w[0] != MAGIC or w[1] > MAXS:
             return 0
-        n = (k[3] + 128) >> 8
-        if n == 0 or n > w[1]:
-            return 0
-        e = 2 + ENT * (n - 1)
+        if DIR1K:
+            n = (k[3] & 7) << 7 | k[3] >> 8 & 0x7f
+            e = 2 + ENT * n
+        else:
+            n = (k[3] + 128) >> 8
+            if n == 0 or n > w[1]:
+                return 0
+            e = 2 + ENT * (n - 1)
         off, frames = w[e], w[e + 1]
         r = struct.unpack_from("<f", self.pool, 4 * (e + 2))[0]
         if frames < 4 or off & 3 or off < 4 * DIR or off >= POOL_BYTES or frames > (POOL_BYTES - off) >> 1 or not r > 0:
             return 0
         fr = f32(f32(float(frames)) * f32(0.000032552083))
-        a = int(f32(f32(float(k[4])) * fr))
-        b = a + int(f32(f32(float(k[5])) * fr))
-        lp = int(f32(f32(float(k[6])) * fr))
+        near = (lambda x: int(f32(x + 0.5))) if CYCLE else int
+        a = near(f32(f32(float(k[4])) * fr))
+        b = a + near(f32(f32(float(k[5])) * fr))
+        lp = near(f32(f32(float(k[6])) * fr))
+        if CYCLE and k[4] + k[5] >= 30720:
+            b = frames
         b = min(b, frames)
-        if a + 2 > b:
-            return 0
-        b -= 2
-        lp = min(max(lp, a), b)
         self.mode = min((k[1] + 128) >> 8, 3)
+        if CYCLE:
+            m = min(LEAST, frames)
+            if b < a + m:
+                b = min(a + m, frames)
+                a = b - m
+            lp = min(max(lp, a), b - m)
+            b -= 1 if self.mode in (1, 2) else 2
+        else:
+            if a + 2 > b:
+                return 0
+            b -= 2
+            lp = min(max(lp, a), b)
         self.data = struct.unpack_from(f"<{frames}h", self.pool, off)
         self.lo, self.hi, self.loop, self.rate = a, b, lp, r
         self.lev = f32(f32(float(k[7])) * f32(0.0000390625))
-        self.pos, self.frac = (a, 0) if self.mode >= 2 else (b, 0xffff)
+        self.pos, self.frac = (a, 0) if self.mode >= 2 else (b, 0 if CYCLE and self.mode == 1 else 0xffff)
         self.on = 1
         return 1
 
@@ -178,12 +198,13 @@ class Model:
         gain = f32(self.lev * f32(0.0000152587890625))
         si, sf = step >> 16, step & 0xffff
         low = self.loop if self.mode == 1 else getattr(self, "lo", 0)
+        ring = CYCLE and self.mode in (1, 2)
         out = []
         for _ in range(32):
             o = 0.0
             if self.on:
                 fa = f32(float(self.data[self.pos]))
-                fb = f32(float(self.data[self.pos + 1]))
+                fb = f32(float(self.data[self.loop if ring and self.pos == self.hi else self.pos + 1]))
                 t = f32(f32(float(self.frac)) * f32(0.0000152587890625))
                 o = f32(f32(fa + f32(f32(fb - fa) * t)) * gain)
                 if self.mode >= 2:
@@ -193,6 +214,8 @@ class Model:
                     if self.pos > self.hi:
                         if self.mode == 2:
                             self.pos = self.loop + (self.pos - self.hi - 1)
+                            if CYCLE and self.pos > self.hi:
+                                self.pos -= self.hi - self.loop + 1
                             if self.pos > self.hi:
                                 self.pos = self.loop
                         else:
@@ -206,6 +229,8 @@ class Model:
                     if self.pos < low:
                         if self.mode == 1:
                             self.pos = self.hi - (low - self.pos - 1)
+                            if CYCLE and self.pos < low:
+                                self.pos += self.hi - low + 1
                             if self.pos < low or self.pos > self.hi:
                                 self.pos = self.hi
                         else:

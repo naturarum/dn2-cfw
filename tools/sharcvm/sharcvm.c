@@ -95,7 +95,25 @@ static inline uint8_t *mptr(vm_t *vm, uint32_t b, uint32_t n) {
     return p + (b & 0xfff);
 }
 
+static void block_rule(vm_t *vm, uint32_t b, int wr) {
+    uint32_t at = vm->pc * 2u;                      /* L1 blocks 1 and 2 as bytes; L2 and DDR are cached, MMRs are not */
+    if (!((b >= 0x20000000u && b < 0x28000000u) || (b >= 0x80000000u && b < 0xc0000000u))) return;
+    uint32_t line = (b >> 6) + 1u, set = (b >> 6) & 127u;       /* + 1: 0 is an empty way */
+    int way = vm->dmc_tag[set][0] == line ? 0 : vm->dmc_tag[set][1] == line ? 1 : -1, miss = way < 0;
+    if (miss) { way = vm->dmc_old[set]; vm->dmc_tag[set][way] = line; }
+    vm->dmc_old[set] = (uint8_t)(way ^ 1);
+    if (!((at >= 0x2c0000u && at < 0x2f0000u) || (at >= 0x300000u && at < 0x320000u))) return;
+    int i = 0;
+    while (i < vm->n_rule && !(vm->rule_pc[i] == vm->pc && (int)vm->rule_wr[i] == wr)) i++;
+    if (i == vm->n_rule) {
+        if (i == 1024) return;
+        vm->n_rule++; vm->rule_pc[i] = vm->pc; vm->rule_cnt[i] = 0; vm->rule_miss[i] = 0; vm->rule_wr[i] = (uint32_t)wr;
+    }
+    vm->rule_addr[i] = b; vm->rule_cnt[i]++; vm->rule_miss[i] += (uint32_t)miss;
+}
+
 static int rd_bytes(vm_t *vm, uint32_t b, uint32_t n, uint64_t *out) {
+    if (UNLIKELY(vm->rule_on)) block_rule(vm, b, 0);
     uint8_t *p = mptr(vm, b, n);
     if (LIKELY(p != NULL)) {
         uint64_t v = 0;
@@ -114,6 +132,7 @@ static int rd_bytes(vm_t *vm, uint32_t b, uint32_t n, uint64_t *out) {
     return 0;
 }
 static int wr_bytes(vm_t *vm, uint32_t b, uint32_t n, uint64_t v) {
+    if (UNLIKELY(vm->rule_on)) block_rule(vm, b, 1);
     if (UNLIKELY(b < vm->watch_hi && b + n > vm->watch_lo) && vm->n_watch < 65536) {
         vm->watch_pc[vm->n_watch] = vm->pc; vm->watch_addr[vm->n_watch] = b; vm->watch_val[vm->n_watch] = (uint32_t)v;
         vm->n_watch++;
@@ -1244,7 +1263,7 @@ static void exec_insn(vm_t *vm, const insn_t *in, xfer_t *x) {
          * no circular buffer, aligned, mapped page, no write watch. Same semantics as
          * the generic path below (store data read before the compute, load written after). */
         if (!sim && c == 31 && !vm->no_fast && !in->mem[1].kind && in->mem[0].width == W_NW && in->mem[0].mode != AM_ABS &&
-            vm->watch_hi <= vm->watch_lo) {
+            vm->watch_hi <= vm->watch_lo && !vm->rule_on) {
             const mem_t *m = &in->mem[0];
             int i = m->ireg;
             uint32_t addr = vm->I[i];
@@ -1593,6 +1612,11 @@ void vm_set_watch(vm_t *vm, uint32_t lo, uint32_t hi) { vm->watch_lo = lo; vm->w
 int vm_get_watch(vm_t *vm, uint32_t *pc, uint32_t *addr, uint32_t *val) {
     for (int i = 0; i < vm->n_watch; i++) { pc[i] = vm->watch_pc[i]; addr[i] = vm->watch_addr[i]; val[i] = vm->watch_val[i]; }
     return vm->n_watch;
+}
+void vm_set_block_rule(vm_t *vm, int on) { vm->rule_on = (uint8_t)on; vm->n_rule = 0; memset(vm->dmc_tag, 0, sizeof vm->dmc_tag); memset(vm->dmc_old, 0, sizeof vm->dmc_old); }
+int vm_get_block_rule(vm_t *vm, uint32_t *pc, uint32_t *addr, uint32_t *cnt, uint32_t *wr, uint32_t *miss) {
+    for (int i = 0; i < vm->n_rule; i++) { pc[i] = vm->rule_pc[i]; addr[i] = vm->rule_addr[i]; cnt[i] = vm->rule_cnt[i]; wr[i] = vm->rule_wr[i]; miss[i] = vm->rule_miss[i]; }
+    return vm->n_rule;
 }
 void vm_set_align_strict(vm_t *vm, int s) { vm->align_strict = (uint8_t)s; }
 uint64_t vm_misaligned(vm_t *vm) { return vm->stat_misaligned; }

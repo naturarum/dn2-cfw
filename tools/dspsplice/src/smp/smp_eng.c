@@ -13,12 +13,19 @@
  * its end and then goes round between LOOP and the end; reverse plays the part once from its end; reverse loop plays
  * from the end down to LOOP and goes round between the two. Linear interpolation, position in 16.16.
  *
+ * SMP_MULTI (recipe MS2A): MULTI, machine type 6, plays through the same loop; multi.c starts its notes (multi.h).
+ *
  * selcc (notes/T3.11, T5.2, T6.3): one declaration per variable, 32-bit loads only (two frames a word), no call
  * inside the sample loop, no tables (a table would be data, and the data block is full).
  */
 #include <stdint.h>
 #include "smp_eng.h"
 #include "smp_place.c"
+#ifdef SMP_MULTI
+#include "multi.h"
+#define SMP_E_MULTI ((MultiEng *)MULTI_ENG_AT)
+extern uint32_t multi_start_pd(SmpEv *p, uint32_t v);
+#endif
 
 #define SMP_E_START SMP_CAT(smp_eng_start_, PL)
 #define SMP_E_STEP SMP_CAT(smp_eng_step_, PL)
@@ -47,7 +54,11 @@ uint32_t SMP_E_KNOB(uint32_t v, uint32_t i)
 }
 
 /* frames a sample (16.16) for voice slot v now: the sample's rate, the slot's note and TUNE */
+#ifdef SMP_MULTI
+uint32_t SMP_E_STEP(const SmpEv *p, uint32_t v, float track)
+#else
 uint32_t SMP_E_STEP(const SmpEv *p, uint32_t v)
+#endif
 {
     uint32_t x;
     float note;
@@ -60,6 +71,10 @@ uint32_t SMP_E_STEP(const SmpEv *p, uint32_t v)
     if ((v & 1u) == 0)
         x = x >> 16;
     note = (float)(int32_t)(x & 0xffffu) * 0.00390625f;
+#ifdef SMP_MULTI
+    note = (note - 60.0f) * track + 60.0f;      /* a zone's pitch may follow the key less than a semitone a key, or not at all.
+                                                   SAMPLER's 1: the same bits (a note is 16 bits wide) */
+#endif
     note = note + (float)(int32_t)SMP_E_KNOB(v, 0) * 0.00390625f - 64.0f;
     if (note > 180.0f)
         note = 180.0f;
@@ -100,6 +115,9 @@ uint32_t SMP_E_START(SmpEv *p, uint32_t v)
     uint32_t b;
     uint32_t l;
     uint32_t mode;
+#ifdef SMP_CYCLE
+    uint32_t m;
+#endif
     float fr;
     float r;
 
@@ -109,12 +127,20 @@ uint32_t SMP_E_START(SmpEv *p, uint32_t v)
     count = pool[1];
     if (count > SMP2_MAX)
         return 0;
+#ifdef SMP_DIR1K
+    n = SMP_E_KNOB(v, 3);
+    n = ((n & 7u) << 7) | ((n >> 8) & 0x7fu);
+    if (n >= count)
+        return 0;
+    e = pool + 2 + SMP2_ENT * n;
+#else
     n = (SMP_E_KNOB(v, 3) + 128u) >> 8;
     if (n == 0)
         return 0;
     if (n > count)
         return 0;
     e = pool + 2 + SMP2_ENT * (n - 1);
+#endif
     off = e[0];
     frames = e[1];
     if (frames < 4)
@@ -132,11 +158,43 @@ uint32_t SMP_E_START(SmpEv *p, uint32_t v)
         return 0;
     /* STRT, LEN, LOOP: 0..120.0 (8.8) of the sample's frames */
     fr = (float)(int32_t)frames * 0.000032552083f;      /* frames / 30720 */
+#ifdef SMP_CYCLE                        /* to the nearest frame: a cycle out of a row of them, STRT and LEN at 120 / n */
+    a = (uint32_t)(int32_t)((float)(int32_t)SMP_E_KNOB(v, 4) * fr + 0.5f);
+    b = a + (uint32_t)(int32_t)((float)(int32_t)SMP_E_KNOB(v, 5) * fr + 0.5f);
+    l = (uint32_t)(int32_t)((float)(int32_t)SMP_E_KNOB(v, 6) * fr + 0.5f);
+#else
     a = (uint32_t)(int32_t)((float)(int32_t)SMP_E_KNOB(v, 4) * fr);
     b = a + (uint32_t)(int32_t)((float)(int32_t)SMP_E_KNOB(v, 5) * fr);
     l = (uint32_t)(int32_t)((float)(int32_t)SMP_E_KNOB(v, 6) * fr);
+#endif
+#ifdef SMP_CYCLE
+    if (SMP_E_KNOB(v, 4) + SMP_E_KNOB(v, 5) >= 30720u)
+        b = frames;                     /* to the end is to its last frame, whatever fr was rounded to */
+#endif
     if (b > frames)
         b = frames;
+#ifdef SMP_CYCLE
+    m = SMP_E_LEAST;
+    if (m > frames)
+        m = frames;
+    if (b < a + m) {                    /* LEN 0, or STRT at the end: the shortest part, never nothing */
+        b = a + m;
+        if (b > frames)
+            b = frames;
+        a = b - m;
+    }
+    mode = (SMP_E_KNOB(v, 1) + 128u) >> 8;
+    if (mode > 3)
+        mode = 3;
+    if (l < a)
+        l = a;
+    if (l > b - m)
+        l = b - m;
+    if ((mode == 1) || (mode == 2))
+        b = b - 1;                      /* a loop's last frame: its successor is the loop's first */
+    else
+        b = b - 2;                      /* the last frame read with its successor */
+#else
     if (a + 2 > b)
         return 0;
     b = b - 2;                          /* the last frame read with its successor */
@@ -147,8 +205,18 @@ uint32_t SMP_E_START(SmpEv *p, uint32_t v)
     mode = (SMP_E_KNOB(v, 1) + 128u) >> 8;
     if (mode > 3)
         mode = 3;
+#endif
+#ifdef SMP_DIR1K
+    p->mode = mode | (n << 8);
+#else
     p->mode = mode;
+#endif
     p->data = SMP2_POOL_AT + off;
+#ifdef SMP_MULTI
+    SMP_E_MULTI->track[v] = 1.0f;
+    SMP_E_MULTI->gain[v] = 1.0f;
+    SMP_E_MULTI->base[v] = SMP2_POOL_AT + off;
+#endif
     p->lo = a;
     p->hi = b;
     p->loop = l;
@@ -160,6 +228,10 @@ uint32_t SMP_E_START(SmpEv *p, uint32_t v)
     } else {
         p->pos = b;
         p->frac = 0xffffu;
+#ifdef SMP_CYCLE
+        if (mode == 1)
+            p->frac = 0;
+#endif
     }
     p->on = 1;
     return 1;
@@ -173,13 +245,21 @@ void SMP_E_RENDER(SmpEv *p, float *dst, uint32_t step, float gain)
     uint32_t frac = p->frac;
     uint32_t hi = p->hi;
     uint32_t loop = p->loop;
+#ifdef SMP_DIR1K
+    uint32_t mode = p->mode & 3u;
+#else
     uint32_t mode = p->mode;
+#endif
     uint32_t on = p->on;
     uint32_t low;
     uint32_t si;
     uint32_t sf;
     uint32_t w;
     uint32_t j;
+#ifdef SMP_CYCLE
+    uint32_t turn;
+    uint32_t len;
+#endif
     int32_t a;
     int32_t b;
     float fa;
@@ -191,6 +271,12 @@ void SMP_E_RENDER(SmpEv *p, float *dst, uint32_t step, float gain)
     low = p->lo;
     if (mode == 1)
         low = loop;
+#ifdef SMP_CYCLE
+    turn = 0xffffffffu;                 /* the frame whose successor is the loop's first: none */
+    if ((mode == 1) || (mode == 2))
+        turn = hi;
+    len = hi - loop + 1;
+#endif
     for (i = 0; i < 32; i++) {
         out = 0.0f;
         if (on != 0) {
@@ -199,6 +285,10 @@ void SMP_E_RENDER(SmpEv *p, float *dst, uint32_t step, float gain)
                 w = w >> 16;
             a = (int32_t)((w & 0xffffu) ^ 0x8000u) - 0x8000;
             j = pos + 1;
+#ifdef SMP_CYCLE
+            if (pos == turn)
+                j = loop;
+#endif
             w = data[j >> 1];
             if ((j & 1u) != 0)
                 w = w >> 16;
@@ -211,7 +301,13 @@ void SMP_E_RENDER(SmpEv *p, float *dst, uint32_t step, float gain)
                 frac = frac & 0xffffu;
                 if (pos > hi) {
                     if (mode == 2) {
+#ifdef SMP_CYCLE
+                        pos = pos - len;        /* a step is 65 frames at most, a loop 32 at least (but for a shorter sample) */
+                        if (pos > hi)
+                            pos = pos - len;
+#else
                         pos = loop + (pos - hi - 1);
+#endif
                         if (pos > hi)
                             pos = loop;
                     } else {
@@ -228,7 +324,13 @@ void SMP_E_RENDER(SmpEv *p, float *dst, uint32_t step, float gain)
                 pos = pos - si;
                 if ((int32_t)pos < (int32_t)low) {
                     if (mode == 1) {
+#ifdef SMP_CYCLE
+                        pos = pos + len;
+                        if ((int32_t)pos < (int32_t)low)
+                            pos = pos + len;
+#else
                         pos = hi - (low - pos - 1);
+#endif
                         if ((int32_t)pos < (int32_t)low)
                             pos = hi;
                         if (pos > hi)
@@ -391,6 +493,12 @@ void SMP_E_BLOCK(void)
     uint32_t v;
     uint32_t step;
     float t;
+#ifdef SMP_DIR1K
+    const uint32_t *e;
+#endif
+#ifdef SMP_MULTI
+    MultiEng *m = SMP_E_MULTI;
+#endif
 
 #ifdef SMP_STREAM
     SMP_E_LINK();
@@ -403,20 +511,52 @@ void SMP_E_BLOCK(void)
         x = SMP_E_FRAME[37 + (v >> 1)];
         if ((v & 1u) != 0)
             x = x >> 16;
+#if   defined(SMP_MULTI)
+        x = x & 0xffffu;
+        if (x == 5u || x == MULTI_TYPE) {
+            if ((trig & bit) != 0) {
+                if (x == 5u)
+                    x = SMP_E_START(p, v);
+                else
+                    x = multi_start_pd(p, v);
+                if (x != 0)
+#else
         if ((x & 0xffffu) == 5u) {
             if ((trig & bit) != 0) {
                 if (SMP_E_START(p, v) != 0)
+#endif
                     s->notes = s->notes + 1;
                 else
                     s->refused = s->refused + 1;
             }
             step = 0;
             if (p->on != 0) {
+#ifdef SMP_MULTI
+                step = SMP_E_STEP(p, v, m->track[v]);
+#else
                 step = SMP_E_STEP(p, v);
+#endif
                 t = (float)(int32_t)SMP_E_KNOB(v, 7) * 0.0000390625f;
+#ifdef SMP_DIR1K
+                e = SMP_E_POOL;
+                x = e[2 + SMP2_ENT * (p->mode >> 8)];
+#ifdef SMP_MULTI
+                if ((e[0] != SMP2_MAGIC) || (x + SMP2_POOL_AT != m->base[v])) {
+#else
+                if ((e[0] != SMP2_MAGIC) || (x + SMP2_POOL_AT != p->data)) {
+#endif
+                    t = 0.0f;
+                    if (p->lev < 0.001f)
+                        p->on = 0;
+                }
+#endif
                 p->lev = p->lev + (t - p->lev) * 0.25f;
             }
+#if   defined(SMP_MULTI)
+            SMP_E_RENDER(p, buf, step, p->lev * SMP_E_GAIN * m->gain[v]);
+#else
             SMP_E_RENDER(p, buf, step, p->lev * SMP_E_GAIN);
+#endif
         } else {
             p->on = 0;
         }

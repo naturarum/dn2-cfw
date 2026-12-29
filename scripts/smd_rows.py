@@ -38,7 +38,8 @@ class M:
         self.uc = build(os.path.join(ROOT, 'out', booted, 'emu', 'warm800M.snap'), softfloat=True, bitmap=True, dsp=True,
                         unblock=True, deferred_components=('timers',),
                         **({'unblock_except': ue} if ue else {}))[0].uc
-        if code and code != booted:
+        if code and (code != booted or os.path.exists(os.path.join(ROOT, 'out', booted, 'emu', 'base'))):       # base: the files that were booted, and the
+                                                                                                                # build may have been made anew since
             lay = json.load(open(j(code) + '.json'))['link']['layout']
             img = open(os.path.join(ROOT, 'out', code, code + '.main.bin'), 'rb').read()
             self.uc.mem_write(0x40000400, img)
@@ -85,10 +86,12 @@ def answers(booted, code, types):
 def ask(booted, code, types):
     """answers() in a process of its own: a snapshot opens only beside its own build's files"""
     b = os.path.join(ROOT, 'out', booted)
-    mp = json.load(open(os.path.join(b, 'build', booted + '-main.syx.map.json')))
-    env = dict(os.environ, DT2_SYX=os.path.join(b, booted + '.syx'), DT2_SECTIONS=os.path.join(b, 'emu', 'sections'))
+    base = os.path.join(b, 'emu', 'base')
+    has_base = os.path.exists(base)
+    mp = json.load(open(os.path.join(base if has_base else os.path.join(b, 'build'), booted + '-main.syx.map.json')))
+    env = dict(os.environ, DT2_SYX=os.path.join(base if has_base else b, booted + '.syx'), DT2_SECTIONS=os.path.join(b, 'emu', 'sections'))
     if 'ld_sem' in mp:
-        env['DIGIKIT_UNBLOCK_EXCEPT'] = mp['ld_sem']
+        env['DIGIKIT_UNBLOCK_EXCEPT'] = ','.join(mp[k] for k in ('ld_sem', 'dq_sem') if k in mp)
     return subprocess.Popen([sys.executable, os.path.abspath(__file__), '--answers', booted, code, ','.join(map(str, types))],
                             stdout=subprocess.PIPE, env=env)
 
