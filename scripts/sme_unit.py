@@ -46,7 +46,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 CASES = ('codegen', 'library', 'refuse', 'slots', 'persist', 'cut1', 'cut2', 'cut3', 'takeover', 'later', 'repair', 'project', 'preset', 'loader', 'memory', 'whole',
          'savekit', 'many', 'sounds', 'units', 'reads', 'dsp', 'guard', 'knobs', 'errors', 'play', 'preempt')
-BUILD = os.environ.get('SM_UNIT_BUILD', 'SMHT')
+BUILD = os.environ.get('SM_UNIT_BUILD', 'SMJT')
 if len(sys.argv) > 1 and sys.argv[1] == 'memory':
     os.environ['SM_UNIT_BUILD'] = BUILD[:3] + 'U'
 sys.path.insert(0, HERE)
@@ -71,6 +71,11 @@ def view(r):
     """what a user sees: the library without its places, the folders, the slots"""
     lib, folders, sl = r.tables()
     return dict(lib={n: {k: v for k, v in e.items() if k not in ('sector', 'birth')} for n, e in lib.items()}, folders=folders, slots=sl)
+
+
+def shared(s, n):
+    """1.4: a write into the list that dn2mk2, RIFT and Wishes share (scripts/shared_unit.py looks at what is in it)"""
+    return 0x6f0000 <= s and s + n // 512 <= 0x700105
 
 
 def names(r):
@@ -121,7 +126,7 @@ def codegen():
 def library():
     r = fresh()
     s = r.state()
-    check('empty', s['version'] == R.PROTO and s['flags'] == 0 and s['samples'] == s['folders'] == 0 and s['free'] == s['sectors'] == 39165952
+    check('empty', s['version'] == R.PROTO and s['flags'] == 0 and s['samples'] == s['folders'] == 0 and s['free'] == s['sectors'] == ((R.CARD_END - 0x200000) & ~0x7ff) - R.DATA5
           and not r.lib() and not r.slots() and r.dir_ok() and r.prio == 2 and r.created == 1, s)
     sup = r.cf.card[R.SUPER]
     check('superblock', sup == R.seal(sup) and sup[:8] == b'DWS5\0\0\0\5' and r.cf.card[R.SUPER + 8] == sup)
@@ -342,7 +347,7 @@ def takeover():
     ok = set(sl) == set(want) and all(L[sl[n][0]]['name'] == w[0] and sl[n][1] == 'loaded' and r.holds(n, w[1], w[2]) for n, w in want.items())
     check('taken over', ok and all(e['sector'] < 0x888000 for e in L.values()) and r.folders() == {1: (0, 'FROM 0.6')} and all(e['folder'] == 1 for e in L.values())
           and all(r.ask(R.OUTLINE, struct.pack('>H', sl[n][0]))[1][2:] == R.outline_of(w[1]) for n, w in want.items()), {n: (e['name'], hex(e['sector'])) for n, e in L.items()})
-    check('0.6 is as it was', all(r.cf.card[s] == b for s, b in old.items()) and not [s for s, n in r.cf.card_writes if s < 0x888000])
+    check('0.6 is as it was', all(r.cf.card[s] == b for s, b in old.items()) and not [s for s, n in r.cf.card_writes if s < 0x888000 and not shared(s, n)])
     good = view(r)
     r.cf.card, r.dsp, r.wlog = dict(old), R.FastDsp(), []
     r.boot()
@@ -599,7 +604,11 @@ def repair():
     kick = [n for n, e in good[0].items() if e[0] == 'KICK']
     check('900 samples of a damaged folder at the top, 0.6\'s two in theirs', len(good[0]) == 902 and all(good[0][k][1] == 0 for k in S) and len(kick) == 1 and good[0][kick[0]][1] != 0, dict(writes=len(log), folders=good[1]))
     bad, cuts = [], 0
+    seen = 0
     for k in range(len(log)):
+        seen += shared(log[k][0], len(log[k][1]))
+        if shared(log[k][0], len(log[k][1])) and seen % 41:        # 902 entries of the list, one after another: some of them
+            continue
         for torn in sorted({0, len(log[k][1]) // 1024} - {len(log[k][1]) // 512}):
             c = dict(card)
             for sector, b in log[:k] + [(log[k][0], log[k][1][:512 * torn])]:
@@ -1356,7 +1365,7 @@ def many():
             top.append(r.v('n_blobs'))
     bad = [n for n, k in have.items() if not r.holds(n, S[k])]
     check('1,900 samples, 700 at a time', not bad and max(top) <= (1300 if R.MULTI else 1100) and max(top) > 1000 and all(x[1] == 'loaded' for x in r.slots().values()) and r.state()['flags'] == 0, dict(most=max(top), wrong=bad[:5]))
-    lim = [w for w in r.cf.card_writes if w[0] < R.S5 or w[0] + w[1] // 512 > R.S5 + 0x1000]
+    lim = [w for w in r.cf.card_writes if (w[0] < R.S5 or w[0] + w[1] // 512 > R.S5 + 0x1000) and not shared(*w)]
     check('nothing written but the tables', not lim, lim[:3])
     # all 1,016 slots with a sample of their own, twice
     for turn in (0, 500):

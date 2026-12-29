@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""SMH and SMHT (notes/MSM1-multi-sample-study.md section 11): sample-machine 1.3 and sample-store 1.3 (SAMPLER, and MULTI, the
-multi-sample machine), built from vendor/elekloader/examples/, linted and linked with core, param-grow and vitel2's POOL on stock 1.12:
+"""SMJ and SMJT (notes/SMP17-the-shared-part-of-the-drive.md; notes/MSM1-multi-sample-study.md section 11): sample-machine 1.4 and
+sample-store 1.4 (SAMPLER, and MULTI, the multi-sample machine), built from vendor/elekloader/examples/, linted and linked with core, param-grow and vitel2's POOL on stock 1.12:
 
-  out/SMH   the public pair: no message reads the unit's memory
-  out/SMHT  the same sources compiled with SMP_TEST (CFPEEK, CARD, PROF, X's peek), for measurements on the owner's
+  out/SMJ   the public pair: no message reads the unit's memory
+  out/SMJT  the same sources compiled with SMP_TEST (CFPEEK, CARD, PROF, X's peek), for measurements on the owner's
             unit. Never to be published
-  out/SMHU  SMHT with 1 MB of sample memory: for scripts/sme_unit.py and scripts/mu_unit.py only
+  out/SMJU  SMJT with 1 MB of sample memory: for scripts/sme_unit.py and scripts/mu_unit.py only
 
-The link records that pin the mods for a unit build (scripts/pack_build.py: ('SMH', SM_MODS), ('SMHT', SM_MODS)). Stock
+The link records that pin the mods for a unit build (scripts/pack_build.py: ('SMJ', SM_MODS), ('SMJT', SM_MODS)). SMH, SMHT and SMHU were these with sample-store 1.3 (DW70, MS02 to MS05; the fork at 4c4a84f). Stock
 DSP: for the ColdFire emulator, never a firmware to flash. SMG, SMGT and SMGU were these with 1.2, without MULTI (DW08, RV01 to RV06:
 scripts/sme_build.py builds them from out/SMG/src).
 
@@ -30,7 +30,7 @@ import pack_build as PB  # noqa: E402
 
 EX = os.path.join(T.EL, 'examples')
 MODS = [('lfo-preset-shuffle', '1.0', 'lfo-preset-shuffle-dn2'), ('param-grow', '0.1', 'param-grow-dn2'),
-        ('sample-machine', '1.3', 'sample-machine-dn2'), ('sample-store', '1.3', 'sample-store-dn2')]
+        ('sample-machine', '1.4', 'sample-machine-dn2'), ('sample-store', '1.4', 'sample-store-dn2')]
 
 
 def build(NAME, test, flags=()):
@@ -70,7 +70,7 @@ def build(NAME, test, flags=()):
         raise SystemExit(NAME + ': the manifest does not list core and the mods with their sha256')
 
 
-ALL = {'SMH': (False,), 'SMHT': (True,), 'SMHU': (True, ['-DPOOL_BYTES=0x110000u'])}     # a sample memory of 1 MB, to fill it
+ALL = {'SMJ': (False,), 'SMJT': (True,), 'SMJU': (True, ['-DPOOL_BYTES=0x110000u'])}     # a sample memory of 1 MB, to fill it
 
 
 def main():
@@ -79,7 +79,7 @@ def main():
     p = [subprocess.Popen([sys.executable, os.path.abspath(__file__), n]) for n in ALL]
     if any([q.wait() for q in p]):
         raise SystemExit('FAIL')
-    a, t = (open(os.path.join(ROOT, 'out', n, 'mods', 'sample-store-1.3.elemod'), 'rb').read() for n in ('SMH', 'SMHT'))
+    a, t = (open(os.path.join(ROOT, 'out', n, 'mods', 'sample-store-1.4.elemod'), 'rb').read() for n in ('SMJ', 'SMJT'))
     if a == t:
         raise SystemExit('the public and the test sample-store are the same file: SMP_TEST did not reach the compiler')
 

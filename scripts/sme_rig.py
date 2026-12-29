@@ -19,12 +19,12 @@ _R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault('DT2_SYX', os.path.join(_R, 'out/SM2/SM2.syx'))
 os.environ.setdefault('DT2_SECTIONS', os.path.join(_R, 'out/SM2/emu/sections'))
 os.environ.setdefault('DIGIKIT', os.path.join(_R, 'vendor/digikit'))
-os.environ.setdefault('SM_UNIT_BUILD', 'SMHT')
+os.environ.setdefault('SM_UNIT_BUILD', 'SMJT')
 os.environ.setdefault('SM_UNIT_DSP', 'MS2A')
 os.environ.setdefault('SMP_ENG_AT', '0x2e5ac0')
 os.environ.setdefault('SMP_DIR1K', '1')
 os.environ.setdefault('SMP_CYCLE', '1')      # RC8A on
-MULTI = os.environ['SM_UNIT_BUILD'].startswith('SMH')        # 1.3: multi-samples, slots 1025 to 1151
+MULTI = os.environ['SM_UNIT_BUILD'].startswith(('SMH', 'SMJ'))        # 1.3: multi-samples, slots 1025 to 1151
 if os.environ['SM_UNIT_DSP'] == 'MS2A':
     os.environ.setdefault('SMP_MULTI', '1')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -234,6 +234,9 @@ class Rig:
         self.read_fail, self.fs_ret, self.fs_log, self.fs_cut, self.locks = None, 0, [], None, 0      # read_fail: sector -> true, that read fails
         self.link = link                    # the store's own byte-by-byte code; else sms_feed() hands its buffer over whole
         uc.hook_add(UC_HOOK_CODE, self._feed, begin=self.cf.mp['sms_feed'], end=self.cf.mp['sms_feed'])
+        z = self.cf.mp.get('zero32') or self.cf.mp.get('sample-store:zero32')
+        if z:
+            uc.hook_add(UC_HOOK_CODE, self._zero, begin=z, end=z)
         uc.hook_add(UC_HOOK_MEM_WRITE, self._w, begin=RG + 2, end=RG + 3)
         uc.hook_add(UC_HOOK_MEM_READ, self._r, begin=RG + 2, end=RG + 3)
         lay = json.load(open(U.MAP.replace('.map.json', '.json')))['link']['layout']
@@ -313,6 +316,16 @@ class Rig:
             self.dsp.lp_bytes(bytes(uc.mem_read(buf, n)))
         sp = uc.reg_read(K.UC_M68K_REG_A7)
         uc.reg_write(K.UC_M68K_REG_D0, 0)
+        uc.reg_write(K.UC_M68K_REG_A7, sp + 4)
+        uc.reg_write(K.UC_M68K_REG_PC, self.cf.rd32(sp))
+
+    def _zero(self, uc, addr, size, data):
+        """a large area cleared at once: a store costs the emulator 40 us. Small ones run as they are"""
+        at, n = self.cf._args(2)
+        if n < 4096:
+            return
+        uc.mem_write(at, bytes(4 * n))
+        sp = uc.reg_read(K.UC_M68K_REG_A7)
         uc.reg_write(K.UC_M68K_REG_A7, sp + 4)
         uc.reg_write(K.UC_M68K_REG_PC, self.cf.rd32(sp))
 

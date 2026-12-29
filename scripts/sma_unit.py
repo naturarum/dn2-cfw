@@ -262,7 +262,9 @@ def main():
     # the parameter rows are a table, not code (eight rows of 0x54 bytes: pointers and numbers)
     rows = cf.mp.get('smp_rows', 0)
     # nor are the lists the linker builds from the mods' contributions, pointers up to the .bss (ev_..., param_rows)
-    links = (min((v for k, v in cf.mp.items() if k.startswith('ev_') or k == 'param_rows'), default=0), cf.mp.get('__bss_start', 0))
+    # (the names that end in _n are counts, not places: only an address inside the code may start the lists)
+    bss = cf.mp['__bss_start']
+    links = (min((v for k, v in cf.mp.items() if (k.startswith('ev_') or k == 'param_rows') and lo <= v < bss), default=bss), hi)
     sus = []
     for line in dis.splitlines():
         m = re.search(r'\t(move[bwl]?|add[bwl]?|sub[bwl]?|or[bwl]?|and[bwl]?)\s+%a(\d)@\+,(.*)', line)

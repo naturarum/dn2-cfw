@@ -280,6 +280,9 @@ STAB['MS05'] = ('MS5P', DW7_MODS, [('MN2', 'morph-names'), 'PT1', 'DW2', 'BM4', 
 # without the test messages (SMH), and the screensaver 0.2 with DIGIWERK (SS2; "Love the calm one"). The name is the version, 0.7.0 -> 70,
 # one code a candidate as the owner asked on 22 Dec; a second file of the same candidate keeps it
 STAB['DW70'] = ('MS5A', DW7_MODS, [('MN2', 'morph-names'), 'PT1', 'DW2', 'BM4', 'SF2', 'DT3', 'SS2', ('SMH', SM_MODS)])
+# DW71 (12-29, notes/SMP17-the-shared-part-of-the-drive.md): 0.7.1. DW70 with sample-store 1.4 (SMJ: Digiwerk's samples in the library that dn2mk2, RIFT and
+# Wishes share) and sample-machine 1.4 (a sample lock's first move), and HF1: lfo-dejavu 0.4 (KEY's root) and boot-mark 0.7 ("0.7.1")
+STAB['DW71'] = ('MS5A', DW7_MODS, [('HF1', ('lfo-dejavu', 'boot-mark')), ('MN2', 'morph-names'), 'PT1', 'DW2', 'SF2', 'DT3', 'SS2', ('SMJ', SM_MODS)])
 # DSPs that stopped on the unit: never packed again
 DEAD = {'RC9A': 'no sound and no frames on the unit, twice (DW09 12-27, RV02 12-28; notes/MR04 section 9)',
         'RC9B': 'stops in the reverb\'s first loop on the unit (RV03 12-28; notes/MR04 section 10)',
@@ -317,6 +320,9 @@ WHERE.append(os.path.join(OUT, 'BM4', 'mods'))      # boot-mark 0.6 ("0.7")
 WHERE.append(os.path.join(OUT, 'SMH', 'mods'))      # sample-machine 1.3 and sample-store 1.3 (with MULTI)
 WHERE.append(os.path.join(OUT, 'SMHT', 'mods'))     # the same with SMP_TEST
 WHERE.append(os.path.join(OUT, 'MN2', 'mods'))      # morph-names 0.2 (MRB 2's page)
+WHERE.append(os.path.join(OUT, 'HF1', 'mods'))      # lfo-dejavu 0.4 and boot-mark 0.7 (0.7.1)
+WHERE.append(os.path.join(OUT, 'SMJ', 'mods'))      # sample-store 1.4 (the shared library), sample-machine 1.4 (a sample lock's first move)
+WHERE.append(os.path.join(OUT, 'SMJT', 'mods'))     # the same with SMP_TEST
 log = T.log
 
 
@@ -343,7 +349,7 @@ def mod_files(checks, stab=False, first=()):
         '%s %s (%s)' % (k, v[0], os.path.relpath(v[1], ROOT)) for k, v in out.items())] = (
         set(out) == set(BASE) | {m for v in FX_MODS.values() for m in v} | {SF_KNOB} | ({'stability'} | set(VT_MODS) if stab else set()) | (
             {'delay-wow'} if {'DW1', 'DW2'} & set(first) else set()) | ({'dsp-fault'} if {'DX1', 'DX2', 'DX3'} & set(first) else set()) | (
-            {'drive-type'} if {'DT1', 'DT2', 'DT3'} & set(first) else set()) | ({'screensaver'} if {'SS1', 'SS2'} & set(first) else set()) | (set(SM_MODS) if {('SM2', SM_MODS), ('SM4', SM_MODS), ('SM5', SM_MODS), ('SM6', SM_MODS), ('SM7', SM_MODS), ('SM8', SM_MODS), ('SM9', SM_MODS), ('SMA', SM_MODS), ('SMB', SM_MODS), ('SMC', SM_MODS), ('SMD', SM_MODS), ('SMDT', SM_MODS), ('TTM', SM_MODS), ('TTMT', SM_MODS), ('MSA', SM_MODS), ('MSAT', SM_MODS), ('SME', SM_MODS), ('SMET', SM_MODS), ('SMF', SM_MODS), ('SMFT', SM_MODS), ('SMG', SM_MODS), ('SMGT', SM_MODS), ('SMH', SM_MODS), ('SMHT', SM_MODS)} & set(first) else set()))
+            {'drive-type'} if {'DT1', 'DT2', 'DT3'} & set(first) else set()) | ({'screensaver'} if {'SS1', 'SS2'} & set(first) else set()) | (set(SM_MODS) if {('SM2', SM_MODS), ('SM4', SM_MODS), ('SM5', SM_MODS), ('SM6', SM_MODS), ('SM7', SM_MODS), ('SM8', SM_MODS), ('SM9', SM_MODS), ('SMA', SM_MODS), ('SMB', SM_MODS), ('SMC', SM_MODS), ('SMD', SM_MODS), ('SMDT', SM_MODS), ('TTM', SM_MODS), ('TTMT', SM_MODS), ('MSA', SM_MODS), ('MSAT', SM_MODS), ('SME', SM_MODS), ('SMET', SM_MODS), ('SMF', SM_MODS), ('SMFT', SM_MODS), ('SMG', SM_MODS), ('SMGT', SM_MODS), ('SMH', SM_MODS), ('SMHT', SM_MODS), ('SMJ', SM_MODS), ('SMJT', SM_MODS)} & set(first) else set()))
     return out
 
 

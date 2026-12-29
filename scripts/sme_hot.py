@@ -9,6 +9,7 @@ RAM image, and every other mod's variables moved to their new addresses by their
 """
 import json
 import os
+import re
 import struct
 
 from unicorn import m68k_const as K
@@ -60,6 +61,19 @@ def install(uc, name, pc, skip=None):
             uc.mem_write(0x47d00000 + 0x3c * (0x156 + q), row[4:0x40])
             q += 1
         assert q in (7, 12), q
+    # what the OS built at power-on may hold addresses of the mods' functions, and they have moved: SETTINGS > SYSTEM > USB CONFIG's row has usb-multi's four
+    # (found 29 Dec 2026: YES on it ran into other code). Every such word outside the mods' own memory gets the new address
+    moved = {v: mn[k] for k, v in mo.items() if ':' in k and k in mn and mn[k] != v and lo['ddr'][0] <= v < lo['bss'][0]}
+    held = 0
+    for first, last, _ in uc.mem_regions():
+        for q in range(max(first, 0x40400000), min(last + 1, 0x46800000), 0x400000):
+            d = bytes(uc.mem_read(q, min(0x400000, min(last + 1, 0x46800000) - q)))
+            for x in re.finditer(rb'\x47[\xe0-\xef]', d):
+                if not x.start() & 3 and len(d) - x.start() >= 4:
+                    w = moved.get(struct.unpack_from('>I', d, x.start())[0])
+                    if w:
+                        uc.mem_write(q + x.start(), struct.pack('>I', w))
+                        held += 1
     # sample-store starts as at power-on: its task made anew and its library read from the +Drive. The old task slept on a semaphore
     # that is gone with the old variables, so nothing in the kernel names it any more. The machine goes on in a few instructions of
     # ours that call smps_card_ready(0) and return to where it was, every register and flag as they were
@@ -68,5 +82,5 @@ def install(uc, name, pc, skip=None):
     uc.mem_write(stub, bytes.fromhex('4fefffc4' '48d77fff' '40c0' '2f00' '42a7' '4eb9') + struct.pack('>I', mn['smps_card_ready'])
                  + bytes.fromhex('588f' '201f' '46c0' '4cd77fff' '4fef003c' '4ef9') + struct.pack('>I', pc))
     uc.reg_write(K.UC_M68K_REG_PC, stub)
-    print('[hot] %d bytes of the OS, %d variables kept, the store starts anew' % (n, len(keep)), flush=True)
+    print('[hot] %d bytes of the OS, %d variables kept, %d addresses of functions moved, the store starts anew' % (n, len(keep), held), flush=True)
     return stub

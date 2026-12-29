@@ -361,3 +361,12 @@ For MULTI (notes/MSM1 section 11); in the test build MS02. What changed against 
 | the project a list is saved under | looked at between loads | before every transaction and all through a load: the OS names a project's slot only some time after it has given us its list [verified in digikit]; until then it is saved as no project's (slot -2), and a power-on then reads the list from the project's file |
 
 **[inferred]** 1.1 and 1.2 have that last gap as well, but small: a slot changed while a project loads came back to the look between two loads. No loss was seen on the unit.
+
+## 16. The list with a trig held: the first move locked the old sample (29 December 2026) [verified in digikit]
+
+In 0.6.0 and 0.7.0; mended in sample-machine 1.4 (0.7.1), for SAMPLER and MULTI.
+
+- **What happened:** a trig held on a step without a SAMP lock, one move in the list (a click of the knob, or an arrow key). The list said "LOCKED TO THE STEP" with the bar on the next slot, but the step had a lock with the track's own sample. The second move put it right.
+- **Why:** Elektron's handler of a turn, on a step without the lock, only makes it, with the value the track has (notes/SF02 section 1, "Lock set"). `smp_set` gave it one turn; now it turns a second time if the shown value is not the wanted one yet.
+- **Still open:** several trigs held, some with a lock and some without. The value shown is the locked step's, so the second turn is not made, and those without get the track's sample.
+- **The tests had missed it:** the stand-in for Elektron's turn in `scripts/sme_page.py` set the lock at once. It does as Elektron's now: `sme_page.py` and `mu_page.py` fail on 1.3 and pass on 1.4. In the whole OS: `CLOCK= scripts/hot_walk.sh NAME smp-lock` and `smp-lock-multi`.

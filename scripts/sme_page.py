@@ -68,7 +68,9 @@ class Page:
 
     def _turn(self):
         d = struct.unpack('>i', bytes(self.uc.mem_read(self.r.cf.mp['smp_force'], 4)))[0]
-        if d:
+        if d and self.held and not self.made:       # Elektron's: the first turn on a step without the lock only makes it, with the track's value
+            self.made = True
+        elif d:
             self.vals[3] = max(0, min(0x7f07 if self.type == 5 else 0x7f08, self.vals[3] + d))
         else:
             self.passed.append('turn')
@@ -78,7 +80,10 @@ class Page:
         self.passed.append('key')
         self.uc.reg_write(K.UC_M68K_REG_D0, 0)
 
+    made = False                    # the held trig's step has the lock
+
     def turn(self, clicks, knob=4):
+        self.made = self.made and bool(self.held)
         self.clicks = clicks
         self.uc.mem_write(EV, struct.pack('>5i', 0, 0, 0, knob, clicks) + bytes(4))
         self.r.cf.call('smp_enc', VIEW, EV)

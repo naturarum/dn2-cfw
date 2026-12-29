@@ -43,7 +43,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 CASES = ('play', 'preempt', 'crowd', 'store', 'refuse', 'choice', 'project', 'loader', 'cut1', 'cut2', 'back', 'tables', 'listen', 'asks', 'during', 'during2', 'samename', 'cutload', 'words')         # crowd and listen: a sound memory of 1 MB
-BUILD = os.environ.get('SM_UNIT_BUILD', 'SMHT')
+BUILD = os.environ.get('SM_UNIT_BUILD', 'SMJT')
 sys.path[:0] = [HERE, os.path.join(ROOT, 'tools/dspsplice')]
 sys.dont_write_bytecode = True
 fails = []
@@ -894,7 +894,8 @@ def listen():
         r.settle()
     sent = sum(4 * x[3] for x in r.dsp.log[n0:] if x[0] == 'cmd' and x[1] == 4 and x[2] != 2)
     check('what cannot fit throws nothing out', before[MULTI + 1] == (huge, 'noroom') and sum(x == 'loaded' for _, x in before.values()) == 12 and has_guest(r, small) and sent == 0 and r.slots() == before,
-          (sent, before[MULTI + 1]))
+          dict(sent=sent, huge=before[MULTI + 1], loaded=sum(x == 'loaded' for _, x in before.values()), guest=has_guest(r, small), same=r.slots() == before,
+               lost={k: (x, r.slots().get(k)) for k, x in before.items() if r.slots().get(k) != x or x[1] != 'loaded'}))
     r.cf.call('sms_hear', -1, 0, 0)
     r.assign((MULTI + 1, 0))
     # a sample that is listened to, and a slot that fits only without it: the slot has it, and the loader comes to rest
@@ -1286,10 +1287,10 @@ def words():
 def main():
     global R, SU, VS
     if len(sys.argv) > 1 and sys.argv[1] in ('listen', 'crowd'):         # they fill a sound memory of 1 MB: scripts/mu_build.py's SMHU, not SMH or SMHT
-        if os.environ.get('SM_UNIT_BUILD') in ('SMH', 'SMHT'):
+        if os.environ.get('SM_UNIT_BUILD') in ('SMH', 'SMHT', 'SMJ', 'SMJT'):
             print('SKIP: needs the build with 1 MB of sound memory; leave SM_UNIT_BUILD unset')
             return 1
-        os.environ.setdefault('SM_UNIT_BUILD', 'SMHU')
+        os.environ.setdefault('SM_UNIT_BUILD', 'SMJU')
     if len(sys.argv) > 1 and (sys.argv[1] in CASES or sys.argv[1] == 'back12'):
         import sme_rig as R_
         import sme_unit as SU_
@@ -1311,7 +1312,7 @@ def main():
         t = time.time()
         with open(os.path.join(out, 'mu-' + c + '.log'), 'w') as f:
             try:
-                rc = subprocess.run([sys.executable, os.path.abspath(__file__), c], cwd=os.path.join(ROOT, 'vendor/digikit'), stdout=f, stderr=subprocess.STDOUT, timeout=400).returncode
+                rc = subprocess.run(['uv', 'run', 'python', os.path.abspath(__file__), c], cwd=os.path.join(ROOT, 'vendor/digikit'), stdout=f, stderr=subprocess.STDOUT, timeout=400).returncode
             except subprocess.TimeoutExpired:
                 rc = 'timeout'
         return c, rc, time.time() - t
