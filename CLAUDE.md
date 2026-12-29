@@ -47,6 +47,10 @@ into a tracked file. If `CLAUDE.local.md` exists, read it too; it holds what sta
 - DSP code and hot data go only where our own code already ran on the unit (`PROVEN` in `tools/dspsplice/build.py`).
   A new place gets a small probe build first. The emulators cannot show this kind of failure.
 - Never `0x315f8c-0x318000`. Leave at least 72 bytes between the end of a code region and data after it.
+- **Code in L1 blocks 1 and 2 (our regions c1 to c5) never reads or writes L2 or DDR:** the data caches live there, the manual forbids it (PRM 8-2), and
+  instructions get lost (notes/MR04 section 16). Whatever touches DDR runs from L2 (places C to F). `tools/dspsplice/blockrule.py NAME` checks it.
+- Only hand-written loops touch the DSP's outer memory (DDR), and only for delay lines and samples. Pointers, filter states, tables and everything compiled code
+  uses lie in L1: accesses to such data in DDR raised false alarms that derail the core (notes/MR04 section 12; `tools/dspsplice/missflow.py` checks it).
 - DSP load: a few points above Elektron's own, never near 90 %, measured on the unit.
 
 **Other people's work**
@@ -70,12 +74,17 @@ venv/bin/python scripts/pack_build.py NAME           # the whole file: mods + DS
 scripts/pack_brickcheck.sh -q NAME                   # quick brick check; without -q the full run
 scripts/pack-emu.sh NAME ladder                      # boot it in the emulator (the slow part), then:
 scripts/pack-emu.sh NAME run t63b_live SCRIPT        # walk through its screens
+scripts/hot_walk.sh NAME SCRIPT                      # the same on an earlier boot (sme_boot.py NAME CARD), with the build as it is now
+python3 scripts/tidy_out.py                          # out/ has grown: lists what can be made again (--trash moves it)
 ```
 
 - A build is a **name** (`STAB` or `PROBES` in `pack_build.py`: its DSP recipe, its mods, their link records). Every mod
   and DSP section is pinned by sha256, so a build can be made again byte for byte.
 - DSP changes: run the routine alone in sharcvm against a reference first, then the image checks
-  (`tools/dspsplice/verify_*.py`), then the encoding audit (`audit.py`).
+  (`tools/dspsplice/verify_*.py`), then the encoding audit (`audit.py`) and the chip's own rules (`legal.py`:
+  sharcvm runs code that the chip does not). `startcode.py NAME REF` lists the start-up code that is new or has moved against
+  an engine that starts on the unit: a stop in there is silent and leaves no record, so keep the list near empty.
+- What a DSP change costs: `tools/sharcvm/cycles.py ENGINE SCENE` (cycles by module and function, about three points off the unit at most so far).
 - Hand over in `out/device-tests/<group>/<name>/` with the `.syx`, `SHA256SUMS` and `TESTS.md`, and add a row to
   `INDEX.md`. When the owner has played it, write the result there and in the note.
 - Names: DW + two digits = daily and release builds, SM = sampler, T = drive tests, JN = trial joins (never for the unit).

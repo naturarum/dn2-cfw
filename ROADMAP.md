@@ -7,38 +7,34 @@ This file holds goals, state and plans. Findings go in `notes/`, the running log
 **For agents:** keep "Now" true: change it in the same sitting as a build is played, a decision is made or a plan changes.
 Ask the owner before any public action: pushes, releases, forks, issues, pull requests.
 
-## Now (24 December 2026)
+## Now (29 Dec 2026)
 
 | | |
 |---|---|
-| **Released** | Digiwerk **0.6.0** (24 Dec), one build, DW07 |
-| **On the unit** | **DW07** |
-| **Next** | **0.7**: a multi-sample machine and a time-stretch machine, in study and first test builds |
+| **Released** | Digiwerk **0.7.0** (29 Dec), one build, DW70 |
+| **On the unit** | **DW70** |
+| **Next** | not decided. In study: a time-stretch machine, a granular machine, wavetables of one's own, a six-operator FM machine, changing patterns at once |
 
-**What 0.6.0 is** (the owner, 22 Dec: the drive waited for the sampler, and both went out as one build)
+**What 0.7.0 is** (the owner, 28 Dec: the new storage, the new reverb and one new machine)
 
 | part | where |
 |---|---|
-| Track drive before the filter: TUBE (ours) and FOLD (FM Drum's fold) | notes/DRV7, DRV8, DRV9 |
-| WOW in two halves on the delay | notes/WOW01 |
-| SAMPLER machine: mono, 64 slots, one page like the Digitakt's, playheads, sample list | notes/SMP1 to SMP13 |
-| Sample Library, the web page beside the patcher | tools/patcher/web/library.html |
-| Screensaver: a sine that folds and unfolds, from 15 minutes, black at 60 | notes/SCR1 |
-| All of it in one build, `7014b16e2652` | notes/JN1 |
+| MULTI, the multi-sample machine: keys, velocity layers, round robin, chance, loops | notes/MSM1 |
+| Samples stored on the +Drive in folders; 1,016 sample slots and 127 multi-sample slots for every project, saved in its file | notes/SMP14, SMP15, SMP16 |
+| Sample Library: samples and multi-samples side by side, the project's slots, an editor for multi-samples | tools/patcher/web/drive.html, notes/MSM1 section 12 |
+| Three reverbs in MRB's place: ROOM, HALL and SPRING | notes/MR04 |
+| SAMPLER's loops at their full length | notes/SMP16 section 13 |
+| The screensaver with the name | notes/SCR1 section 6 |
+| All of it in one build, `58115bf9135e` | `STAB['DW70']` in scripts/pack_build.py |
 
-**How it was checked:** the full brick check, 12 of 12. On the unit from 22 to 24 Dec: DW7T (its twin that answers test messages) for the load, at most
-67 %; DW07 for the sound, the screensaver, new samples sent from the page, and a library filled as far as it goes, which loads at power-on
-and plays. DW07, its sound engine and its six changed mods build from the published sources byte for byte.
+**How it was checked:** the full brick check, 12 of 12. DW70 is MS05 (played on 29 Dec) without its test parts and with the new screensaver. On the unit: MS03, an hour of jamming with MULTI,
+SAMPLER and the effects; MS05, the new reverb beside a second copy of itself, compared bit by bit over 421,712 blocks without one difference; the load at most 75 %; DW70 itself on 29 Dec 2026, with the library page: samples sent, a multi-sample built, changed and undone, 25 MB read back in 68 s. DW70, its
+sound engine and its changed mods build from the published sources byte for byte.
 
-**Decided:** SAMPLER's machine number stays 5 (the owner in the sampler session, 22 Dec; notes/SMP13 section 5).
+**Found on the way, and worth knowing for anyone who writes code for this chip:** no code belongs in L1 blocks 1 and 2 while the data caches are on (the manual's PRM 8-2); behind a read of outer
+memory such code loses an instruction now and then (notes/MR04 section 16). `tools/dspsplice/blockrule.py` finds it.
 
-**0.7** (the owner, 24 Dec): the multi-sample machine and the time-stretch machine, each to be studied, then built up to a test build.
-Whether and when they come out is the owner's decision.
-
-**Not decided:** what else goes into 0.7. An idea of the owner's, 23 Dec: an animation on the Digitone while it receives samples (PUT already
-brings a sample's outline before its sound, so its waveform could draw itself on SAMPLER's page; not studied; not in 0.6.0, which is
-frozen as DW07). How builds are named from 0.7 on: the owner wants one code per release candidate, in step with the
-releases (they would have liked DW02 for 0.6; DW07 stays).
+**How builds are named from 0.7 on:** the version's digits, 0.7.0 is DW70, one code for a release candidate until it is released.
 
 ## Road to 1.0
 
@@ -50,8 +46,8 @@ Digitone. Features are done right or not at all. The owner sets the dates.
 | 1 | The large sample memory, proven on the unit | done (SM02 to SM06) |
 | 2 | The fast link and the store on the +Drive | done (SM05 to SM08) |
 | 3 | The single-sample machine, complete | released in 0.6.0 (SAMPLER) |
-| 4 | The multi-sample machine: one sound from many samples, and each key its own sample | the study started 24 Dec, for 0.7 |
-| 5 | Time stretch, its own machine | the study started 24 Dec, for 0.7 |
+| 4 | The multi-sample machine: one sound from many samples, and each key its own sample | released in 0.7.0 (MULTI) |
+| 5 | Time stretch, its own machine | in study |
 | 6 | More effects and ideas after the Tonverk, one at a time | the stereo filter was the first (0.5.0) |
 | 1.0 | A stability round on a fixed feature list. From here on, an existing sound never plays differently | |
 
@@ -61,7 +57,7 @@ Digitone. Features are done right or not at all. The owner sets the dates.
   share upstream; the reports C0 to C8 at the end of this file.
 - **Parked by the owner, can wait until after the sampler:** microtonal scales, trig slides (built and tested as TS02,
   notes/T2.9), the ping-pong sequencer, a 6-operator FM machine, FX track modulation.
-- **Parked for technical reasons:** the spring reverb (stops the DSP, cause not found, notes/SP02); the three-head tape
+- **Parked for technical reasons:** the three-head tape
   echo (ran on the unit; all our effects together need more DSP code room than is proven, R1.13).
 - **Dropped:** swapping or narrowing the filter's SPRD (notes/SF02); a confirm step on reload; merging with dn2mk2
   (notes/FUS1).
@@ -76,6 +72,7 @@ Digitone. Features are done right or not at all. The owner sets the dates.
 | 0.3.0 | 4 Nov | multitrack USB audio, eight builds, the web patcher |
 | 0.5.0 | 10 Dec | one build (DW01): the morphing reverb, the stereo filter, WOW, vitel2's three mods, the start-up animation |
 | 0.6.0 | 24 Dec | one build (DW07): SAMPLER and its library page, the TUBE and FOLD overdrives, WOW's random half, the screensaver |
+| 0.7.0 | 29 Dec | one build (DW70): MULTI, samples on the +Drive with slots for every project, three new reverbs, the new library page |
 
 There was no 0.4: its round of builds led to 0.5.0.
 
@@ -83,13 +80,13 @@ There was no 0.4: its round of builds led to 0.5.0.
 
 | id | goal | status |
 |---|---|---|
-| G1 | A new reverb | released: MRB, the morphing reverb (0.5.0) |
+| G1 | A new reverb | released: MRB, the morphing reverb (0.5.0); since 0.7.0 three reverbs: a room, a hall, a spring |
 | G2 | A new delay | Elektron's delay with WOW (0.5.0); the tape echo is parked |
 | G3 | A new effect in the chorus slot | released: FLNG, the flanger (0.1.0) |
 | G4 | MIDI machine: more than 4 voices | studied (notes/T2.1), not started |
 | G5 | MIDI machine: arpeggiator | released (0.2.0) |
 | G6 | CPU monitor | not started on the unit's screen |
-| G7 | New synth machines | SAMPLE held on the unit, goes into 0.6 |
+| G7 | New synth machines | released: SAMPLER (0.6.0), MULTI (0.7.0) |
 | G8 | New filter machines | MULTI-MODE in stereo released (0.5.0); no new machine yet |
 | G9 | 3-band master compressor | released (0.1.0) |
 | G10 | More synth voices, for example 32 instead of 16 (not more tracks), up to where the DSP's CPU runs out | not started |

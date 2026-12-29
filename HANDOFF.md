@@ -394,3 +394,13 @@ Tests: test.mjs and test_library.mjs pass, the page's actions tried by hand in t
 The last check: the library, filled as far as it goes, loaded at power-on on the owner's Digitone ("albeit slowly") and plays. The owner:
 "publish 0.6!!!". Published: the elekloader fork's branch `dn2-1.12` (cc78cbc), this repository from a release branch on the public `main`, the tag and release v0.6.0 without files, and the patcher with the
 Sample Library page on gh-pages (naturarum.dev/digiwerk passes it through).
+
+## 2026-12-25 to 29 Dec 2026: 0.7.0
+
+- **The storage** (25 to 27 Dec, notes/SMP16): samples on the +Drive in folders, 1,016 slots for every project in its own file, a journal for power cuts, 0.6's library taken over where it lies. Test builds SM12 and DW08.
+- **The reverb** (27 to 29 Dec, notes/MR04): the owner wanted a bigger change. Three reverbs on a switch, written by hand for the sound processor. RV02 to RV05 and MS02 stopped or raised alarms on the unit, MS04 crackled. The cause,
+  found by taking a recording of the reverb's own USB channels apart: our code lay in L1 blocks that hold the data caches. The manual forbids it (PRM 8-2); an instruction gets lost behind a cache miss. With the loops in L2 (MS05)
+  it is clean: two copies side by side, 421,712 blocks, not one sample different. Every test build's story is in the note.
+- **MULTI** (24 to 28 Dec, notes/MSM1): the multi-sample machine, first on 0.6's storage (MS01, never played), then on the new one (MS02 to MS05). On the unit since 28 Dec.
+- **The library page** (28 and 29 Dec, notes/MSM1 section 12): samples and multi-samples side by side, the project's slots as maps, where a sound is on the Digitone, an editor for multi-samples. A second reviewer went over everything it writes.
+- **DW70** (29 Dec 2026): the release candidate, played and released. Tests: `tools/patcher/web/test_*.mjs`, `test_drive_page.js` in a browser, `scripts/mu_unit.py`, `sme_unit.py`, `tools/dspsplice/verify_join.py MS5A`, `verify_mrb2.py RC9G`, `blockrule.py MS5A`.

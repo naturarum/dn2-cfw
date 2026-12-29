@@ -169,6 +169,8 @@ below. For each one: who made it, its licence, and what we use from it.
 
 - **What:** the Digitone II and its OS. The bands of CMP3 follow Elektron's master compressor, as we measured it in
   their code. In every build, the FX slots left to Elektron run Elektron's own effects, taken from your own OS file.
+- **Facts only.** The Tonverk's manual: which parts of an SFZ file a multi-sample needs. Sample Library reads these and a
+  few more.
 - Elektron and Digitone are trademarks of Elektron Music Machines. Digiwerk is not made or supported by Elektron.
 
 ### The Modwerk community
