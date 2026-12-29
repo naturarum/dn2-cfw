@@ -906,6 +906,13 @@ export class Library {
         return this.freeSlots(first, count, reserved);
     }
 
+    // what the library's own sounds take on the +Drive, each in whole places of 8 kB as the store has them
+    driveBytes() {
+        let b = 0;
+        for (const e of this.samples.values()) b += Math.ceil(extentOf(e.frames) / PLACE) * PLACE;
+        return b;
+    }
+
     // the sound memory the project takes once `pairs` ([n, number]) are done: a sample in several slots counts once
     soundBytes(pairs = []) {
         const now = new Map(this.slots.filter(x => x.used && x.number).map(x => [x.n, x.number]));

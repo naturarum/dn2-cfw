@@ -31,6 +31,7 @@
 .state .bar { grid-column: 1 / -1; height: 4px; background: var(--map-free); display: flex; overflow: hidden; }
 .state .bar i { height: 100%; width: 0; background: var(--text); }
 .state .bar i.wait { background: var(--accent); }
+.state small { grid-column: 1 / -1; font-size: 12px; }
 .state .btn { padding: 4px 12px; margin-top: -3px; }
 
 /* the two sides */

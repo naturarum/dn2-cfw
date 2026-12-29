@@ -18,7 +18,7 @@ const placeOf = frames => Math.ceil(extentOf(frames) / PLACE) * PLACE;
 const READS = new Set([CMD.LIB, CMD.FOLDERS, CMD.SLOTS, CMD.SLOT, CMD.OUTLINE, CMD.READ]);
 
 export class FakeDrive {
-    // opt: { version, held, unread (ms until the library is read), totalBytes, loadSpeed (bytes a ms), pieceMs, faults, now }
+    // opt: { version, held, unread (ms until the library is read), totalBytes, others (bytes of other firmwares' samples), loadSpeed (bytes a ms), pieceMs, faults, now }
     constructor(opt = {}) {
         this.version = opt.version === undefined ? VERSION : opt.version;
         this.samples = new Map();           // number -> { kind, folder, sector, frames, hz, rateBits, sum, id, name, birth, beats, outline, data }
@@ -28,8 +28,8 @@ export class FakeDrive {
         this.project = { slot: -1, name: 'NEW PROJECT' };
         this.revLib = 1; this.revSlots = 1; this.generation = 1;
         this.nextNumber = 1; this.nextBirth = 1; this.nextSector = 0x8c0000;
-        this.totalBytes = opt.totalBytes || 20053139456;
-        this.usedBytes = 0;
+        this.totalBytes = opt.totalBytes || 18979225600;        // 0.7.1's
+        this.usedBytes = Math.ceil((opt.others || 0) / PLACE) * PLACE;
         this.loadSpeed = opt.loadSpeed || 20000;
         this.pieceMs = opt.pieceMs || 4;
         this.held = !!opt.held;

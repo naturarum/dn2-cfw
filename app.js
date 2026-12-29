@@ -279,7 +279,7 @@ function hero() {
             h('div', { class: 'caption caps', text: 'Power-on: the start-up animation' })),
         h('div', { class: 'hero-text' },
             h('div', { class: 'kicker caps' }, marker(2, '#ff781f'), 'Custom firmware for the Digitone II'),
-            h('h1', { text: `Digiwerk ${screens.version.split('.').slice(0, 2).join('.')}` }),
+            h('h1', { text: `Digiwerk ${screens.version.replace(/\.0$/, '')}` }),
             h('p', { class: 'sub', text: 'New: MULTI plays multi-samples.' }),
             h('p', { class: 'lede' }, 'A piano, a drum kit, a choir: many recordings on one keyboard, as a machine for any synth ' +
                 'track. Use an SFZ pack, or build your own in the browser with ', h('a', { href: 'library.html' }, 'Sample Library'), '.'),
@@ -523,8 +523,8 @@ function renderGet() {
         step('02', st.made ? 'Download it' : 'Drop it here', st.saved, false, drop),
         step('03', 'Send it to your Digitone', false, !st.saved,
             h('ol', {}, send.map((s, i) => h('li', {}, h('b', { text: String(i + 1) }), h('span', { text: s })))),
-            h('p', { class: 'grey', text: "Samples from dn2mk2, RIFT or Wishes on this Digitone? Keep their sound files: past about 800 MB, " +
-                "their library and Digiwerk's overwrite each other." }),
+            h('p', { class: 'grey', text: "Samples from dn2mk2, RIFT or Wishes on this Digitone? They stay: since 0.7.1 Digiwerk's " +
+                'samples lie beside them, in the library these firmwares share.' }),
             h('div', { class: 'grow' }),
             h('div', { class: 'buttons' },
                 h('a', { class: 'btn', href: TRANSFER_PAGE, target: '_blank', rel: 'noopener' }, 'Get Transfer'))),

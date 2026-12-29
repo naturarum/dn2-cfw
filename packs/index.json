@@ -1,8 +1,8 @@
 {
  "packs": [
   {
-   "id": "DW70",
-   "title": "Digiwerk 0.7",
+   "id": "DW71",
+   "title": "Digiwerk 0.7.1",
    "description": "MULTI, SAMPLER and their library, three reverbs, TUBE and FOLD overdrives, 3-band compressor, flanger, WOW, stereo filter and the base mods, in one build.",
    "record": "Brick check 12 of 12 · tested on a Digitone II, 29 Dec 2026",
    "tested_on_unit": "29 Dec 2026",
@@ -25,10 +25,10 @@
     "usb",
     "saver"
    ],
-   "build_sha256": "58115bf9135ec6b2fce8544e44a61b7a4b36d49f524c8210ef87038ff5bbd87e",
+   "build_sha256": "1f2f9220250c1dd7ad22be2ed4e06eff8767ea0ac9655d44c6c78cf10072a5b1",
    "stock_sha256": "7e5b8a733d4ab1fdf7e5d22757f7d8eddaa3cbf71d0858874a791844c02ceb35",
-   "pack_sha256": "06b929e89318670947e99332a6da38c48d11b0e24639bfda183b618b984e5d2e",
-   "pack_bytes": 1340337,
+   "pack_sha256": "40c063f7f5a56e14bccb082795214642397dd0ac9e86a4c2bb9de8bf5ad865dc",
+   "pack_bytes": 1356757,
    "dsp_code_bytes": -1
   }
  ]
