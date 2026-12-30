@@ -15,6 +15,7 @@ import * as P from './packfiles.js';
 import { pickZone, keyName, noteInName, zonesOfNames } from './msmsfz.js';
 import { List, SlotMap } from './drivelist.js';
 import { Edit, editOfDraft, editOfZones, soundFrames } from './packedit.js';
+import { fastChannel } from './drivefast.js';
 import { Editor, drawShape, drawOutline, shapeOf } from './multiedit.js';
 
 const params = new URLSearchParams(location.search), DEMO = params.has('demo');
@@ -150,6 +151,7 @@ async function connect() {
 }
 
 const isDigitone = p => /digitone/i.test(p.name || '');
+const fast = fastChannel({ conn, link: midiLink, isDigitone, say: sayUnit, after: $('connect'), sending: () => uploads.length > 0 });       // drivefast.js
 
 async function choosePort(mine) {
     const outs = [...conn.midi.outputs.values()].filter(p => p.state !== 'disconnected'), ins = [...conn.midi.inputs.values()].filter(p => p.state !== 'disconnected');
@@ -176,6 +178,7 @@ async function choosePort(mine) {
 }
 
 function portsChanged() {
+    if (fast.moving()) return;              // it changes its USB mode and comes back
     const all = [...conn.midi.outputs.values(), ...conn.midi.inputs.values()], here = p => p && all.some(q => q.id === p.id && q.state === 'connected');
     if (conn.ready && (!here(conn.out) || !here(conn.inp))) {
         lose('The Digitone was disconnected. Connect it again to go on. Files that wait are kept.');
@@ -216,6 +219,7 @@ async function attach(link, mine) {
             render();
             wasBusy = true;                     // it may have loaded its samples while the library was read
         });
+        fast.attached(port);
         announce(`Connected. Project ${projectTitle()}, ${saying([...lib.samples.keys()]) || 'nothing'} on the +Drive.`);
         pump();
         editor.fetchAll();
@@ -225,6 +229,7 @@ async function attach(link, mine) {
 }
 
 function lose(text) {
+    fast.lost();
     if (conn.port) conn.port.close();
     conn.ready = false;
     conn.port = null;
@@ -1430,7 +1435,7 @@ async function deliver(job, port) {
     const twin = job.twin, folder = twin ? (lib.folders.has(twin.folder) ? twin.folder : 0) : await folderFor(job), p = { ...await soundOf(job), name: twin ? twin.name : job.name };
     if (signal.aborted) throw new D.LibError('Cancelled.', 'cancel');
     const e = await D.putSample(port, p, folder, x => { say(`Sending ${p.name}: ${D.sizeText(x.done)} of ${D.sizeText(x.total)}`, x.done / x.total); panelNow(); }, {
-        signal, resume: job.resume, onOpen: n => { job.resume = { number: n }; job.ended = false; },
+        signal, resume: job.resume, fast: job.resume ? undefined : await fast.ready(), onOpen: n => { job.resume = { number: n }; job.ended = false; },
         // its last step changes the library: in the lane, and the model follows at once
         gate: f => lane(async () => {
             job.ended = true;                                       // from here on it may be there, whatever is heard of it
