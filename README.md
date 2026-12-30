@@ -15,14 +15,17 @@ the Digitone over USB.
 Also new in 0.7: samples lie on the +Drive in folders, and every project has 1,016 slots for them, for **SAMPLER**, the
 machine that plays your own samples; and three new reverbs, a room, a hall and a spring.
 
+**Multitrack USB audio:** every track comes out on its own pair of channels, together with the main mix, the effects'
+returns and the audio inputs, 42 inputs on the computer in all. The Digitone is a class-compliant audio device then: no
+driver to install.
+
 The rest of the build: two track overdrives, TUBE and FOLD (Elektron's FM Drum wavefolder, for any track), a 3-band master
 compressor, a flanger that reaches from a phaser-like sweep to a chorus, a tape-like WOW on Elektron's delay, a stereo
 version of the MULTI-MODE filter, LFO waves that play looping random melodies (one of them in the track's key), more
-arpeggiator modes, among them a Turing Machine loop, the arpeggiator on MIDI tracks, and multitrack USB audio: every track
-on its own pair of inputs, with no driver.
+arpeggiator modes, among them a Turing Machine loop, and the arpeggiator on MIDI tracks.
 
-You make it yourself: Digiwerk Patcher turns Elektron's own OS 1.12 file into Digiwerk in your browser, and you send it
-to the Digitone with Elektron Transfer. No Elektron firmware is shared here.
+You make it yourself: Digiwerk Patcher turns Elektron's own OS 1.12 file into Digiwerk in your browser and sends it to
+the Digitone over USB. You can also send it with Elektron Transfer. No Elektron firmware is shared here.
 
 <h3 align="center"><a href="https://naturarum.github.io/dn2-cfw/">Make Digiwerk in the browser →</a></h3>
 <p align="center">Nothing to install, and nothing is uploaded. Then follow the <a href="#install">install steps</a>.</p>
@@ -85,6 +88,22 @@ which knob brings them up. Drop a folder or an SFZ pack for a multi-sample, or b
 their edges over more keys, put a soft and a hard one on the same key. Your files don't leave your computer except to go to
 the Digitone.
 
+### Multitrack USB audio
+
+Record all 16 tracks at once, each on its own channels. **USB MULTI/MIDI**, a fourth USB CONFIG choice (SETTINGS > SYSTEM >
+USB CONFIG), makes the Digitone a class-compliant USB audio device (USB Audio Class 2.0) with 42 inputs at 48 kHz and
+24 bits, no driver needed. We've used it with a Mac and with AUM on an iPhone. USB AUDIO/MIDI stays Elektron's stereo mode,
+and OVERBRIDGE and USB MIDI are unchanged.
+
+| USB MULTI/MIDI's inputs | what |
+|---|---|
+| 1-32 | the 16 tracks as stereo pairs: track 1 on 1-2, track 2 on 3-4, and so on to track 16 on 31-32 |
+| 33-34 | the main mix |
+| 35-36 | the delay slot's return |
+| 37-38 | the reverb slot's return |
+| 39-40 | the chorus slot's return |
+| 41-42 | the Digitone's audio inputs |
+
 ### The track overdrive
 
 **OD.TY** on the FX page picks the type, in place of Elektron's OD.RT, and **OVER** is the amount. Both types run before
@@ -135,7 +154,6 @@ kit from Elektron's OS opens with the crossovers at 30 Hz and 16 kHz: one full-b
 |---|---|---|
 | <img src="docs/identity/djvu.svg" width="104" alt="DJVU icon"> | **DJVU**<br>Déjà vu LFO | Nine new LFO waves after RAND. **DV-F** is a loop of random values. **DV-T** is the same loop, started again from its first value by every trig with LFO.T on. **PMAJ PMIN HIRA WTON DORI LYDI OCTA** play the DV-F loop, and when DEST is the machine's tuning they snap it to a scale: major and minor pentatonic, hirajoshi, whole-tone, dorian, lydian, octatonic. On these waves **MODE** (G) sets the loop's length (FREE 2, TRIG 4, HOLD 8, ONE 16, HALF 32 values) and **SPH** (F) how much it changes: 0 gives a new value at every step, 64 repeats the loop exactly, above 64 values swap places, and 127 swaps at every step. SPD, MULT, FADE and DEP work as always.<br><br>**Credit:** this is **Kári Garðarsson's Déjà vu LFO** from the Digitakt II ([digitakt-ii-research](https://github.com/karigardarsson/digitakt-ii-research)), brought to the Digitone II. The waves, their names and how they behave are Kári's design; Digiwerk's code is written anew for the Digitone II's LFOs. Kári's DV-F and DV-T follow the original Déjà vu LFO, **Bezronczek's** on the Syntakt ([Syntakt Firmware Workbench](https://github.com/Bezronczek/syntakt-firmware-workbench)). |
 | <img src="docs/identity/arp.svg" width="104" alt="ARP icon"> | **ARP**<br>arpeggiator modes | Three more modes after CYCL. **SHUF** plays every held note, in every octave of RANGE, once per cycle, in a new order each time. **RAND** plays a random one at each step. **TM** is a Turing Machine loop: hold one note and the arp plays a melody from it, one note per step of ARP LENGTH (1 to 16), from the notes of the track's scale (KEYBOARD SETUP) over the octaves of RANGE. **LOOP CHANGE** (E) sets how often a step takes a new note when the loop comes round to it: 0 locks the melody, 100 changes every step every time. In TM the step graph shows the loop's notes.<br><br>**ARP OFS IN SCALE** (SETTINGS > PERSONALIZE): ON makes the arp's step offsets move in steps of the track's scale instead of semitones, so an offset never leaves the key. |
-| <img src="docs/identity/usb.svg" width="104" alt="USB icon"> | **USB**<br>multitrack USB audio | A fourth USB CONFIG choice, **USB MULTI/MIDI** (SETTINGS > SYSTEM > USB CONFIG). With it the Digitone shows up as a class-compliant USB audio device (USB Audio Class 2.0) with 42 inputs at 48 kHz and 24 bits, no driver needed: every track arrives on its own stereo pair (table below). We've used it with a Mac and with AUM on an iPhone. USB AUDIO/MIDI stays Elektron's stereo mode, and OVERBRIDGE and USB MIDI are unchanged. |
 
 - **KEY, the LFO in the track's key.** A Déjà vu wave in the track's own key: the DV-F loop, snapped to the scale and
   root of the track's KEYBOARD SETUP. Whatever note the trig plays, the note you hear stays in the key, over the whole
@@ -153,40 +171,29 @@ kit from Elektron's OS opens with the crossovers at 30 Hz and 16 kHz: one full-b
   preset lock plays a preset-pool slot chosen by the LFO's wave; DEP sets how many of the filled slots are used, and
   the middle of the swing plays the track's own sound.
 - **MIDI LFO3** (by vitel2): a third LFO on MIDI tracks, **LFO (3/3)**, with the same controls as LFO1 and LFO2.
-- **The stability pack.** MIDI-track LFOs in FRE and TRG run after a new project without waiting for a note trig
-  (vitel2's fix), a song whose stored row count is out of range is read as having no rows instead of running past its
-  end, and the frame sent to the sound engine each block takes about a third of the time it did.
-- **The start-up animation.** After Elektron's logo screen: a bar draws DIGI over WERK and the version line, with a
-  wave underneath.
-- **The screensaver.** After 15 minutes without input, with the sequencer stopped, a sine wave folds and unfolds on the
-  dimmed screen, and the name shows in the calm between two rounds. 60 minutes after the last input the screen goes black, as on Elektron's OS. Any key or knob brings it
-  back.
-
-| USB MULTI/MIDI's inputs | what |
-|---|---|
-| 1-32 | the 16 tracks as stereo pairs: track 1 on 1-2, track 2 on 3-4, and so on to track 16 on 31-32 |
-| 33-34 | the main mix |
-| 35-36 | the delay slot's return |
-| 37-38 | the reverb slot's return |
-| 39-40 | the chorus slot's return |
-| 41-42 | the Digitone's audio inputs |
 
 ## Install
 
-You need a Digitone II, a USB cable, [Elektron Transfer](https://www.elektron.se/support-downloads/transfer), and a web
-browser.
+You need a Digitone II, a USB cable, a computer with Chrome, Edge or Brave, and
+[Elektron Transfer](https://www.elektron.se/support-downloads/transfer) for the backup. With another browser, Transfer
+also sends Digiwerk to the Digitone.
 
-1. **Back up** your projects and the +Drive with Elektron Transfer.
+1. **Back up** your projects and the +Drive with Elektron Transfer. Then close Transfer.
 2. **Open [Digiwerk Patcher](https://naturarum.github.io/dn2-cfw/)** in your browser. Nothing to install.
 3. **Get Elektron's OS 1.12.** On [Elektron's download page](https://elektron.se/support-downloads/digitone-ii)
    (the patcher's **OPEN DOWNLOAD PAGE** button opens it), download **Digitone II OS 1.12**. It arrives as
    `Digitone_II_OS1.12_dist.zip`. You don't need to unzip it. **Keep this .zip:** Elektron's page lists only the
    current OS, and you need this file to go back.
-4. **Drop the file** on the patcher (or click **CHOOSE FILE**). The patcher checks that it's Elektron's original file,
-   makes Digiwerk and gives you a **DOWNLOAD** button.
-5. **Send it to the Digitone.** Connect it over USB and open Transfer. Drag the file onto **Drop files here**, answer
-   **YES** on the Digitone and wait for **SUCCESS! REBOOTING**. The power-on screen shows the build's name at the top
-   right.
+4. **Drop the file** on the patcher (or click **CHOOSE FILE**). The patcher checks that it's Elektron's original file and
+   makes Digiwerk.
+5. **Send it to the Digitone.** Connect it over USB, switch it on and click **SEND OVER USB**. The patcher asks whether
+   your projects are backed up, finds the Digitone and sends Digiwerk to it. The Digitone then asks **UPGRADE OS NOW?**:
+   press **YES** on the Digitone. Nothing is written before that. Then leave it alone until it has restarted by itself:
+   don't switch it off, and don't send another file meanwhile. The patcher tells you when it answers again. The start-up
+   animation shows Digiwerk's version. (The power-on screen says 1.12, as with Elektron's OS.)
+
+   **Or with Elektron Transfer:** click **DOWNLOAD** in the patcher, open Transfer, drag the file onto **Drop files here**,
+   answer **YES** on the Digitone and wait for **SUCCESS! REBOOTING**.
 
 Keep the volume down the first time Digiwerk plays.
 
@@ -194,15 +201,17 @@ The full guide, with what every message means: [tools/patcher/README.md](tools/p
 
 ## Going back, and recovery
 
-- **Back to Elektron's OS:** send Elektron's `Digitone_II_OS1.12.syx` (it's inside the .zip) with Transfer, the same
-  way. If USB CONFIG is on USB MULTI/MIDI, pick one of Elektron's three choices first: Elektron's OS reads a saved
-  USB MULTI/MIDI as USB MIDI.
+- **Back to Elektron's OS:** drop Elektron's .zip on the patcher and choose **Send Elektron's OS 1.12 instead**, or send
+  the `Digitone_II_OS1.12.syx` inside the .zip with Transfer. If USB CONFIG is on USB MULTI/MIDI, pick one of Elektron's
+  three choices first: Elektron's OS reads a saved USB MULTI/MIDI as USB MIDI.
 - **If the Digitone doesn't start:** hold **FUNC** while you switch it on. The STARTUP menu appears. Press **TRIG 4**
   (OS UPGRADE). In Transfer, use **LEGACY OS UPGRADE mode** and send Elektron's `Digitone_II_OS1.12.syx` over a
   **DIN MIDI** cable (you need a MIDI interface with a DIN out). USB doesn't work in the STARTUP menu. It takes about
   13 minutes. We tested this on our own unit.
-- **If it stays on SUCCESS! REBOOTING** after a transfer and nothing responds, wait ten seconds, then switch it off
-  and on: by then the new OS is already written.
+- **If it stays on SUCCESS! REBOOTING** and nothing responds, wait ten seconds, then switch it off and on: by then the new
+  OS is already written.
+- **If sending over USB stops** (the cable came out, the page was closed) before you pressed YES: nothing was written, and
+  the Digitone keeps the OS it has. Send it again. If its screen still shows OS UPGRADE, press **NO** on it, then **YES**.
 - **A loud, steady tone** means Digiwerk's sound-engine code stopped. Switch off and on; if it comes back, send
   Elektron's OS and tell us what you were doing.
 - The STARTUP menu lives in the bootstrap, a part of the Digitone that Digiwerk never changes.
@@ -219,7 +228,9 @@ Custom firmware is at your own risk. This is what we do to keep that risk low:
   details: [tools/brickcheck/README.md](tools/brickcheck/README.md).
 - **Played on a real Digitone II.** The build in the patcher is the one I play on my own unit.
 - **The patcher writes only the tested build.** It checks that your file is Elektron's original OS 1.12, by its
-  sha256. It saves the build only if the result is, byte for byte, the build we tested. Otherwise it saves nothing.
+  sha256. It offers the build only if the result is, byte for byte, the build we tested. Otherwise it offers nothing.
+- **It sends only that build, or Elektron's own file.** The Digitone checks the whole file again and asks before it writes
+  anything.
 - **No Elektron firmware is distributed.** The patcher holds our changes and instructions like "copy these bytes from
   your file". A check makes sure no 16-byte run from Elektron's file is in it.
 
@@ -254,6 +265,10 @@ Custom firmware is at your own risk. This is what we do to keep that risk low:
     PRE, DEC and HPF stay PRE, DEC and HPF.
   - WOW starts at 1 (off) and SPRD at 0 (mono): the delay and the filter sound as Elektron's.
 - **Overbridge** connects as with OS 1.12. **Transfer** works as usual.
+- **The screen:** after 15 minutes without input, with the sequencer stopped, a moving wave takes the place of Elektron's
+  dimmed page. Any key or knob brings the page back. After 60 minutes the screen goes black, as on Elektron's OS.
+- **Fixed in Elektron's OS:** MIDI-track LFOs in FRE and TRG run after a new project without waiting for a note trig (vitel2's
+  fix), and a song with a damaged row count no longer stops the Digitone when its project loads.
 - **USB CONFIG:** OVERBRIDGE, USB MIDI and USB AUDIO/MIDI work as on OS 1.12. USB MULTI/MIDI is saved as a fourth
   value, which Elektron's OS reads as USB MIDI.
 - **MIDI:** CC 106 (LFO 1 WAVE) values 7 to 16 pick the new waves (16 is KEY), and higher values give KEY (on stock

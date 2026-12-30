@@ -99,6 +99,20 @@ below. For each one: who made it, its licence, and what we use from it.
 - **Licence:** AGPL-3.0 (its SysEx map: CC BY 4.0).
 - **Facts only.** Where the compressor's settings sit in the kit record.
 
+### elektroid
+
+- **By** dagargo: <https://github.com/dagargo/elektroid>
+- **Licence:** GPL-3.0.
+- **Facts only.** Which messages an Elektron device takes an OS update by. Digiwerk Patcher sends Digiwerk over USB with
+  them; what the Digitone II does with each one we read in its OS.
+
+### multitone
+
+- **By** w0ts: <https://github.com/w0ts/multitone>
+- **Licence:** AGPL-3.0-or-later; its firmware kit (`kit/`) also MIT, and that is how we use it.
+- **What we use:** the kit's report of a good start (`mtguest.c`), in our mod `guest-ok-dn2`, with its notice beside it.
+  Facts: which memory Multitone keeps for itself, and what a slot asks of a firmware.
+
 ### digirta
 
 - **By** Alez22: <https://github.com/Alez22/digirta>

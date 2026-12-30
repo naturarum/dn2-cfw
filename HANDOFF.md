@@ -413,3 +413,12 @@ Sample Library page on gh-pages (naturarum.dev/digiwerk passes it through).
 - **The KEY wave** took its root by SCALE's per-track switch (lfo-dejavu 0.4). Found by the port of the wave to Wishes.
 - **The library page** says when samples of other firmwares count as used.
 - **DW71**: the full brick check, 12 of 12; played on a Digitone II on 29 Dec 2026. The sound engine is DW70's. `scripts/emu_flags_check.py` names places where the emulator works out a wrong flag.
+
+## 2026-12-30: 0.7.2
+
+- **Why:** Multitone starts firmwares from the +Drive and keeps 0x47800000 to 0x47F10000 for itself. 0.6.0 to 0.7.1 have a table and all their code there (notes/FB01).
+- **The memory:** builds are linked in a lower window now (`ELEKLOADER_DN2_WINDOW=low`, `LOW` in scripts/pack_build.py), param-grow's table and sample-store's claim moved with it. Not one byte of the store's code changed.
+- **The header says 1.12**, all of it Elektron's own (issue 7). The build's name is in the mod build-name, which the start-up animation shows.
+- **A good start is reported** to Multitone once the screen and the sound engine have run for half a minute (guest-ok, after the MIT kit). It has not run in a slot yet.
+- **The patcher sends over USB:** the build or Elektron's own file, in Chrome, Edge and Brave (`tools/patcher/web/osupdate.js`, notes/FT01). Rule for everyone who sends updates: nothing is started between YES on the Digitone and its restart.
+- **DW72**: the full brick check, 12 of 12; played on a Digitone II on 30 Dec 2026. The sound engine is 0.7.1's, byte for byte.

@@ -7,12 +7,12 @@ This file holds goals, state and plans. Findings go in `notes/`, the running log
 **For agents:** keep "Now" true: change it in the same sitting as a build is played, a decision is made or a plan changes.
 Ask the owner before any public action: pushes, releases, forks, issues, pull requests.
 
-## Now (29 Dec 2026)
+## Now (30 Dec 2026)
 
 | | |
 |---|---|
-| **Released** | Digiwerk **0.7.1** (29 Dec), one build, DW71: 0.7.0 with Digiwerk's samples in the library that dn2mk2, RIFT and Wishes share (notes/SMP17), and two fixes |
-| **On the unit** | **DW71** |
+| **Released** | Digiwerk **0.7.2** (30 Dec), one build, DW72: 0.7.1 out of the memory that Multitone needs (notes/FB01), and a patcher that sends it to the Digitone (notes/FT01) |
+| **On the unit** | **DW72** |
 | **Next** | not decided. In study: a time-stretch machine, a granular machine, wavetables of one's own, a six-operator FM machine, changing patterns at once |
 
 **What 0.7.0 is** (the owner, 28 Dec: the new storage, the new reverb and one new machine)
@@ -74,6 +74,7 @@ Digitone. Features are done right or not at all. The owner sets the dates.
 | 0.6.0 | 24 Dec | one build (DW07): SAMPLER and its library page, the TUBE and FOLD overdrives, WOW's random half, the screensaver |
 | 0.7.0 | 29 Dec | one build (DW70): MULTI, samples on the +Drive with slots for every project, three new reverbs, the new library page |
 | 0.7.1 | 29 Dec | one build (DW71): the samples in the +Drive library that dn2mk2, RIFT and Wishes share; fixes for sample locks and the KEY wave |
+| 0.7.2 | 30 Dec | one build (DW72): out of the memory that Multitone needs, 1.12 in the header; the patcher sends over USB |
 
 There was no 0.4: its round of builds led to 0.5.0.
 
@@ -199,6 +200,11 @@ Collected by the owner; each one is an idea until the owner promotes it to a goa
   our published hash. Inspiration: karigardarsson's Windows builders (`vendor/digitakt-ii-research/windows-builder/`,
   Python + PyInstaller, MIT; Synthack-OS's Syntakt MAX). digikit upstream is now AGPL-3.0 (ElekLabs): keep the builder
   free of newer digikit code, or accept AGPL for it.
+- **2026-11-09: a freeze on the reverb and a gate on the whole mix** (GitHub issue 3): the reverb holds its tail with its input muted; the master chopped
+  in time (1/16, 1/8, 1/4) with a short fade. The new reverb has no infinite decay, so a freeze is work in its loops. Size not assessed.
+- **2026-11-09: one more vote for the MPC60-style bitcrusher** (GitHub issue 4), for drums played live.
+- **2026-12-06: a Déjà vu wave that holds** (GitHub issue 8): one value forward in the loop with every trig, held for that note while it rings. Each voice runs
+  its own LFOs (notes/T2.8), so the place in the loop would have to be the track's and the held value the voice's. Size not assessed.
 
 ## Sizes and priorities
 
