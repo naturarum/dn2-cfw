@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""BM1: write vendor/elekloader/examples/boot-mark-dn2/bm_art.h and mod.json, boot-mark-dn2 0.7 (0.5 with release 0.7.1's number; the sites checked
+"""BM1: write vendor/elekloader/examples/boot-mark-dn2/bm_art.h and mod.json, boot-mark-dn2 0.8 (0.7 with build-name's texts; 0.7: 0.5 with release 0.7.1's number; the sites checked
 against the stock image): Digiwerk's own start-up animation, "scan and wave" (the owner's pick, 2026-12-03, vault
 code/Digitone2/Boot screen/): a bar sweeps down and draws DIGI over WERK and a version line, a sine wave (an FM
 operator's, its modulation deepening) runs under it, then a wipe clears the screen. 175 frames (the tunnel's), drawn in code by bm.c.
@@ -187,7 +187,7 @@ def main():
         os.remove(old)                                   # 0.2's (in the fork's git history)
     mod = {
         'id': 'boot-mark',
-        'version': '0.7',
+        'version': '0.8',
         'title': 'Digiwerk\'s own start-up animation: scan and wave',
         'category': 'Examples',
         'license': 'GPL-2.0-or-later',
@@ -204,6 +204,7 @@ def main():
         'sources': ['bm.c'],
         'sites': sites,
         'resources': {'names': ['intro']},
+        'weak': ['dw_build', 'dw_release'],        # build-name's
         'requires': ['core'],
     }
     with open(os.path.join(MODDIR, 'mod.json'), 'w') as f:

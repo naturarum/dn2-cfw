@@ -87,12 +87,13 @@ def names(r):
 def codegen():
     r = R.Rig()
     mp = r.cf.mp
-    lo = min(v for v in mp.values() if 0x47e00000 <= v < 0x47f00000)
+    lo = next(min(x) for w in (0x47700000, 0x47e00000) for x in [[v for v in mp.values() if w <= v < w + 0x100000]] if x)      # the mods' window: low (FB1) or top
     hi = mp['__bss_start']
     code = bytes(r.uc.mem_read(lo, hi - lo))
     # tables, not code: the parameter rows, and the lists the linker makes at the end (ev_..., param_rows; the names that end in _n are
     # counts, 0 as a rule, not places: taken for a place, one of them left the whole code out of this check until 29 Dec 2026)
     rows = mp.get('smp_rows', 0)
+    data = [(mp[k], mp[k] + n) for k, n in (('bm_sin', 256), ('bm_mark', 1024), ('bm_font', 100)) if k in mp]          # the start-up animation's (linked with FB1)
     links = min((v for k, v in mp.items() if (k.startswith('ev_') or k == 'param_rows') and lo <= v < hi), default=hi)
 
     def scan(code):
@@ -104,7 +105,7 @@ def codegen():
         sus, n = [], 0
         for line in dis.splitlines():
             at = re.match(r'\s*([0-9a-f]+):\t', line)
-            if not at or rows <= int(at.group(1), 16) < rows + 8 * 0x54 or int(at.group(1), 16) >= links:
+            if not at or rows <= int(at.group(1), 16) < rows + 8 * 0x54 or int(at.group(1), 16) >= links or any(a <= int(at.group(1), 16) < b for a, b in data):
                 continue
             n += 1
             m = re.search(r'\t(move[bwl]?|add[bwl]?|sub[bwl]?|or[bwl]?|and[bwl]?)\s+%a(\d)@\+,(.*)', line)

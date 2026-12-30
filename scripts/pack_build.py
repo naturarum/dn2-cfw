@@ -32,6 +32,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -283,6 +284,11 @@ STAB['DW70'] = ('MS5A', DW7_MODS, [('MN2', 'morph-names'), 'PT1', 'DW2', 'BM4', 
 # DW71 (12-29, notes/SMP17-the-shared-part-of-the-drive.md): 0.7.1. DW70 with sample-store 1.4 (SMJ: Digiwerk's samples in the library that dn2mk2, RIFT and
 # Wishes share) and sample-machine 1.4 (a sample lock's first move), and HF1: lfo-dejavu 0.4 (KEY's root) and boot-mark 0.7 ("0.7.1")
 STAB['DW71'] = ('MS5A', DW7_MODS, [('HF1', ('lfo-dejavu', 'boot-mark')), ('MN2', 'morph-names'), 'PT1', 'DW2', 'SF2', 'DT3', 'SS2', ('SMJ', SM_MODS)])
+# DW72 (12-30, notes/FB01-foundation-build.md): 0.7.2. 0.7.1 linked below 0x47800000 and with 1.12 in the container's version field, as Multitone asks of a
+# firmware in one of its slots; the build's name and release come from build-name, which is written here for each such build; guest-ok reports a good start
+LOW = {'DW72': '0.7.2'}      # builds linked in the low window -> what the start-up animation says before the name
+STAB['DW72'] = ('MS5A', DW7_MODS + ['guest-ok', 'build-name'],
+                [('FB1', ('param-grow', 'boot-mark', 'guest-ok', 'build-name') + SM_MODS), ('HF1', 'lfo-dejavu'), ('MN2', 'morph-names'), 'PT1', 'DW2', 'SF2', 'DT3', 'SS2'])
 # DSPs that stopped on the unit: never packed again
 DEAD = {'RC9A': 'no sound and no frames on the unit, twice (DW09 12-27, RV02 12-28; notes/MR04 section 9)',
         'RC9B': 'stops in the reverb\'s first loop on the unit (RV03 12-28; notes/MR04 section 10)',
@@ -323,6 +329,7 @@ WHERE.append(os.path.join(OUT, 'MN2', 'mods'))      # morph-names 0.2 (MRB 2's p
 WHERE.append(os.path.join(OUT, 'HF1', 'mods'))      # lfo-dejavu 0.4 and boot-mark 0.7 (0.7.1)
 WHERE.append(os.path.join(OUT, 'SMJ', 'mods'))      # sample-store 1.4 (the shared library), sample-machine 1.4 (a sample lock's first move)
 WHERE.append(os.path.join(OUT, 'SMJT', 'mods'))     # the same with SMP_TEST
+WHERE.append(os.path.join(OUT, 'FB1', 'mods'))      # 0.7.2's mods (scripts/fb_build.py)
 log = T.log
 
 
@@ -349,8 +356,25 @@ def mod_files(checks, stab=False, first=()):
         '%s %s (%s)' % (k, v[0], os.path.relpath(v[1], ROOT)) for k, v in out.items())] = (
         set(out) == set(BASE) | {m for v in FX_MODS.values() for m in v} | {SF_KNOB} | ({'stability'} | set(VT_MODS) if stab else set()) | (
             {'delay-wow'} if {'DW1', 'DW2'} & set(first) else set()) | ({'dsp-fault'} if {'DX1', 'DX2', 'DX3'} & set(first) else set()) | (
-            {'drive-type'} if {'DT1', 'DT2', 'DT3'} & set(first) else set()) | ({'screensaver'} if {'SS1', 'SS2'} & set(first) else set()) | (set(SM_MODS) if {('SM2', SM_MODS), ('SM4', SM_MODS), ('SM5', SM_MODS), ('SM6', SM_MODS), ('SM7', SM_MODS), ('SM8', SM_MODS), ('SM9', SM_MODS), ('SMA', SM_MODS), ('SMB', SM_MODS), ('SMC', SM_MODS), ('SMD', SM_MODS), ('SMDT', SM_MODS), ('TTM', SM_MODS), ('TTMT', SM_MODS), ('MSA', SM_MODS), ('MSAT', SM_MODS), ('SME', SM_MODS), ('SMET', SM_MODS), ('SMF', SM_MODS), ('SMFT', SM_MODS), ('SMG', SM_MODS), ('SMGT', SM_MODS), ('SMH', SM_MODS), ('SMHT', SM_MODS), ('SMJ', SM_MODS), ('SMJT', SM_MODS)} & set(first) else set()))
+            {'drive-type'} if {'DT1', 'DT2', 'DT3'} & set(first) else set()) | ({'screensaver'} if {'SS1', 'SS2'} & set(first) else set()) | (set(SM_MODS) if {('SM2', SM_MODS), ('SM4', SM_MODS), ('SM5', SM_MODS), ('SM6', SM_MODS), ('SM7', SM_MODS), ('SM8', SM_MODS), ('SM9', SM_MODS), ('SMA', SM_MODS), ('SMB', SM_MODS), ('SMC', SM_MODS), ('SMD', SM_MODS), ('SMDT', SM_MODS), ('TTM', SM_MODS), ('TTMT', SM_MODS), ('MSA', SM_MODS), ('MSAT', SM_MODS), ('SME', SM_MODS), ('SMET', SM_MODS), ('SMF', SM_MODS), ('SMFT', SM_MODS), ('SMG', SM_MODS), ('SMGT', SM_MODS), ('SMH', SM_MODS), ('SMHT', SM_MODS), ('SMJ', SM_MODS), ('SMJT', SM_MODS)} & set(first) else set()) | {m for r in first if not isinstance(r, str) for m in ((r[1],) if isinstance(r[1], str) else r[1])})
     return out
+
+
+def name_mod(name, release, build_dir, env):
+    """build-name with this build's texts -> (version, file, sha256). The sources are the fork's, the words come in by defsym"""
+    src, out = os.path.join(build_dir, 'build-name-dn2'), os.path.join(build_dir, 'mods')
+    shutil.rmtree(src, ignore_errors=True)
+    shutil.copytree(os.path.join(EL, 'examples', 'build-name-dn2'), src)
+    os.makedirs(out, exist_ok=True)
+    t = release.encode().ljust(8, b'\0')
+    if len(name) != 4 or len(t) != 8 or not (name + release).isascii():
+        raise SystemExit('%s, %r: a name has four characters, a release up to eight' % (name, release))
+    m = json.load(open(os.path.join(src, 'mod.json')))
+    m['defsym'] = {k: '0x%s' % v.hex() for k, v in (('NAME0', name.encode()), ('REL0', t[:4]), ('REL1', t[4:]))}
+    json.dump(m, open(os.path.join(src, 'mod.json'), 'w'), indent=1)
+    T.run([ELPY, '-m', 'elekloader.sdk.build', src, '--stock', STOCK, '--out', out], cwd=EL, env=env)
+    f = os.path.join(out, 'build-name-%s.elemod' % m['version'])
+    return m['version'], f, sha(open(f, 'rb').read())
 
 
 def dsp_of(name, checks):
@@ -457,6 +481,9 @@ def build(name, env):
     if sha(open(STOCK, 'rb').read()) != STOCK_SHA or sha(open(ba, 'rb').read()) != BA05_SYX_SHA:
         raise SystemExit('stock or BA05.syx: sha256 is not the expected one')
     files = mod_files(checks, name in STAB, STAB[name][2] if name in STAB else ())
+    if name in LOW:
+        env = dict(env, ELEKLOADER_DN2_WINDOW='low')
+        files['build-name'] = name_mod(name, LOW[name], build_dir, env)
     sec7, dsyx, js = dsp_of(name, checks)
     on = [k for k, ch in zip('CFT', base[:3]) if ch != 'E'] + ([base[3]] if base[3] != 'E' else [])
     want = [m for m in json.load(open(os.path.join(OUT, 'BA05', 'build', 'BA05-main.syx.json')))['mods']
@@ -470,7 +497,7 @@ def build(name, env):
     cmd = [ELPY, '-m', 'elekloader.patch', '--stock', STOCK]
     for f in paths:
         cmd += ['--mod', f]
-    T.run(cmd + ['--version', name, '--out', mainsyx], cwd=EL, env=env)
+    T.run(cmd + ['--version', '1.12' if name in LOW else name, '--out', mainsyx], cwd=EL, env=env)
     man = json.load(open(mainsyx + '.json'))
     mp = json.load(open(mainsyx + '.map.json'))
     checks['mods: the base\'s and %s\'s, in BA05\'s order then echo-names, spring-names, morph-names, filter-spread, '
@@ -492,8 +519,11 @@ def build(name, env):
         mn, _ = T.sections(mainsyx)
         st, _ = T.sections(STOCK)
         hdr, h2 = T.header(tmp), T.header(ba)
-        checks['ELE3 header: version field %s, the rest as BA05\'s' % name] = (
-            hdr[0x14:0x18] == name.encode() and hdr[:0x14] == h2[:0x14] and hdr[0x18:] == h2[0x18:])
+        if name in LOW:
+            checks['ELE3 header: Elektron\'s own, all 32 bytes, 1.12 in its version field'] = hdr == T.header(STOCK) and hdr[0x13:0x18] == b' 1.12'
+        else:
+            checks['ELE3 header: version field %s, the rest as BA05\'s' % name] = (
+                hdr[0x14:0x18] == name.encode() and hdr[:0x14] == h2[:0x14] and hdr[0x18:] == h2[0x18:])
         checks['section ids as BA05\'s'] = sorted(fn) == sorted(bas)
         for i in sorted(bas):
             if i not in (3, 7):
@@ -513,6 +543,15 @@ def build(name, env):
         el = {m['id']: OB.load_elemod(f) for m, f in zip(man['mods'], paths)}
         checks['%s\'s main OS = its %d .elemod files relinked from its layout and map, byte for byte' % (
             name, len(paths))] = OB.reconstruct(stock_img, man, mp, el) == img
+        if name in LOW:
+            lay, at = man['link']['layout'], {k: int(v, 16) for k, v in mp.items() if isinstance(v, str)}
+            in_ram = lambda a, n: img[lay['run_load'] - LOAD + a - lay['ddr'][0]:][:n]                           # noqa: E731
+            ours = [v for v in at.values() if 0x46710000 <= v < 0x48000000]
+            claims = [(int(r['lo'], 16), int(r['hi'], 16)) for d in el.values() for r in (d.get('resources') or {}).get('regions', [])]
+            checks['the name for the animation and the computer: %s, %s' % (LOW[name], name)] = (
+                in_ram(at['dw_build'], 8) == name.encode() + bytes(4) and in_ram(at['dw_release'], 12) == LOW[name].encode().ljust(12, b'\0'))
+            checks['our memory is below 0x47800000: the link %#x to %#x, claims %s' % (min(ours), max(ours), ', '.join('%#x to %#x' % c for c in claims))] = (
+                lay['ddr'][0] == 0x47700000 and max(ours) < 0x47800000 and all(hi <= 0x47700000 for _, hi in claims))
         rng = T.diff_ranges(stock_img[:STOCK_END - LOAD], img[:STOCK_END - LOAD])
         spans = [(int(s_['addr'], 16), s_['len']) for d in el.values() for s_ in d['sites']]
         outside = [(x, n) for x, n in rng if not all(any(a <= y < a + k for a, k in spans) for y in range(x, x + n))]

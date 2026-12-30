@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# After a cold start of the emulator the first turns of the knobs wait for a key (0.7.1 as well as 0.7.2, 30 Dec 2026). This walk turns the two that the tour's
+# demo walks begin with and presses keys; its end.snap and end.snap.card are the start for web-multi and web-sampler7:
+#   scripts/hot_walk.sh NAME web-wake, then out/NAME/emu/web-wake/end.snap[.card] -> out/NAME/emu/warm800M.snap[.card]
+wait-emu 6
+tap p
+wait-emu 1
+tap 4
+wait-emu 1
+tap 4
+wait-emu 1
+tap Escape
+wait-emu 1
+tap 5
+wait-emu 1
+tap 5
+wait-emu 1
+tap Escape
+wait-emu 2

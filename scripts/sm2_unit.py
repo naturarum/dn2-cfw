@@ -77,6 +77,10 @@ class CF:
         img = open(os.path.join(ROOT, 'out/%s/%s.main.bin' % (BUILD, BUILD)), 'rb').read()
         uc.mem_write(0x40000400, img)
         n = lay['ddr'][1] - lay['ddr'][0]
+        have = [(a, b) for a, b, _ in uc.mem_regions()]
+        for a in range(lay['ddr'][0] & ~0xFFFFF, lay['bss'][1], 0x100000):          # the low window (scripts/fb_build.py) is not in the snapshot
+            if not any(x <= a <= y for x, y in have):
+                uc.mem_map(a, 0x100000)
         uc.mem_write(lay['ddr'][0], img[lay['run_load'] - 0x40000400:lay['run_load'] - 0x40000400 + n])
         uc.mem_write(lay['bss'][0], bytes(lay['bss'][1] - lay['bss'][0]))
         self.sp0 = (uc.reg_read(A7) & ~3) - 0x400

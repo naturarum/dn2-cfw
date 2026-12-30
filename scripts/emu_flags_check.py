@@ -18,11 +18,11 @@ import subprocess
 import sys
 import tempfile
 
-LO = 0x47E00000                             # the mods' window
 
 
 def places(r):
     """-> [(address, instruction, function)] of a rig's build"""
+    LO = next(w for w in (0x47700000, 0x47E00000) if any(':' in n and w <= a < w + 0x100000 for n, a in r.cf.mp.items()))      # the mods' window: low (FB1) or top
     sym = {a: n for n, a in r.cf.mp.items() if ':' in n and LO <= a < LO + 0x100000}
     code = sorted(sym)
     end = (code[-1] | 0xFFF) + 1

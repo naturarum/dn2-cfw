@@ -30,6 +30,8 @@ def install(uc, name, pc, skip=None):
     if skip is not None:
         skip.update(mn[k] for k in ('ld_sem', 'dq_sem'))
     lo, ln = k(old, booted, '.json')['link']['layout'], k(new, name, '.json')['link']['layout']
+    if lo['ddr'][0] != ln['ddr'][0]:
+        raise SystemExit('%s was booted with the mods at %#x, the build has them at %#x: it needs a cold start of its own' % (booted, lo['ddr'][0], ln['ddr'][0]))
     L = 0x40000400
     end = min(lo['run_load'], ln['run_load']) - L
     n = 0
@@ -58,7 +60,7 @@ def install(uc, name, pc, skip=None):
         q = 0
         while struct.unpack('>I', b[at + 0x54 * q:at + 0x54 * q + 4])[0] == 0x156 + q:
             row = b[at + 0x54 * q:at + 0x54 * q + 0x54]
-            uc.mem_write(0x47d00000 + 0x3c * (0x156 + q), row[4:0x40])
+            uc.mem_write(mn['pg_desc'] + 0x3c * (0x156 + q), row[4:0x40])
             q += 1
         assert q in (7, 12), q
     # what the OS built at power-on may hold addresses of the mods' functions, and they have moved: SETTINGS > SYSTEM > USB CONFIG's row has usb-multi's four
@@ -68,7 +70,7 @@ def install(uc, name, pc, skip=None):
     for first, last, _ in uc.mem_regions():
         for q in range(max(first, 0x40400000), min(last + 1, 0x46800000), 0x400000):
             d = bytes(uc.mem_read(q, min(0x400000, min(last + 1, 0x46800000) - q)))
-            for x in re.finditer(rb'\x47[\xe0-\xef]', d):
+            for x in re.finditer(rb'\x47[\xe0-\xef]' if ln['ddr'][0] == 0x47E00000 else rb'\x47[\x70-\x7f]', d):       # the top window or the low one
                 if not x.start() & 3 and len(d) - x.start() >= 4:
                     w = moved.get(struct.unpack_from('>I', d, x.start())[0])
                     if w:
