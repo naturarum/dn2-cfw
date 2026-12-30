@@ -11,6 +11,7 @@ export const CHAPTERS = [
     {
         id: 'multi', n: '01', icon: 'mult', star: true, short: 'MULTI', title: 'MULTI, many recordings on one keyboard',
         one: 'A piano, a drum kit, a choir: one sound made of many files.',
+        facts: ['SFZ packs, or your own files put on the keys in the browser', 'Velocity layers, round robin, choice by chance, loops', '127 multi-samples for every project'],
         kicker: 'Machine Sel', keys: ['FUNC', '+', 'SYN'],
         text: ['A machine for synth tracks that plays a multi-sample: many recordings spread over the keyboard, one for soft notes and ' +
                'another for hard ones where the pack has them. It runs through the filter, overdrive, envelopes, LFOs and sends of the ' +
@@ -84,7 +85,31 @@ export const CHAPTERS = [
         from: 'Our code.',
     },
     {
-        id: 'reverb', n: '03', icon: 'mrb', star: true, title: 'MRB, a room, a hall and a spring', short: 'MRB, three reverbs',
+        id: 'usb', n: '03', icon: 'usb', star: true, title: 'Every track on its own USB channels', short: 'Multitrack USB audio',
+        one: 'All 16 tracks into your DAW at once, each on its own channels.',
+        facts: ['Class-compliant: no driver, no plugin', '42 inputs: the tracks in stereo, the main mix, the effects, the audio inputs', '48 kHz, 24-bit. Used with a Mac, and with AUM on an iPhone'],
+        kicker: 'Settings · System · USB config', keys: ['SETTINGS', '>', 'SYSTEM', '>', 'USB CONFIG'], diagram: 'usb',
+        text: ['Record every track by itself, in one take. A fourth USB CONFIG choice, USB MULTI/MIDI, makes the Digitone a class-compliant ' +
+               'USB audio device (USB Audio Class 2.0) with 42 inputs, 48 kHz, 24-bit. No driver to install. We have used it with a Mac, and ' +
+               'with AUM on an iPhone.',
+               'Inputs 1-32 carry the 16 tracks as stereo pairs: track 1 on 1-2, track 2 on 3-4, and so on. 33-34 carry ' +
+               'the main mix; 35-36, 37-38 and 39-40 the returns of the delay, reverb and chorus slots; 41-42 the ' +
+               "Digitone's audio inputs."],
+        notes: ["USB AUDIO/MIDI stays Elektron's stereo mode. OVERBRIDGE and USB MIDI are unchanged.",
+                'Switching between USB AUDIO/MIDI and USB MULTI/MIDI restarts USB: the computer sees the Digitone leave ' +
+                'and come back.',
+                "Elektron's OS reads a saved USB MULTI/MIDI as USB MIDI. Before going back to it, pick one of " +
+                "Elektron's three choices."],
+        frames: [
+            { s: 'um03-usb/00-settings-system', ms: 1400, say: 'SETTINGS > SYSTEM.' },
+            { s: 'um03-usb/01-system', ms: 1400, say: 'SYSTEM > USB CONFIG.' },
+            { s: 'um03-usb/02-usbcfg', ms: 1600, say: "USB CONFIG: Elektron's three choices, and a fourth." },
+            { s: 'um03-usb/03-usbcfg-row4', ms: 2200, say: 'USB MULTI/MIDI: 42 inputs on the computer.' },
+        ],
+        from: 'Our code.',
+    },
+    {
+        id: 'reverb', n: '04', icon: 'mrb', title: 'MRB, a room, a hall and a spring', short: 'MRB, three reverbs',
         one: 'A room, a hall and a spring, all new in 0.7.',
         kicker: 'Reverb slot', keys: ['FUNC', '+', 'FX', ',', 'DOWN'], diagram: 'char',
         text: ['Three reverbs of ours in the reverb slot, and CHAR picks one: ROOM, HALL or SPRING.',
@@ -109,7 +134,7 @@ export const CHAPTERS = [
         from: 'Our code.',
     },
     {
-        id: 'overdrive', n: '04', icon: 'odrv', title: 'The track overdrive: TUBE and FOLD', short: 'TUBE and FOLD',
+        id: 'overdrive', n: '05', icon: 'odrv', title: 'The track overdrive: TUBE and FOLD', short: 'TUBE and FOLD',
         one: 'Two overdrives for every track.',
         kicker: 'FX page', keys: ['FX'],
         text: ["OD.TY picks the track overdrive's type, in place of Elektron's OD.RT, and OVER is the amount. TUBE is " +
@@ -123,7 +148,7 @@ export const CHAPTERS = [
         from: "TUBE is our code; FOLD runs Elektron's own FM Drum wavefolder.",
     },
     {
-        id: 'compressor', n: '05', icon: 'cmp3', short: '3-band compressor', title: '3-band compressor',
+        id: 'compressor', n: '06', icon: 'cmp3', short: '3-band compressor', title: '3-band compressor',
         one: 'Elektron\'s master compressor, in three bands.',
         kicker: 'Mixer · Compressor Low, Mid, High', keys: ['FUNC', '+', 'MOD'], diagram: 'xover',
         text: ["Elektron's master compressor, split into three bands at two crossovers. Each band follows the stock " +
@@ -165,7 +190,7 @@ export const CHAPTERS = [
         from: 'Our code. The bands follow Elektron\'s master compressor, as we measured it in their code.',
     },
     {
-        id: 'wow', n: '06', icon: 'wow', title: "WOW on Elektron's delay", short: 'Delay WOW',
+        id: 'wow', n: '07', icon: 'wow', title: "WOW on Elektron's delay", short: 'Delay WOW',
         one: 'A slow tape wobble on the stock delay.',
         kicker: 'Delay slot', keys: ['FUNC', '+', 'FX'], diagram: 'wow',
         text: ["Elektron's own delay, with a slow, tape-like wobble in pitch on knob G. At 0 the delay is exactly " +
@@ -182,7 +207,7 @@ export const CHAPTERS = [
         from: 'Our code.',
     },
     {
-        id: 'flanger', n: '07', icon: 'flng', title: 'Flanger', short: 'Flanger',
+        id: 'flanger', n: '08', icon: 'flng', title: 'Flanger', short: 'Flanger',
         one: 'From a phaser-like sweep to a chorus.',
         kicker: 'Chorus slot', keys: ['FUNC', '+', 'FX', ',', 'DOWN', 'DOWN'],
         text: ['A flanger in the chorus slot that reaches from a phaser-like sweep to a chorus. TIME sets the ' +
@@ -204,7 +229,7 @@ export const CHAPTERS = [
         from: 'Our code.',
     },
     {
-        id: 'stereo-filter', n: '08', icon: 'sprd', title: 'The stereo filter', short: 'Stereo filter',
+        id: 'stereo-filter', n: '09', icon: 'sprd', title: 'The stereo filter', short: 'Stereo filter',
         one: 'The Multimode filter in stereo, on every track.',
         kicker: 'Filter page 2', keys: ['FLTR', ',', 'FLTR'], diagram: 'sprd',
         text: ['The MULTI-MODE filter runs in stereo on every voice. SPRD, knob B on the second filter page, moves ' +
@@ -224,7 +249,7 @@ export const CHAPTERS = [
         from: "Our code, running Elektron's own filter code a second time for the right channel.",
     },
     {
-        id: 'arp', n: '09', icon: 'arp', title: 'Arp: SHUF, RAND and TM', short: 'Arp modes',
+        id: 'arp', n: '10', icon: 'arp', title: 'Arp: SHUF, RAND and TM', short: 'Arp modes',
         one: 'Three arp modes, offsets in scale, the arp on MIDI tracks.',
         kicker: 'Arpeggiator', keys: ['ARP'],
         text: ['Three more arpeggiator modes after CYCL. SHUF plays every held note, in every octave of RANGE, once per ' +
@@ -268,7 +293,7 @@ export const CHAPTERS = [
               "elekloader's value rows.",
     },
     {
-        id: 'lfo', n: '10', icon: 'djvu', title: 'Déjà vu LFO, KEY, ONE and HALF', short: 'Déjà vu LFO',
+        id: 'lfo', n: '11', icon: 'djvu', title: 'Déjà vu LFO, KEY, ONE and HALF', short: 'Déjà vu LFO',
         one: 'Nine looping LFO waves, one in the key, ONE and HALF fixed.',
         kicker: 'LFO pages', keys: ['MOD'], diagram: 'onehalf',
         text: ['Nine new LFO waves after RAND. DV-F is a loop of random values. DV-T is the same loop, started again ' +
@@ -296,28 +321,6 @@ export const CHAPTERS = [
               "the déjà vu of Émilie Gillet's Marbles.",
     },
     {
-        id: 'usb', n: '11', icon: 'usb', title: 'Multitrack USB audio', short: 'Multitrack USB',
-        one: '42 inputs on the computer, no driver.',
-        kicker: 'Settings · System · USB config', keys: ['SETTINGS', '>', 'SYSTEM', '>', 'USB CONFIG'], diagram: 'usb',
-        text: ['A fourth USB CONFIG choice, USB MULTI/MIDI. With it the Digitone shows up as a class-compliant USB audio ' +
-               'device (USB Audio Class 2.0) with 42 inputs, 48 kHz, 24-bit, no driver needed.',
-               'Inputs 1-32 carry the 16 tracks as stereo pairs: track 1 on 1-2, track 2 on 3-4, and so on. 33-34 carry ' +
-               'the main mix; 35-36, 37-38 and 39-40 the returns of the delay, reverb and chorus slots; 41-42 the ' +
-               "Digitone's audio inputs."],
-        notes: ["USB AUDIO/MIDI stays Elektron's stereo mode. OVERBRIDGE and USB MIDI are unchanged.",
-                'Switching between USB AUDIO/MIDI and USB MULTI/MIDI restarts USB: the computer sees the Digitone leave ' +
-                'and come back.',
-                "Elektron's OS reads a saved USB MULTI/MIDI as USB MIDI. Before going back to it, pick one of " +
-                "Elektron's three choices."],
-        frames: [
-            { s: 'um03-usb/00-settings-system', ms: 1400, say: 'SETTINGS > SYSTEM.' },
-            { s: 'um03-usb/01-system', ms: 1400, say: 'SYSTEM > USB CONFIG.' },
-            { s: 'um03-usb/02-usbcfg', ms: 1600, say: "USB CONFIG: Elektron's three choices, and a fourth." },
-            { s: 'um03-usb/03-usbcfg-row4', ms: 2200, say: 'USB MULTI/MIDI: 42 inputs on the computer.' },
-        ],
-        from: 'Our code.',
-    },
-    {
         id: 'vitel2', n: '12', glyph: 'blocks', title: 'BLOCKS, POOL and MIDI LFO3', short: 'BLOCKS · POOL · LFO3',
         one: "vitel2's three mods, as they are.",
         kicker: "vitel2's mods",
@@ -338,32 +341,6 @@ export const CHAPTERS = [
             { s: 'vt1-ui/03-lfo3', ms: 1900, say: 'MOD on a MIDI track: LFO (3/3).' },
         ],
         from: "vitel2's code (github.com/vitel2/digitone2-mods, GPL-2.0-or-later).",
-    },
-    {
-        id: 'screensaver', n: '13', glyph: 'fold', title: 'The screensaver', short: 'Screensaver',
-        one: 'A sine that folds and unfolds, and the name in its calm.',
-        kicker: 'After 15 minutes without input',
-        text: ['After 15 minutes without a key or knob, a sine wave folds and unfolds on the screen, and DIGIWERK shows in the calm between ' +
-               "two rounds. Any key or knob brings the page back. After an hour without input the screen goes dark, as on Elektron's OS."],
-        frames: [
-            { s: 'saver/opening', ms: 700, say: 'It opens from a flat line.' },
-            { s: 'saver/sine', ms: 900, say: 'The sine.' },
-            ...seq('saver', ['fold1', 'fold2', 'fold3', 'fold4', 'fold5'], 420, null, 'It folds, and the fold moves.'),
-            { s: 'saver/calm', ms: 700, say: 'It comes to rest.' },
-            { s: 'saver/name', ms: 2200, say: 'DIGIWERK, in the calm between two rounds.' },
-        ],
-        from: 'Our code.',
-    },
-    {
-        id: 'stability', n: '14', glyph: 'shield', title: 'The stability pack', short: 'Stability pack',
-        one: 'Fixes you don\'t see.',
-        kicker: 'Under the hood', diagram: 'frames',
-        text: ['A song whose row count is damaged makes Elektron\'s OS fault when it loads the project. Digiwerk reads ' +
-               'such a count as 0.',
-               "The main processor sends each block's parameters to the DSP in 3,377 instructions instead of 9,412.",
-               "MIDI-track LFOs keep running after a new project (vitel2's fix)."],
-        frames: [],
-        from: "Our code, from research findings of dn2_firmware_explore; the LFO fix is vitel2's.",
     },
 ];
 
@@ -401,8 +378,9 @@ export const SOURCES = [
       ideas: [['dn2_firmware_explore', ': where they stop', DNFW]] },
     { id: 'usb', icon: 'usb', title: 'Multitrack USB audio', code: [[DW, '']], ideas: [] },
     { id: 'vitel2', title: 'BLOCKS, POOL, MIDI LFO3', code: [['vitel2', '', VIT]], ideas: [] },
-    { id: 'stability', title: 'Stability pack', code: [[DW, ''], ['vitel2', ': the MIDI LFO fix', VIT]],
+    { id: 'top', title: "Fixes in Elektron's OS", code: [[DW, ''], ['vitel2', ': the MIDI LFOs', VIT]],
       ideas: [['dn2_firmware_explore', ': song guard, frame send', DNFW]] },
+    { id: 'top', title: 'Its report of a good start to Multitone', code: [['Multitone', "'s firmware kit", 'https://github.com/w0ts/multitone']], ideas: [] },
     { id: 'top', title: 'Start-up animation', code: [[DW, '']],
       ideas: [['dn2_firmware_explore', ': its structure', DNFW]] },
 ];
@@ -414,6 +392,8 @@ export const INSPIRED = [
     ['DNX', 'https://github.com/NoiseAndMatter/DNX', 'by NoiseAndMatter: its kit captures.'],
     ['syxgrid-digitone-ii', 'https://github.com/xrcstrecords/syxgrid-digitone-ii', 'by xrcstrecords: where the ' +
         "compressor's settings sit in the kit."],
+    ['elektroid', 'https://github.com/dagargo/elektroid', 'by dagargo: which messages an Elektron device takes an OS ' +
+        'update by.'],
 ];
 
 export const PLATFORM = [

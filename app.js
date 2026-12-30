@@ -3,14 +3,15 @@
 // build is; the feature tour (tour.js: the Digitone's own screens from the emulator, screens.json, played in turn,
 // with the knob being turned and a diagram where one helps); the four steps (get Elektron's file, drop it, send the
 // result) with the status line; where each part comes from. Everything runs here: Elektron's file is read, unzipped
-// (unzip.js) and patched (dn2patch.js) on the user's computer, and only our pack is fetched. The steps and their
-// checks are the 0.3.0 page's, with one build and nothing to pick.
+// (unzip.js) and patched (dn2patch.js) on the user's computer, and only our pack is fetched. Step 03 sends the result, or
+// Elektron's own file for the way back, to the Digitone over USB (osupdate.js); Elektron Transfer is the other way.
 import * as core from './dn2patch.js';
 import { extract, isZip } from './unzip.js';
 import * as art from './art.js';
 import { Lcd, Player, Bits, unpack, xover, charLine, wowLine, sprdLine, usbMap, oneHalf, frameSend, hz, value }
     from './lcd.js';
 import { CHAPTERS, SOURCES, INSPIRED, PLATFORM } from './tour.js';
+import { Update, sealed, words } from './osupdate.js';
 
 const ZIP = 'Digitone_II_OS1.12_dist.zip', STOCK = core.STOCK_NAME, MAX_IN = 64 << 20;
 const ELEKTRON_PAGE = 'https://elektron.se/support-downloads/digitone-ii';
@@ -24,10 +25,13 @@ let pack = null, screens = {};
 const st = {
     back: false,
     line: '', detail: '', failed: false, busy: false, checked: false,
-    made: null,                     // { url, name, bytes } of the build, once made: ready to download
+    made: null,                     // { url, name, file } of the build, once made: ready to send and to download
+    stock: null,                    // Elektron's own file, checked: the way back
     saved: false,                   // the user has downloaded it
 };
 let packBytes = null;
+const canSend = !!navigator.requestMIDIAccess;                      // Chrome, Edge, Brave
+const usb = new Update({ changed: s => renderSend(s) });            // step 03 over USB
 
 // ---- small DOM helpers ----
 
@@ -94,6 +98,10 @@ async function boot() {
     renderGet();
     renderFoot();
     wireDrop();
+    window.addEventListener('beforeunload', e => {
+        if (usb.s.at === 'sending')
+            e.preventDefault();                     // the browser asks before the page goes
+    });
     if (location.hash)                              // once the screens have their size
         setTimeout(() => document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' }), 150);
 }
@@ -191,11 +199,12 @@ async function processFile(file) {
         if (r.status !== core.OK)
             return finish(text, rest.join(' '), true);
         const name = `${p.id}.syx`;
+        st.stock = sealed("Elektron's OS 1.12", bytes, p.stock_sha256, false);
         st.made = { url: URL.createObjectURL(new Blob([r.out], { type: 'application/octet-stream' })), name,
-                    bytes: r.out.length };
+                    file: sealed(name, r.out, p.build_sha256, true) };
         st.checked = true;
-        finish(`Checked: this is Elektron's original OS 1.12 file.\n${name} (${p.title}) is ready to download, ` +
-            `exactly the build we ${checkedWord(p)}.`,
+        finish(`Checked: this is Elektron's original OS 1.12 file.\n${name} (${p.title}) is ready, exactly the build we ` +
+            `${checkedWord(p)}. Now send it to your Digitone: 03.`,
             `${name}: ${r.out.length} bytes, sha256 ${p.build_sha256.slice(0, 16)}...`);
     } catch (e) {
         finish(`Something went wrong, so nothing was saved. Please report this.`, String(e && e.message || e), true);
@@ -211,7 +220,7 @@ function save() {
     a.click();
     a.remove();
     st.saved = true;
-    st.line = `Downloaded ${st.made.name}. Now send it to your Digitone: 03.`;
+    st.line = `Downloaded ${st.made.name}. Send it to your Digitone with Elektron Transfer: 03.`;
     renderGet();
 }
 
@@ -237,8 +246,8 @@ function renderBar() {
 function backPop() {
     return h('div', { class: 'pop', role: 'dialog', 'aria-label': "Back to Elektron's OS" },
         h('div', { class: 'head' }, ink(marker(2)), caps("Back to Elektron's OS")),
-        h('p', { text: `Send Elektron's ${STOCK} to the Digitone the same way, with Transfer. It's inside ${ZIP}: ` +
-            'unzip the .zip to get it.' }),
+        h('p', { text: `Drop Elektron's ${ZIP} in 02, then choose “Send Elektron's OS 1.12” in 03. Or send the ${STOCK} ` +
+            'inside the .zip with Transfer.' }),
         h('p', { text: "If the Digitone doesn't start: hold FUNC while you switch it on, press TRIG 4 (OS UPGRADE), " +
             "then send Elektron's .syx with Transfer over a DIN MIDI cable. The startup menu has no USB." }),
         h('a', { class: 'btn', href: `${GUIDE}#if-your-digitone-doesnt-start`, target: '_blank', rel: 'noopener' },
@@ -255,6 +264,8 @@ function renderFoot() {
 
 // ---- the start: the start-up animation and the build ----
 
+const NAMED = 120;                          // the start-up animation's frame with everything on it, the build's name too
+
 function hero() {
     const lcd = new Lcd(128, 64, 'The start-up animation: DIGI over WERK, the version line, a wave');
     const frames = screens.boot.frames.map(b => unpack(b));
@@ -269,7 +280,7 @@ function hero() {
         timer = setTimeout(run, last ? 1200 : reduce() ? 0 : 40);
     };
     if (reduce())
-        lcd.set(frames[120]);
+        lcd.set(frames[NAMED]);
     else {
         new IntersectionObserver(es => { seen = es.some(e => e.isIntersecting); run(); }).observe(lcd.el);
     }
@@ -285,6 +296,8 @@ function hero() {
                 'track. Use an SFZ pack, or build your own in the browser with ', h('a', { href: 'library.html' }, 'Sample Library'), '.'),
             h('p', { class: 'lede', text: 'Also new: a sample library on the +Drive with 1,016 slots for every project, and three ' +
                 'new reverbs: a room, a hall and a spring.' }),
+            h('p', { class: 'lede' }, h('a', { href: '#usb' }, 'Every track has its own channels over USB'), ': 42 inputs on the computer, ' +
+                'class-compliant, no driver.'),
             h('p', { class: 'lede', text: "One build with everything below in it, the one I play every day. It's " +
                 "made in your browser from Elektron's own OS 1.12 file, and nothing is uploaded." }),
             h('div', { class: 'buildline' },
@@ -306,7 +319,8 @@ function index_() {
             h('span', { class: 'art' }, c.icon ? ink(art.named(c.icon, c.star ? 3 : 2, WHITE))
                 : ink(art.canvas(art.Glyph[c.glyph] || art.Glyph.marker, 2, WHITE))),
             h('span', { class: 'name', text: c.short || c.title }),
-            h('span', { class: 'one', text: c.one }))),
+            h('span', { class: 'one', text: c.one }),
+            c.star && c.facts ? h('span', { class: 'facts' }, c.facts.map(t => h('span', { text: t }))) : null)),
         h('a', { class: 'tile cta', href: '#get' }, h('span', { class: 'num', text: 'Get it' }),
             h('span', { class: 'name', text: "Drop Elektron's OS 1.12 file, get the build." }),
             h('span', { class: 'one', text: 'Step by step, in this page.' })));
@@ -497,22 +511,44 @@ function renderGet() {
                 done ? h('span', { class: 'done' }, tick(2)) : null),
             content);
     const choose = () => document.getElementById('file').click();
+    const busy = st.busy || usb.busy, back = usb.s.at === 'done', sent = back && usb.s.sure;
     const drop = st.made
-        ? h('div', { class: 'drop ready' },                 // made: ready to download, when the user wants it
+        ? h('div', { class: 'drop ready' },                 // made: ready to send, and to download when the user wants it
             tick(3),
             h('div', { class: 'big', text: st.saved ? `${st.made.name} downloaded` : `${st.made.name} is ready` }),
-            h('div', { class: 'small', text: st.saved ? 'Download it again any time.' : 'Exactly the build we ' +
-                `${checkedWord(p)}. Nothing is saved until you download it.` }),
-            h('button', { class: `btn${st.saved ? '' : ' primary'}`, onclick: save }, `Download ${st.made.name}`),
-            h('button', { class: 'link', disabled: st.busy, onclick: choose }, 'or use another file'))
+            h('div', { class: 'small', text: st.saved ? 'Download it again any time.' : `Exactly the build we ${checkedWord(p)}. ` +
+                (canSend ? 'Send it in 03, or download it for Elektron Transfer.' : 'Nothing is saved until you download it.') }),
+            h('button', { class: `btn${st.saved || canSend ? '' : ' primary'}`, onclick: save }, `Download ${st.made.name}`),
+            h('button', { class: 'link', disabled: busy, onclick: choose }, 'or use another file'))
         : h('div', { class: 'drop' },
             ink(art.canvas(art.Glyph.drop, 3, WHITE)),
             h('div', { class: 'big', text: `Drop ${ZIP} here` }),
             h('div', { class: 'small', text: `or the ${STOCK} inside it` }),
-            h('button', { class: 'btn', disabled: st.busy, onclick: choose }, 'Choose file'));
-    const send = ['Back up your projects with Transfer first.', 'Connect over USB and open Elektron Transfer.',
-                  `Drag ${name} (in your downloads) onto “Drop files here”.`,
-                  'Answer YES, wait for SUCCESS! REBOOTING.'];
+            h('button', { class: 'btn', disabled: busy, onclick: choose }, 'Choose file'));
+    const list = lines => h('ol', {}, lines.map((s, i) => h('li', {}, h('b', { text: String(i + 1) }), h('span', { text: s }))));
+    const transfer = h('a', { class: 'btn', href: TRANSFER_PAGE, target: '_blank', rel: 'noopener' }, 'Get Transfer');
+    const samples = h('p', { text: "Samples from dn2mk2, RIFT or Wishes on this Digitone? They stay: since 0.7.1 Digiwerk's " +
+        'samples lie beside them, in the library these firmwares share.' });
+    const send = canSend ? [
+        list(['Back up your projects with Elektron Transfer, then close Transfer.', 'Connect the Digitone over USB and switch it on.',
+              'Press the button, then YES on the Digitone when it asks.']),
+        h('div', { class: 'buttons' }, h('button', { class: `btn${sent ? '' : ' primary'}`, disabled: !st.made || busy,
+            onclick: () => usb.ask(st.made.file) }, 'Send over USB')),
+        samples,
+        h('div', { class: 'grow' }),
+        h('p', {}, h('b', { text: 'Or with Elektron Transfer: ' }), `download ${name} in 02, drag it onto “Drop files here”, answer YES, ` +
+            'wait for SUCCESS! REBOOTING.'),
+        h('div', { class: 'buttons' }, transfer),
+        st.stock ? h('button', { class: 'link back', disabled: busy, onclick: () => usb.ask(st.stock) },
+            "Send Elektron's OS 1.12 instead (the way back)") : null,
+    ] : [
+        list(['Back up your projects with Transfer first.', 'Connect over USB and open Elektron Transfer.',
+              `Drag ${name} (in your downloads) onto “Drop files here”.`, 'Answer YES, wait for SUCCESS! REBOOTING.']),
+        h('p', { text: 'In Chrome, Edge or Brave on a computer this page can send it over USB, without Transfer.' }),
+        samples,
+        h('div', { class: 'grow' }),
+        h('div', { class: 'buttons' }, transfer),
+    ];
     document.querySelector('#get .steps').replaceChildren(
         step('01', "Get Elektron's OS 1.12", st.checked, false,
             h('p', { text: `On Elektron's Digitone II page, download “Digitone II OS 1.12”. It arrives as ` +
@@ -520,15 +556,10 @@ function renderGet() {
             h('div', { class: 'grow' }),
             h('div', { class: 'buttons' }, h('a', { class: 'btn', href: ELEKTRON_PAGE, target: '_blank', rel: 'noopener' },
                 'Open download page'))),
-        step('02', st.made ? 'Download it' : 'Drop it here', st.saved, false, drop),
-        step('03', 'Send it to your Digitone', false, !st.saved,
-            h('ol', {}, send.map((s, i) => h('li', {}, h('b', { text: String(i + 1) }), h('span', { text: s })))),
-            h('p', { class: 'grey', text: "Samples from dn2mk2, RIFT or Wishes on this Digitone? They stay: since 0.7.1 Digiwerk's " +
-                'samples lie beside them, in the library these firmwares share.' }),
-            h('div', { class: 'grow' }),
-            h('div', { class: 'buttons' },
-                h('a', { class: 'btn', href: TRANSFER_PAGE, target: '_blank', rel: 'noopener' }, 'Get Transfer'))),
-        step('04', 'Add your sounds', false, !st.saved,
+        step('02', !st.made ? 'Drop it here' : canSend ? "It's ready" : 'Download it', canSend ? !!st.made : st.saved, false, drop),
+        step('03', 'Send it to your Digitone', sent, canSend ? !st.made : !st.saved, ...send),
+        sendPanel().el,                                     // under the steps; right after 03 where they stand in one column
+        step('04', 'Add your sounds', false, !st.saved && !back,
             h('p', { text: 'For the machines MULTI and SAMPLER: once Digiwerk is on the Digitone, the Sample Library page sends your sound ' +
                 'files to it over USB and says which knob brings them up. Close Transfer first. It needs Chrome, Edge or Brave on a computer.' }),
             h('div', { class: 'grow' }),
@@ -555,6 +586,108 @@ function renderStatus() {
             h('div', { class: `line${st.line ? '' : ' idle'}${st.failed ? ' bad' : ''}`,
                        text: st.line ? st.line.replace('\n', ' ') : idle }),
             st.detail ? h('div', { class: 'detail', text: st.detail }) : null));
+}
+
+// ---- sending over USB: the panel under the steps, as Update (osupdate.js) goes on ----
+
+const RECEIVING = { x: 60, w: 62, rows: [48, 49, 50] };             // the inside of the bar on the Digitone's own screen
+const SETTLE = 400;                         // ms in which new buttons don't listen: the second half of a double click, or a
+                                            // click meant for what stood there a moment ago
+let panel = null;
+
+/** the panel, made once: the Digitone's screen as it is now, what is going on, what to do */
+function sendPanel() {
+    if (panel)
+        return panel;
+    const lcd = new Lcd(128, 64, "The Digitone's screen"), icon = h('div', { class: 'icon' }), line = h('div', { class: 'line' });
+    const more = h('div', { class: 'more' }), buttons = h('div', { class: 'buttons' });
+    const detail = h('div', { class: 'detail' }), live = h('div', { class: 'unseen', role: 'status' });
+    const caption = h('div', { class: 'caption caps' }), device = h('div', { class: 'device' }, lcd.el, caption);
+    const el = h('section', { id: 'send', class: 'send', 'aria-label': 'Sending to the Digitone', tabindex: '-1', hidden: true },
+        device, h('div', { class: 'text' }, h('div', { class: 'now' }, icon, line), more, buttons, detail), live);
+    panel = { el, lcd, device, caption, icon, line, more, buttons, detail, live, at: null, shown: null, film: 0, labels: '' };
+    return panel;
+}
+
+const screenOf = name => unpack(screens.screens[`os-update/${name}`].b);
+
+/** what the Digitone's screen shows now (the OS's own screens, from the emulator); once it is back, how it started up */
+function showScreen(s) {
+    const { lcd } = panel, frames = screens.boot.frames, film = s.at === 'done' && s.sure && s.file.digiwerk;
+    clearTimeout(panel.film);
+    panel.caption.textContent = film ? 'Its start-up animation' : s.again || s.at === 'leftover' ? 'If it shows this'
+        : s.at === 'restarting' ? 'If it stays on this screen' : "The Digitone's screen";
+    if (s.at === 'sending') {
+        const b = screenOf('receiving'), w = Math.floor(RECEIVING.w * s.sent / s.file.size);
+        for (const y of RECEIVING.rows)
+            b.fill(1, 128 * y + RECEIVING.x, 128 * y + RECEIVING.x + w);
+        lcd.set(b, 'OS UPGRADE, RECEIVING');
+    } else if (s.at === 'confirm' || s.at === 'leftover')
+        lcd.set(screenOf('asks'), 'UPGRADE OS NOW? CONFIRM Y/N');
+    else if (s.at === 'restarting')
+        lcd.set(screenOf('success'), 'SUCCESS! REBOOTING');
+    else if (film) {
+        const play = k => {                                 // once, up to the picture with the build's name
+            lcd.set(unpack(frames[k]), `The start-up animation, with the build's name: ${pack.id}`);
+            if (k < NAMED)
+                panel.film = setTimeout(play, 40, k + 1);
+        };
+        play(reduce() ? NAMED : 0);
+    }
+    return ['leftover', 'sending', 'confirm', 'restarting'].includes(s.at) || film;
+}
+
+function renderSend(s) {
+    const p = sendPanel(), w = words(s), fresh = s.at !== p.at || s.late || s.again;
+    p.line.textContent = w.line;
+    if (s.at === 'waiting' && !fresh)                       // only the seconds go
+        return;
+    if (s.at === 'sending' && !fresh) {                     // only the bar moves
+        const now = Math.floor(RECEIVING.w * s.sent / s.file.size);
+        if (now !== p.shown)
+            showScreen(s);
+        p.shown = now;
+        return;
+    }
+    const had = p.el.contains(document.activeElement) || document.activeElement === document.body || p.at === 'idle';
+    p.icon.replaceChildren(['asking', 'looking', 'waiting', 'sending', 'restarting'].includes(s.at) ? h('div', { class: 'spin' })
+        : s.at === 'stopped' ? art.canvas(art.Glyph.bang, 2, '#ff781f') : s.sure ? ink(tick(2)) : marker(2, '#ff781f'));
+    p.line.classList.toggle('bad', s.at === 'stopped');
+    const trouble = w.late || (s.why && ['kept', 'installed', 'hangs'].includes(s.why.code));
+    p.more.replaceChildren(...w.more.map(text => h('p', { text })), ...(trouble ? [h('p', {}, "If it doesn't start: ",
+        h('a', { href: `${GUIDE}#if-your-digitone-doesnt-start`, target: '_blank', rel: 'noopener' }, 'the guide'), '.')] : []));
+    const leave = text => [text, () => usb.forget()], yes = text => [text, () => usb.yes(), true];
+    const buttons = {                                       // [text, what it does, the main one]
+        backup: [yes(`Yes, send ${s.file && s.file.name}`), leave('Not yet')],
+        leftover: [['Its normal screen is there', () => usb.yes()], leave('Cancel')],       // to be said only when it is so
+        ready: s.at === 'ready' && s.unit.os !== '1.12' ? [yes('Send it'), leave('Cancel')] : [],
+        sending: [['Stop', e => { e.target.disabled = true; usb.cancel(); }]],
+        confirm: [leave('I pressed NO')],
+        restarting: [leave('Stop waiting')],
+        done: [...(s.file && s.file.digiwerk ? [['Open Sample Library', 'library.html', true]] : []), leave('Close')],
+        stopped: [yes('Try again'), leave('Close')],
+    }[s.at] || (s.at === 'idle' ? [] : [leave('Cancel')]);
+    const labels = buttons.map(b => b[0]).join('|');
+    if (labels !== p.labels) {                              // else the one that is there stays, in the middle of a click too
+        const since = performance.now(), early = () => performance.now() - since < SETTLE;
+        p.labels = labels;
+        p.buttons.replaceChildren(...buttons.map(([text, act, main]) => typeof act === 'string'
+            ? h('a', { class: 'btn primary', href: act, onclick: e => early() && e.preventDefault() }, text)
+            : h('button', { class: `btn${main ? ' primary' : ''}`, onclick: e => early() || act(e) }, text)));
+    }
+    p.detail.textContent = w.detail || '';
+    p.device.hidden = !showScreen(s);
+    p.el.classList.toggle('plain', p.device.hidden);
+    p.el.hidden = s.at === 'idle';
+    p.live.textContent = [w.line, ...w.more].join(' ');
+    p.at = s.at;
+    p.shown = null;
+    renderGet();                                            // the steps' buttons and ticks go with it
+    if (s.at === 'idle')
+        return;
+    if (had && !p.el.contains(document.activeElement))
+        p.el.focus({ preventScroll: true });
+    p.el.scrollIntoView({ block: 'nearest', behavior: reduce() ? 'instant' : 'smooth' });      // it grows with what it has to say
 }
 
 // ---- sources ----

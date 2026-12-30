@@ -543,15 +543,16 @@ function describe(r, p, sha) {
         v = Array.from(d.subarray(28, 32), c => c < 0x20 || c > 0x7E ? '?' : String.fromCharCode(c)).join('');
         ele3 = eq(d, 8, [0x45, 0x4c, 0x45, 0x33], 0, 4);
     }
-    const elektron = /^[0-9]\.[0-9]/.test(v), mine = new TextDecoder().decode(p.version);
-    if (ele3 && v === mine)
+    const elektron = /^[0-9]\.[0-9]/.test(v);
+    if (sha === p.info.build_sha256)            // by its sum: since 0.7.2 the build's version field says 1.12, as Elektron's
         return `That's ${p.name}.syx already, the file this makes. Use Elektron's ${STOCK_NAME} instead.\n` +
             `the input is the ${p.name} build (${n} bytes)`;
     if (ele3 && !elektron)
         return `That's ${v}, a custom OS, not Elektron's OS 1.12 file. Use Elektron's ${STOCK_NAME} instead.\n` +
             `version field ${v}, ${n} bytes, sha256 ${sha}`;
     if (ele3 && v === '1.12')
-        return `That's Elektron's OS 1.12 file, but it is damaged or incomplete. Download it again.\n` +
+        return `That file says OS 1.12, but it isn't Elektron's original. It's damaged or incomplete, or it's a custom OS. ` +
+            `Use Elektron's ${STOCK_NAME}, downloaded again.\n` +
             `version field 1.12, ${n} bytes, sha256 ${sha} (Elektron's file: ${stock})`;
     if (ele3)
         return `That's Digitone II OS ${v}. This needs OS 1.12: download it from Elektron's Digitone II page.\n` +
