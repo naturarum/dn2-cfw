@@ -6,7 +6,7 @@
 #   make PACKS="CMP4 OB01 FL01"   three packs, listed in this order: out/patcher/cli/CMP4+OB01+FL01/digiwerk-patch
 #   make app PACKS="..."       the app with those packs, unsigned (app/build.sh): out/patcher/app/SET/Digiwerk Patcher.app
 #   make web                   the web patcher for web/release.json's build: its pack, the screens, out/patcher/web/,
-#                              then web/test.mjs
+#                              then web/test.mjs, web/test_osupdate.mjs and web/test_osupdate_random.mjs
 #   make test                  test.sh: every pack byte for byte, one-pack and three-pack tools, the refusals, and the
 #                              app's core path (app/test.sh)
 #   make clean                 removes out/patcher/
@@ -47,6 +47,8 @@ web: $(ROOT)/out/patcher/$(BUILD)/patch.bin
 	$(PYTHON) web/screens.py
 	node web/build.mjs
 	node web/test.mjs $(BUILD)
+	node web/test_osupdate.mjs $(BUILD)
+	node web/test_osupdate_random.mjs
 
 test:
 	sh test.sh

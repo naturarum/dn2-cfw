@@ -1,0 +1,29 @@
+{
+ "title": "Digiwerk 0.7.2",
+ "description": "MULTI, SAMPLER and their library, every track over USB, three reverbs, TUBE and FOLD, 3-band compressor, flanger, WOW, stereo filter and more, in one build.",
+ "tested_on_unit": "30 Dec 2026",
+ "effects": [
+  "cmp3",
+  "flng",
+  "mrb",
+  "sprd"
+ ],
+ "base": [
+  "multi",
+  "sampler",
+  "drive",
+  "wow",
+  "djvu",
+  "key",
+  "onehalf",
+  "arp",
+  "intro",
+  "usb",
+  "saver"
+ ],
+ "dsp": {
+  "code_bytes": null,
+  "state_bytes": null,
+  "load_percent": null
+ }
+}

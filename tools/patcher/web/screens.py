@@ -8,7 +8,7 @@ page's feature tour, and the start-up animation with the build's name.
 The build is release.json's ("build"). Its screens come from emulator runs of the key scripts (scripts/RUN.script) on a
 build whose main OS is the release build's byte for byte; the emulator runs no DSP, so only the main OS matters:
   --from   (the build itself) out/NAME/emu/RUN/, each made by `CLOCK= scripts/hot_walk.sh NAME RUN` on a machine that
-           scripts/sme_boot.py booted;
+           scripts/sme_boot.py booted; os-update, the screens of an update, by test_osupdate_unit.mjs NAME --screens;
   --demo   (the build's name and a W) the runs that show samples and multi-samples: the same build booted with
            scripts/web_card.py's +Drive, walked with WALKER=web_walk, which answers for the sound engine what a unit
            with those sounds loaded would.
@@ -36,7 +36,7 @@ import bm1_make_boot as BOOT  # noqa: E402
 import ss1_art as SAVER  # noqa: E402
 
 RUNS = ['web-reverb', 'web-comp', 'web-flanger', 'web-wow', 'sf2-glyph', 'web-arp', 'pt1-ui', 'ba05-midi', 'dj01-lfo',
-        'um03-usb', 'vt1-ui', 'vt1-ui2', 'vt1-ui3', 'web-drive']
+        'um03-usb', 'vt1-ui', 'vt1-ui2', 'vt1-ui3', 'web-drive', 'os-update']
 DEMO = ['web-multi', 'web-sampler7']
 # the screensaver's frames, 30 a second: it opens, folds for eleven seconds, rests for five and a half
 FILM = {'opening': 18, 'sine': 62, 'fold1': 96, 'fold2': 122, 'fold3': 148, 'fold4': 176, 'fold5': 206, 'calm': 352, 'name': 420}

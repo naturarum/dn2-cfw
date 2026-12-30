@@ -696,14 +696,15 @@ static void describe(const uint8_t *r, size_t n, const Patch *p, const char *sha
         ele3 = !memcmp(d + 8, "ELE3", 4);
     }
     int elektron = v[0] >= '0' && v[0] <= '9' && v[1] == '.' && v[2] >= '0' && v[2] <= '9';
-    if (ele3 && !memcmp(v, p->version, 4))
+    if (!strcmp(sha, p->info.build_sha256))     /* by its sum: since 0.7.2 the build's version field says 1.12, as Elektron's */
         say(msg, msgn, "That's %s.syx already, the file this makes. Use Elektron's " DN2P_STOCK_NAME " instead.\n"
             "the input is the %s build (%zu bytes)", p->name, p->name, n);
     else if (ele3 && !elektron)
         say(msg, msgn, "That's %s, a custom OS, not Elektron's OS 1.12 file. Use Elektron's " DN2P_STOCK_NAME
             " instead.\nversion field %s, %zu bytes, sha256 %s", v, v, n, sha);
     else if (ele3 && !memcmp(v, "1.12", 4))
-        say(msg, msgn, "That's Elektron's OS 1.12 file, but it is damaged or incomplete. Download it again.\n"
+        say(msg, msgn, "That file says OS 1.12, but it isn't Elektron's original. It's damaged or incomplete, or it's a custom OS. "
+            "Use Elektron's " DN2P_STOCK_NAME ", downloaded again.\n"
             "version field 1.12, %zu bytes, sha256 %s (Elektron's file: %s)", n, sha, p->info.stock_sha256);
     else if (ele3)
         say(msg, msgn, "That's Digitone II OS %s. This needs OS 1.12: download it from Elektron's Digitone II page.\n"

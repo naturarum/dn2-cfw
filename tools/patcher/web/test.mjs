@@ -57,6 +57,10 @@ for (const id of ids) {
         const r = core.run(pack, input);
         check(r.status === core.NOT_STOCK && !r.out && re.test(r.msg), `${id}: ${what} refused: "${r.msg.split('\n')[0]}"`);
     }
+    for (const x of ['DW72', 'FB01'].filter(x => x !== id && existsSync(join(ROOT, `out/${x}/${x}.syx`)))) {      // builds that say 1.12 themselves
+        const r = core.run(pack, read(`out/${x}/${x}.syx`));
+        check(r.status === core.NOT_STOCK && !r.out && /isn't Elektron's original/.test(r.msg), `${id}: ${x}, which says 1.12 too, refused: "${r.msg.split('\n')[0]}"`);
+    }
     const other = OTHERS.find(x => x !== id && existsSync(join(ROOT, `out/${x}/${x}.syx`)));
     const r = core.run(pack, read(`out/${other}/${other}.syx`));
     check(r.status === core.NOT_STOCK && /a custom OS/.test(r.msg), `${id}: another build (${other}) refused`);

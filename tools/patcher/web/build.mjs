@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// build.mjs - the web patcher as a static site, for Digiwerk's one build (0.4): node tools/patcher/web/build.mjs
-// -> out/patcher/web/. The build is release.json's ("build": the one place to change it; `make web` in tools/patcher
+// build.mjs - the web patcher as a static site, for Digiwerk's one build (0.4): node tools/patcher/web/build.mjs [NAME]
+// -> out/patcher/web/, or out/patcher/web-NAME/ for a draft beside it. The build is release.json's ("build": the one place to change it; `make web` in tools/patcher
 // makes its pack, the screens and the site, then runs test.mjs). It stages:
-//   index.html, style.css and the scripts (app.js, art.js, lcd.js, tour.js, dn2patch.js, unzip.js);
+//   index.html, style.css and the scripts (app.js, art.js, lcd.js, tour.js, dn2patch.js, unzip.js, osupdate.js);
 //   the Sample Library page of 0.7 (drive.html and its scripts, served as library.html, the address it always had) and 0.6's (library.html and its
 //   scripts, as library-0.6.html), which the first one links to for a Digitone that still runs 0.6;
 //   identity/*.svg (docs/identity: the mark, the wordmark, the icons the page shows);
 //   packs/ID.dn2p (out/patcher/ID/patch.bin, as `make` makes it) and packs/index.json: the pack's fields, read from the
 //   pack by dn2patch.js, with the pack's own sha256 (the page refuses a pack that isn't);
-//   screens.json: the screens tour.js names, from out/patcher/web-screens/screens.json (screens.py), and the start-up
+//   screens.json: the screens tour.js names and those of an update, from out/patcher/web-screens/screens.json (screens.py), and the start-up
 //   animation with the build's name.
 // Nothing is written unless the pack parses and rebuilds its tested build from the stock file here (the same core the
 // page runs), the screens are for this build's main OS, and every screen tour.js names is there. No Elektron bytes go
@@ -21,9 +21,9 @@ import * as core from './dn2patch.js';
 import { CHAPTERS } from './tour.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '..', '..', '..');
-const OUT = join(ROOT, 'out', 'patcher', 'web');
+const DIR = /^[a-z0-9]+$/.test(process.argv[2] || '') ? `web-${process.argv[2]}` : 'web', OUT = join(ROOT, 'out', 'patcher', DIR);
 const { build: id, version } = JSON.parse(readFileSync(join(HERE, 'release.json'), 'utf8'));
-const FILES = ['index.html', 'style.css', 'app.js', 'art.js', 'lcd.js', 'tour.js', 'dn2patch.js', 'unzip.js',
+const FILES = ['index.html', 'style.css', 'app.js', 'art.js', 'lcd.js', 'tour.js', 'dn2patch.js', 'unzip.js', 'osupdate.js',
                'drive.css', 'drive.js', 'drivelib.js', 'drivefake.js', 'drivelist.js', 'dom.js', 'multiedit.js', 'packedit.js', 'packfiles.js', 'msmsfz.js',
                'library.css', 'library.js', 'look.js', 'smplib.js', 'smpimage.js', 'fakeunit.js'];
 const PAGES = [['drive.html', 'library.html', [['href="library.html"', 'href="library-0.6.html"'], ['href="drive.html"', 'href="library.html"']]],
@@ -59,10 +59,10 @@ const all = JSON.parse(readFileSync(sp, 'utf8'));
 const main = join(ROOT, 'out', id, `${id}.main.bin`);
 if (all.build !== id || all.version !== version || !existsSync(main) || sha(readFileSync(main)) !== all.main_sha256)
     die(`the screens are for ${all.build} ${all.version}, not ${id} ${version}'s main OS (run screens.py again)`);
-const named = [...new Set(CHAPTERS.flatMap(c => (c.frames || []).map(fr => fr.s)))];
+const named = [...new Set([...CHAPTERS.flatMap(c => (c.frames || []).map(fr => fr.s)), ...['receiving', 'asks', 'success'].map(n => `os-update/${n}`)])];
 const missing = named.filter(n => !all.screens[n]);
 if (missing.length)
-    die(`tour.js names screens screens.json doesn't have: ${missing.join(', ')}`);
+    die(`the page names screens screens.json doesn't have: ${missing.join(', ')}`);
 const screens = { build: id, version, source: all.source, main_sha256: all.main_sha256,
                   screens: Object.fromEntries(named.map(n => [n, all.screens[n]])), boot: all.boot };
 
@@ -90,6 +90,6 @@ writeFileSync(join(OUT, 'packs', `${id}.dn2p`), blob);
 writeFileSync(join(OUT, 'packs', 'index.json'), JSON.stringify({ packs: [pack] }, null, 1) + '\n');
 writeFileSync(join(OUT, 'screens.json'), JSON.stringify(screens));
 writeFileSync(join(OUT, '.nojekyll'), '');          // GitHub Pages: serve the files as they are
-console.log(`out/patcher/web: ${id} (${(blob.length / 1e6).toFixed(1)} MB${stock ? ', rebuilt here' : ''}), ` +
+console.log(`out/patcher/${DIR}: ${id} (${(blob.length / 1e6).toFixed(1)} MB${stock ? ', rebuilt here' : ''}), ` +
             `${named.length} screens from ${all.source} and ${all.boot.frames.length} start-up frames, ` +
             `${FILES.length + pages.length} files, ${ART.length} pictures`);
