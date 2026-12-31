@@ -339,7 +339,7 @@ WHERE.append(os.path.join(OUT, 'SMJ', 'mods'))      # sample-store 1.4 (the shar
 WHERE.append(os.path.join(OUT, 'SMJT', 'mods'))     # the same with SMP_TEST
 WHERE.append(os.path.join(OUT, 'FB1', 'mods'))      # 0.7.2's mods (scripts/fb_build.py)
 WHERE.append(os.path.join(OUT, 'FU1', 'mods'))      # the same with fast-usb 0.1 and the sample-store for it (scripts/fu_build.py)
-WHERE.append(os.path.join(OUT, 'MT1', 'mods'))      # the same with multitone 0.1 (scripts/mt_build.py)
+WHERE.append(os.path.join(OUT, 'MT1', 'mods'))      # the same with multitone 0.2 (scripts/mt_build.py)
 log = T.log
 
 
