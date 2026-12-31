@@ -30,6 +30,8 @@ Our library stays what it is (notes/SMP16): our index, folders, slots, journal, 
    When every entry behind it is ours or our tables', or there is only that folder, the superblock alone is written again.
 4. **A list we do not know** (`DN2L` with another version, size or a wrong check, another name that begins with `DN`, entries that count behind another head): **nothing at all is written**, neither there nor into our own tables (`cardw` refuses). What our library holds plays, nothing new is taken, a change lasts until the next power-on, and where there is no library of ours none is made.
    STATUS then gives -20 as the +Drive's last result, and the page says that switching off and on does not help, and not to send with another firmware: it may start an empty list there.
+   A blank or spoiled `DN2X` header with entries behind it is less than that: a write cut short, or what an older library left (they and we blank only that header when a library is made). The library stays open; where such an entry lies that none of the first 2,048 touches counts as
+   taken, and nothing is written behind that header, so there are 2,048 entries until it is there again.
 5. **Our tables** lie at 0x888000, as in 0.7.0. If a sample of theirs is there: right below the card's last GiB (0x2C15000), which first fit reaches last; if that is taken too, in the first free place. They are found by an entry of their size whose first sector is our
    superblock (`DWS5`), whatever its name; without one, at 0x2C15000, then at 0x888000. Up there their sectors count as taken whether they have an entry or not.
 6. **A sample of ours without an entry gets one at power-on**, all of them at once, before anything else: 0.7.0's, 0.6's, those of a new list of theirs, one that was deleted over there. Its Adler-32 is 0 until the loader has read it whole, one after another when it has nothing else to do.
@@ -49,7 +51,7 @@ sounds take (`driveBytes` in drivelib.js, `others` in drive.js), and that they s
 
 **Going back to 0.7.0 or 0.6.0:** they do not know the list and may write over samples of the others again. 0.7.0 reads our library as before, unless the tables had to move.
 
-**Limits.** Two entries on one place stay possible where 0.7.0 and theirs already had collided. 0.6's own list (0x7C0000, 88 sectors) has no entry: a short sample of theirs may lie on it; from 1.4 on an older copy of it is never taken for a newer one.
+**Limits.** When the header of their second part was lost and comes back later, one sample of ours can have two entries; its place then stays taken after a REMOVE. Nothing is lost. Two entries on one place stay possible where 0.7.0 and theirs already had collided. 0.6's own list (0x7C0000, 88 sectors) has no entry: a short sample of theirs may lie on it; from 1.4 on an older copy of it is never taken for a newer one.
 
 ## 3. Checks [V]
 
