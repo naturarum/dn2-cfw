@@ -173,8 +173,16 @@ const SENTENCE = {
     [ST.NOTEMPTY]: 'the folder is not empty.',
     [ST.FULL]: 'no more fit: the +Drive holds up to 16,255 samples and multi-samples and 511 folders.',
 };
+// STATUS's +Drive result when the list that the firmwares share has lost its first sector, or is one Digiwerk does not know, and samples of others are in it:
+// Digiwerk then writes nothing at all (sample-store-dn2/shared.c)
+export const LOCKED = -20;
+const LOCKED_SAYS = 'the +Drive\'s list of samples cannot be read, and other firmwares may have samples there, so Digiwerk saves nothing. Switching off and on does not help. ' +
+    'Do not send samples with another firmware either: it may start an empty list over this one. A newer Digiwerk, or a firmware that repairs the list, can help.';
+// the +Drive refused: `says`, unless it is that
+export const driveSays = (s, says) => (s && s.drive === LOCKED ? LOCKED_SAYS : says);
+
 const cap = s => s[0].toUpperCase() + s.slice(1);
-const refused = (r, what, sentence) => new LibError(`${cap(what)}: ${sentence || SENTENCE[r.status] || `the Digitone answered ${r.status}.`}`,
+const refused = (r, what, sentence) => new LibError(`${cap(what)}: ${driveSays(r.state, sentence || SENTENCE[r.status] || `the Digitone answered ${r.status}.`)}`,
     'status', { status: r.status, state: r.state });
 const silent = what => new LibError(`The Digitone did not answer (${what}). Check the USB cable, close Elektron Transfer, then press ` +
     'Connect again.', 'silent');
@@ -286,7 +294,7 @@ export async function untilRead(port, onState = () => {}, opt = {}) {
         if (!s.unread)
             return s;
         if (s.driveError)
-            throw new LibError('The Digitone could not read its +Drive when it was switched on. Switch it off and on, then connect again.',
+            throw new LibError(cap(driveSays(s, 'the Digitone could not read its +Drive when it was switched on. Switch it off and on, then connect again.')),
                 'drive', { state: s });
         if (stopped(opt.signal))
             throw cancelled();
@@ -739,7 +747,7 @@ async function sendPieces(port, p, s, onProgress, opt) {
                 stuck = 0;
             } else if (++stuck > 4) {
                 await giveUp();
-                throw new LibError(s.drive ? `${p.name}: the +Drive refused to write (${s.drive}). Switch the Digitone off and on, then send it again.`
+                throw new LibError(s.drive ? `${p.name}: ${driveSays(s, `the +Drive refused to write (${s.drive}). Switch the Digitone off and on, then send it again.`)}`
                     : `${p.name}: the Digitone did not accept it. Send it again.`, s.drive ? 'drive' : 'stuck');
             } else if (r.status === ST.BUSY || s.drive) {
                 await port.o.sleep(port.o.poll);
@@ -766,7 +774,7 @@ async function sendPieces(port, p, s, onProgress, opt) {
         have = r.state.received;                // bytes missing, or the +Drive refused its last step
         if (++ends > 3) {
             await giveUp();
-            throw new LibError(`${p.name}: the +Drive refused to save it. Switch the Digitone off and on, then send it again.`, 'drive');
+            throw new LibError(`${p.name}: ${driveSays(r.state, 'the +Drive refused to save it. Switch the Digitone off and on, then send it again.')}`, 'drive');
         }
         await port.o.sleep(port.o.poll);
     }

@@ -126,6 +126,7 @@ async function connect() {
                         corruptOnce: FAULTS.has('sum') }, others: FAULTS.has('others') ? 6e9 : 0 });
                 if (FAULTS.has('failed')) conn.unit.faults.failAtLoad.add(conn.unit.list[2].number);
                 conn.unit.driveDead = FAULTS.has('dead');
+                conn.unit.locked = FAULTS.has('locked');
                 window.demoUnit = conn.unit;
             }
             conn.name = 'the stand-in';
@@ -399,7 +400,7 @@ function renderState() {
     wide('sound-bar', some(st.soundUsed / st.soundTotal, 0.01));
     const bad = lib.slots.filter(x => x.state === D.SLOT.BAD).length, none = lib.slots.filter(x => x.state === D.SLOT.NOROOM).length;
     let kind = 'ready', text = 'Connected', button = '';
-    if (st.unread) { kind = 'unread'; text = 'Reading its +Drive after switching on'; }
+    if (st.unread && st.drive !== D.LOCKED) { kind = 'unread'; text = 'Reading its +Drive after switching on'; }
     else if (st.held) { kind = 'held'; text = 'Its last starts did not finish loading, so SAMPLER is silent until you load the samples.'; button = 'Load the samples'; }
     else if (st.busy && st.step === D.STEP.LOADING) { kind = 'load'; text = st.total && st.done <= st.total ? `Loading ${D.sizeText(st.done)} of ${D.sizeText(st.total)}` : 'Loading samples'; }
     else if (st.busy && st.step === D.STEP.CHECKING) { kind = 'load'; text = 'Checking what it loaded'; }
@@ -407,7 +408,7 @@ function renderState() {
     else if (st.busy && st.step === D.STEP.SAVING) { kind = 'save'; text = 'Saving to the +Drive'; }
     else if (st.putOpen) { kind = 'receive'; text = 'Receiving'; }
     else if (st.busy) { kind = 'save'; text = 'Working'; }
-    else if (st.driveError) { kind = 'drive'; text = `The +Drive refused the last thing it was asked to write (${st.drive}). Switch the Digitone off and on.`; }
+    else if (st.driveError) { kind = 'drive'; text = D.driveSays(st, `the +Drive refused the last thing it was asked to write (${st.drive}). Switch the Digitone off and on.`).replace(/^t/, 'T'); }
     else if (bad || none) {
         kind = 'bad'; button = 'Load again';
         text = [bad && `${many(bad, 'slot')} damaged on the +Drive: send the file again.`, none && `${many(none, 'slot')} without room in the sound memory: remove others.`].filter(Boolean).join(' ');

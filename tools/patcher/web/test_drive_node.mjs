@@ -10,7 +10,7 @@ import { soundFor } from './packfiles.js';
 
 if (!process.argv[2]) {             // its parts have nothing to do with each other: side by side, each with a page and a Digitone of its own
     const run = n => new Promise(done => { let out = ''; const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...n.split(' ')]); c.stdout.on('data', d => { out += d; }); c.stderr.on('data', d => { out += d; }); c.on('exit', code => done({ out, code })); });
-    const jobs = ['4,9', '1,3', '6,10', '7,8,11', '12,13,14 5', '15,16,17 5', '18,19,20,21 5', '22,23,24,25 5', '26,27,28,29 5', '30,31,32 5', '33,34 5', '35 5', '36', '2', '5'], all = [];       // the long ones first, five at a time
+    const jobs = ['4,9', '1,3', '6,10', '7,8,11', '12,13,14 5', '15,16,17 5', '18,19,20,21 5', '22,23,24,25 5', '26,27,28,29 5', '30,31,32 5', '33,34 5', '35 5', '36', '37', '2', '5'], all = [];       // the long ones first, five at a time
     await Promise.all(Array.from({ length: 5 }, async () => { while (jobs.length) all.push(await run(jobs.shift())); }));
     const lines = all.flatMap(r => r.out.split('\n')).filter(l => l && !/^\d+ passed/.test(l)), failed = lines.filter(l => l.startsWith('FAIL')).length, crashed = all.filter(r => r.code > 1 || !/\d+ passed/.test(r.out)).length;
     console.log(lines.join('\n'));
@@ -369,6 +369,12 @@ await part('samples of another firmware on the +Drive', async () => {
     u.usedBytes += 6e9 - 6e9 % 8192; await until(() => !el.hidden, 8000).catch(() => {}); check(!el.hidden && $('room-say').textContent === all() && /^6\.0/.test(all()), '6 GB of theirs: it says so, and counts them', $('room-say').textContent);
     seen.length = 0; p.takeFiles([file('More.wav', 61000)], p.side[1], pointed(21)); await sent(); await synced(); await sleep(400); check(name(21) === 'MORE' && !seen.includes(false), 'and goes on saying so while a file is sent', [name(21), seen.length]);
     clearInterval(look);
+});
+await part('a list of samples that cannot be read', async () => {
+    const say = () => $('doing-say').textContent;
+    u.locked = true; await until(() => /cannot be read/.test(say()), 8000).catch(() => {}); check(/^The \+Drive's list/.test(say()) && /does not help/.test(say()) && /another firmware/.test(say()) && !/Switch the Digitone/.test(say()), 'what does not help, and what not to do', say());
+    p.takeFiles([file('Locked.wav', 5000)], p.side[1]); await until(() => notes().some(t => /does not help/.test(t)), 20000).catch(() => {}); check(notes().some(t => /does not help/.test(t)) && ![...u.samples.values()].some(e => e.name === 'LOCKED'), 'a file sent all the same: the same message', notes());
+    u.locked = false; clear();
 });
 
 console.log(`\n${good} passed, ${bad} failed`);
