@@ -16,6 +16,8 @@ machine, which gets what it lacks here: the kit's own task, the OS's USB driver 
   twice     sample after sample; one broken off, the next one whole; STOP while a block is being written
   between   questions, names, slots and removals while the blocks come; other samples are loaded meanwhile
   stuck     the USB controller does not let go of the channel: no more blocks, the rest and the next one by SysEx, until the host finds the Digitone anew
+  leave     the ways out of a mode: every endpoint emptied and off before the connection goes; the OS's own four, with a controller that never
+            lets go of anything: they come back (0.7.2's do not)
   anywhere  the loader and the kit's task stopped at any instruction, not only where they wait
   without   the build that leaves the mod out (FU1N): messages 44 and 45 are answered as one that nobody knows; samples come by SysEx
   cut1..2   a power cut at every write (whole and torn) of a first sample and of a second: always whole after the next power-on
@@ -35,7 +37,7 @@ ROOT = os.path.dirname(HERE)
 os.environ.setdefault('SM_UNIT_BUILD', 'FU1T')
 sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
-CASES = ('whole', 'mode', 'cable', 'gone', 'wrong', 'drive', 'twice', 'between', 'stuck', 'anywhere', 'without', 'cut1', 'cut2')
+CASES = ('whole', 'mode', 'cable', 'gone', 'wrong', 'drive', 'twice', 'between', 'stuck', 'leave', 'anywhere', 'without', 'cut1', 'cut2')
 if len(sys.argv) > 1 and sys.argv[1] == 'without':
     os.environ['SM_UNIT_BUILD'] = os.environ['SM_UNIT_BUILD'][:3] + 'N'
 BUILD = os.environ['SM_UNIT_BUILD']
@@ -45,6 +47,9 @@ AT, AT_BYTES = 0x47120000, 0x23000                          # store.h's SMS_FAST
 MODE, ENTRY, FRAMES, COUNTDOWN = 0x4058F2A8, 0x4058F2A4, 0x4058F8D4, 0x4058F280
 QUEUED = 0x4058F224
 PORTSC, FLUSH, STAT, CTRL2 = 0xFC0B0184, 0xFC0B01B4, 0xFC0B01B8, 0xFC0B01C8
+USBCMD, CTRL1 = 0xFC0B0140, 0xFC0B01C4                      # bit 0 of the first: on the bus
+OWN = AT + 0x20000 + 0x2000 + 0x80                          # the kit's 24 transfer descriptors of 64 bytes, behind its stack and headers
+WAYS = {'USB MIDI': 0x4000436E, 'Overbridge\'s endpoint 2': 0x40004D34, 'USB AUDIO/MIDI': 0x40004054, 'Overbridge': 0x400035EE}
 IDLE, RUN, DONE, ERROR = range(4)
 fails = []
 
@@ -69,7 +74,8 @@ def machine():
             uc, self.host, self.pulled, self.speed, self.setting = self.uc, None, False, 2, 0
             self.wlog = []
             uc.mem_map(AT + ALIAS & ~0xfffff, 0x100000)
-            for a, f in ((0x4000141A, self._wait), (0x4000155C, self._signal), (0x40005764, self._get), (0x40005878, self._free), (0x40005A86, self._queue),
+            self.os = {a: bytes(uc.mem_read(a, 2)) for a in WAYS.values()}
+            for a, f in ((0x4000141A, self._wait), (0x4000155C, self._signal), (0x40005A86, self._queue),
                          (0x400059AA, self._retire), (0x40005F30, self._reply), (0x400044B8, None), (0x4000436E, None), (0x40006C16, self._select),
                          (0x40006BAC, None), (0x40006BC6, self._again), (0x400BB798, self._setting)):
                 uc.mem_write(a, b'\x4e\x71\x4e\x75' if a == 0x4000141A else b'\x4e\x75')
@@ -78,10 +84,11 @@ def machine():
             uc.hook_add(UC_HOOK_CODE, self._taken, begin=0x4000141C, end=0x4000141C)
             uc.hook_add(UC_HOOK_MEM_READ, self._regs, begin=PORTSC, end=STAT + 3)
             uc.hook_add(UC_HOOK_MEM_WRITE, self._ctrl2, begin=CTRL2, end=CTRL2 + 3)
+            uc.hook_add(UC_HOOK_MEM_WRITE, self._off, begin=USBCMD, end=USBCMD + 3)
 
         # --- the kit's task ---
         def _create(self, uc, addr, size, data):
-            if self.cf._args(5)[1] != self.cf.mp['xf_main']:
+            if self.cf._args(5)[1] != self.cf.mp.get('xf_main'):
                 return super()._create(uc, addr, size, data)
             mine = {k: getattr(self, k) for k in self.OWN}
             super()._create(uc, addr, size, data)
@@ -115,22 +122,20 @@ def machine():
             if addr == R.USB_PUT:                       # the writer gets on in its ring: that is how the store knows that an answer went out
                 uc.mem_write(0x4058F228, struct.pack('>I', self.cf.rd32(0x4058F228) + self.cf._args(1)[0] & 0xffff))
 
-        def descriptors(self):
-            return [0x47EE8000 + 64 * i for i in range(24)]
-
-        def _get(self, uc, addr, size, data):
-            uc.reg_write(K.UC_M68K_REG_D0, 0 if not self.free else self.free.pop())
-
-        def _free(self, uc, addr, size, data):
-            self.free.append(self.cf._args(1)[0])
+        def _off(self, uc, access, addr, size, value, data):
+            if self.cf.rd32(USBCMD) & 1 and not value & 1:   # off the bus: what the endpoints are then
+                self.left.append(struct.unpack('>3I', uc.mem_read(CTRL1, 12)))
 
         def _queue(self, uc, addr, size, data):
             pipe, t = self.cf._args(2)
+            assert OWN <= t - ALIAS < OWN + 24 * 64 and not t & 63 and t not in self.pipes.get(pipe, [])
             self.pipes.setdefault(pipe, []).append(t)
-            uc.reg_write(K.UC_M68K_REG_D0, 0)
+            if self.full:                               # the OS does not take it
+                self.pipes[pipe].pop()
+            uc.reg_write(K.UC_M68K_REG_D0, -1 & R.M if self.full else 0)
 
         def _retire(self, uc, addr, size, data):
-            self.free += self.pipes.pop(self.cf._args(1)[0], [])
+            self.pipes.pop(self.cf._args(1)[0], None)
 
         def _reply(self, uc, addr, size, data):
             n, p = self.cf._args(2)
@@ -161,8 +166,9 @@ def machine():
 
         # --- the machine ---
         def boot(self, status=0):
-            self.kit, self.free, self.pipes, self.answer, self.modes, self.stalled = None, self.descriptors(), {}, b'', [], False
+            self.kit, self.pipes, self.answer, self.modes, self.stalled, self.left = None, {}, b'', [], False, []
             self.host = self.refuse = None
+            self.full = False
             self.stuck = 0                              # ENDPTFLUSH's bits that never go away
             self.uc.mem_write(MODE, struct.pack('>I', 2))
             self.uc.mem_write(ENTRY, struct.pack('>I', 0x40287AF0 + 80))
@@ -199,11 +205,28 @@ def machine():
                 self.fn(self.cf.rd32(self.cf.mp['xf_entry'] + 4))
 
         def enumerate(self):
-            """the host finds it, a bus reset, which gives the OS its descriptors back, and sets its configuration"""
-            self.pipes, self.free = {}, self.descriptors()
+            """the host finds it, a bus reset, and sets its configuration"""
+            self.pipes = {}
+            self.uc.mem_write(USBCMD, struct.pack('>I', 1))
+            self.uc.mem_write(CTRL1, struct.pack('>I', 0x00CC00CC))
             self.call('mt_usb_speed_hook')
             if self.cf.rd32(ENTRY) == self.cf.mp['xf_entry']:
                 self.fn(self.cf.rd32(self.cf.mp['xf_entry']), 1)
+
+        def way_out(self, at):
+            """one of the OS's own ways out of a mode, its first instruction as this build has it -> it came back"""
+            uc, sp = self.uc, self.cf.sp0 - 4
+            stub = bytes(uc.mem_read(0x4000436E, 2))
+            for a, b in self.os.items():
+                uc.mem_write(a, b)
+            uc.ctl_flush_tb()
+            uc.mem_write(sp, struct.pack('>I', R.U.SENT))
+            uc.reg_write(K.UC_M68K_REG_A7, sp)
+            uc.emu_start(at, R.U.SENT, count=2000000)
+            back = uc.reg_read(K.UC_M68K_REG_PC) == R.U.SENT and uc.reg_read(K.UC_M68K_REG_A7) == sp + 4
+            uc.mem_write(0x4000436E, stub)
+            uc.ctl_flush_tb()
+            return back
 
         def swap(self, *body):
             """message 44 -> its status and the 18 bytes by name"""
@@ -250,7 +273,7 @@ def machine():
             assert AT <= at and at + n <= AT + AT_BYTES
             self.uc.mem_write(at, data[:n])
             self.uc.mem_write(at + ALIAS, data[:n])
-            self.free.append(t)
+            self.fn(self.cf.rd32(t + 56), t)               # the OS tells the descriptor's owner, then the transfer's
             self.fn(cb, min(len(data), n), at)
             return True
 
@@ -658,15 +681,15 @@ def wrong():
     a = r.state(R.END)
     check('END before everything has come: refused, the PUT stays', a['status'] and a['flags'] & 1 and not r.tables()[0], a)
     r = new()
-    r.free = []
+    r.full = True
     r.head(f, 'S')
     r.usb_blocks(f)
     r.run(3)
     a = r.blocks(0)
-    r.host = None
+    r.host, r.full = None, False
     r.pieces(f)
     r.end()
-    check('the OS has no descriptor left: the rest by SysEx', a['state'] == ERROR and a['err'] == 6 and not differ(r.cf.card, q.cf.card), a)
+    check('the OS does not queue a transfer: the rest by SysEx', a['state'] == ERROR and a['err'] == 6 and not differ(r.cf.card, q.cf.card), a)
 
 
 def drive():
@@ -821,7 +844,7 @@ def stuck():
     r.head(g, 'NEXT')
     n = len(r.pipes.get(2, []))
     a, b, c = r.blocks(1, 0), r.swap(2), r.v('xf_state')
-    check('no more blocks, and no switch: the OS would wait for the controller for ever', a['status'] == 5 and b['why'] == 5 and c != RUN and len(r.pipes.get(2, [])) == n, [a, b, c, n])
+    check('no more blocks, and no switch', a['status'] == 5 and b['why'] == 5 and c != RUN and len(r.pipes.get(2, [])) == n, [a, b, c, n])
     r.pieces(g)
     r.end()
     same('the next one by SysEx, as if nothing had been', r, q)
@@ -832,6 +855,26 @@ def stuck():
     h = R.pattern(40000, 3)
     x, y = r.quick(h, 'AGAIN'), q.sysex(h, 'AGAIN')
     same('found anew: the fast way again', r, q, [x, y])
+
+
+def ways(stuck):
+    out = {}
+    for name, at in WAYS.items():
+        r = new(fast=False)
+        r.uc.mem_write(CTRL1, struct.pack('>3I', 0x00CC00CC, 0x00CC00CC, 0x00CC00CC))
+        r.stuck = stuck
+        out[name] = r.way_out(at)
+    return out
+
+
+def leave():
+    r = new()
+    r.swap(2)
+    r.tick(302)
+    r.enumerate()
+    check('there and back: the connection goes with endpoints 1 to 3 off', len(r.left) >= 1 and not any(map(any, r.left)) and r.modes == ['again', 'again'], [r.left, r.modes])
+    check('the OS\'s own ways out of a mode come back', all(ways(0).values()), ways(0))
+    check('and with a controller that never lets go', all(ways(0xF000F).values()), ways(0xF000F))
 
 
 def anywhere():
@@ -914,6 +957,10 @@ def without():
     check('the mod is not in this build', 'xf_busy' not in r.cf.mp and 'fast-usb:event' not in r.cf.mp)
     check('44 and 45 are answered as a message that nobody knows', all(a == asked[3] for a in asked), asked)
     check('a sample by SysEx is whole', isinstance(n, int) and r.holds(3, f), n)
+    global Rig
+    Rig = machine()
+    a, b = ways(0), ways(0xF000F)
+    check('without the mod, the OS\'s ways out of a mode come back, but not one with a controller that never lets go', all(a.values()) and not any(b.values()), [a, b])
 
 
 def main():
