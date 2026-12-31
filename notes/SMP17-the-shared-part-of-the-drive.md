@@ -34,6 +34,8 @@ Our library stays what it is (notes/SMP16): our index, folders, slots, journal, 
    So a sample that was deleted over there comes back as long as its place has not been used. A damaged one stays, and says so, as before.
 7. **Two on one place** (0.7.0 beside a large library of theirs): ours is read at once. Whole: it stays. Not whole: theirs lies there now, ours goes. If both superblocks of our tables are gone (theirs covers them, or did until it was deleted), each entry of the index still speaks for itself; what is left of the
    journal is not replayed then, it may be the older half.
+8. **An entry at our sample's place, as long, under another name** (deleted over there, and theirs put there): the frames are read and their CRC compared with ours. The same: ours, renamed over there. Others, and their sum fits them or is 0: theirs, and ours goes. Neither, or not readable:
+   nobody knows, so ours stays in the list, gets no entry, and its place is never freed. What came out is kept in our tables' sector 0x2C0 (`DWSN`, up to 63 pairs of our entry's CRC and their entry's check), so it is read once. Under the same name it is taken for ours without a look.
 
 **The order, for power cuts.** Their index is not in our journal: that is replayed at every power-on, and would undo what another firmware did since. Each change there is one sector, written from the copy in RAM that was read at this power-on.
 Adding: our entry first, saved, then theirs; cut in between: entered at the next start. Removing: theirs first, then ours, and the place is used again only after both; cut in between: it is still there.
