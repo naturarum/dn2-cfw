@@ -24,7 +24,7 @@ os.environ.setdefault('SM_UNIT_DSP', 'MS2A')
 os.environ.setdefault('SMP_ENG_AT', '0x2e5ac0')
 os.environ.setdefault('SMP_DIR1K', '1')
 os.environ.setdefault('SMP_CYCLE', '1')      # RC8A on
-MULTI = os.environ['SM_UNIT_BUILD'].startswith(('SMH', 'SMJ', 'FB1', 'FU1'))        # 1.3: multi-samples, slots 1025 to 1151
+MULTI = os.environ['SM_UNIT_BUILD'].startswith(('SMH', 'SMJ', 'FB1', 'FU1', 'MT1'))        # 1.3: multi-samples, slots 1025 to 1151
 if os.environ['SM_UNIT_DSP'] == 'MS2A':
     os.environ.setdefault('SMP_MULTI', '1')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
