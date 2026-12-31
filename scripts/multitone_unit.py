@@ -27,6 +27,8 @@ HEADER_LOG, ERASE_ASKED, PART = 0x4d80e0, 0x4d80f0, 0x4000     # a slot's part o
 FS, PROTECTED = 0x47ed0000, 0x800                               # the OS's file system object (zeros here), its protection bitmaps
 IMG = 0x100000                                                  # the smallest OS image a slot takes
 HEAD = bytes.fromhex('f000203c7d03')
+USB_CMD, USB_PRIME, USB_EP1 = 0xfc0b0140, 0xfc0b01b0, 0xfc0b01c4      # on the bus: bit 0; what is ready to be sent; endpoint 1's switches
+JOBS, QUEUE = 0x44648930, 0x47ed8000                           # the OS's queue of jobs (its SAVEs): the pointer to it, and one made here
 bad = 0
 
 
@@ -262,8 +264,13 @@ def flashed():
     u.tick(3)
     check('flashed: INFO says no slot', u.info()[1][7] == 0 and u.info()[1][9] == 1)
     check('flashed: RESTART is taken', u.ask(10)[0] == 0)
+    for a, v in ((USB_CMD, 1), (USB_PRIME, 0x000e0006), (USB_EP1, 0x00cc00cc), (USB_EP1 + 4, 0x00880088), (USB_EP1 + 8, 0x00880000)):
+        u.w(a, v)                                   # on the bus with three endpoints on and something to send, by a controller that never lets go
+    seen = []
+    u.uc.hook_add(UC_HOOK_MEM_WRITE, lambda uc, t, a, n, v, d: seen.append((v & 1, struct.unpack('>3I', uc.mem_read(USB_EP1, 12)))), begin=USB_CMD, end=USB_CMD)
     u.tick(20)
     check('flashed: it restarts at once, the root as it was', bool(u.reset) and u.card[ROOT] == root())
+    check('and leaves the USB before that, endpoints 1 to 3 off first', seen[:1] == [(0, (0, 0, 0))], seen)
 
 
 def restart():
@@ -300,7 +307,59 @@ def refused():
     check('the +Drive refuses the working project: no restart, the old bank is whole', not u.reset and u.card[BANKS[0]] == bank())
 
 
-for f in (answers, install, forget, lock, erase, flashed, restart, stopped, refused):
+def during_a_save():
+    """a RESTART while the OS has a job: a SAVE is one, made of many writes. The OS puts a job in at the end of its queue (+60) and takes it from
+    the front (+44) once it is done, each with the queue's mutex (+4)"""
+    def on():
+        u = Unit(slot=False)
+        u.tick(3)
+        u.held, u.free = 0, True
+        u.uc.mem_write(0x4000169e, bytes.fromhex('7000' '1039%08x' '4e75' % (QUEUE + 0x100)))    # the mutex, asked for without a wait: ours, or
+                                                                                                # (free = False) another task's
+        def take(uc, *_):
+            uc.mem_write(QUEUE + 0x100, bytes([u.free]))
+            u.held += u.free and u.cf._args(1)[0] == QUEUE + 4
+        u.uc.hook_add(UC_HOOK_CODE, take, begin=0x4000169e, end=0x4000169e)
+        u.uc.hook_add(UC_HOOK_CODE, lambda uc, *_: setattr(u, 'held', u.held - (u.cf._args(1)[0] == QUEUE + 4)), begin=R.UNLOCK, end=R.UNLOCK)
+        u.w(JOBS, QUEUE)
+        return u
+
+    def job(u, n):
+        u.w(QUEUE + 44, 0x47ed9000)
+        u.w(QUEUE + 60, 0x47ed9000 + 16 * n)
+    u = on()
+    job(u, 1)
+    taken = u.ask(10)[0]
+    u.tick(60)
+    check('RESTART during a SAVE: taken, and it waits: no reset, 0 sectors written, the queue left to the OS', taken == 0 and not u.reset and not u.r.wlog and u.held == 0,
+          (taken, u.reset, u.held))
+    check('INFO is answered meanwhile', u.info()[0] == 0)
+    job(u, 0)
+    u.tick(3)
+    check('the SAVE is done: the working project written, then the restart, with the queue held so that no SAVE begins', bool(u.reset) and u.card[BANKS[1]][:4] == b'COKi'
+          and u.held == 1, (u.reset, u.held))
+    u = on()
+    job(u, 0)
+    u.free = False
+    u.ask(10)
+    u.tick(30)
+    waits = not u.reset and not u.r.wlog
+    u.free = True
+    u.tick(3)
+    check('another task at the queue: it waits too, then restarts', waits and bool(u.reset), (waits, u.reset))
+    u = on()
+    job(u, 1)
+    u.ask(10)
+    u.tick(300)
+    job(u, 0)
+    u.tick(60)
+    check('a job that takes longer than 5 seconds: the request is dropped, no restart later', not u.reset and not u.r.wlog and u.held == 0, (u.reset, u.held))
+    u.ask(10)
+    u.tick(20)
+    check('asked again: it restarts', bool(u.reset))
+
+
+for f in (answers, install, forget, lock, erase, flashed, restart, stopped, refused, during_a_save):
     print('--', f.__name__)
     f()
 print('FAILED %d' % bad if bad else 'all pass')
