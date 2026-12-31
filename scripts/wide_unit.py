@@ -20,16 +20,20 @@ saves; what is compared is every byte of the stored form and every live sound.
   stores     the OS's own "save preset" (0x401300bc) and "save kit" (0x40131604) up to the +Drive, and the preset's entry in the browser's list
   sysex      a preset record as the OS sends it (0x400dda5a); one that comes in, put on the +Drive (0x4012ef0c) and loaded (0x400dd730)
   legacy     0.6's list of samples goes to a project with the new numbers as to one with the old
-  cells      (wide-types 0.2) the two records on the +Drive: written once, where another firmware looks for them, not before one of our machines
-             was loaded or saved
+  cells      (wide-types 0.2) the two records on the +Drive: written once, where another firmware looks for them, not before a sound was saved
+             with one of our machines or loaded with its new number
+  older      (wide-types 0.2) a project of this build opened and saved by 0.7.2 (FB1T) and by wide-types 0.1 (WT1T), whose builds have to be in out/
 """
 import hashlib
+import json
 import os
 import struct
+import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-os.environ.setdefault('SM_UNIT_BUILD', 'WT1T')
+os.environ.setdefault('SM_UNIT_BUILD', 'WT2T')
 os.environ.setdefault('SM_UNIT_DSP', 'MS5A')
 sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
@@ -45,7 +49,7 @@ KITS, KSZ, TAIL, POOL, SND, TYPE = S.KITS, S.KSZ, S.TAIL, 0xc32c04, 0x167, 0xf4
 LSND, LTYPE = 0x48b, 0xde
 WORDS = (0x24, 0x2c, 0x34, 0x3c, 0x44, 0x4c, 0x54)
 CELL0, CELLS = 0x5d8000, 92160
-WRITES = False                                                  # wide-types 0.2: the OS's saver stores the new numbers. 0.1: 5 and 6
+WRITES = True                                                   # wide-types 0.2: the OS's saver stores the new numbers. 0.1: 5 and 6
 MASK = 0xffffffff
 
 
@@ -583,6 +587,36 @@ def power():
     check('and saved: the same', pack(r) == b)
 
 
+def older():
+    """in a process of its own for each build: digikit's machine is made for one"""
+    with tempfile.TemporaryDirectory() as d:
+        r = rig()
+        f = base(r)
+        unpack(r, f)
+        for name, b in (('old', f), ('new', pack(r))):
+            open(os.path.join(d, name), 'wb').write(b)
+        for build, fm in (('FB1T', True), ('WT1T', False)):
+            p = subprocess.run([sys.executable, os.path.abspath(__file__), '--open', d], env=dict(os.environ, SM_UNIT_BUILD=build), capture_output=True, text=True)
+            got = json.loads(p.stdout.splitlines()[-1]) if not p.returncode else p.stderr[-300:]
+            want = dict(memory=[[5, 0], [6, 0]] if fm else [], stored=['0xf4'] if fm else [], types=[0, 1, 3] if fm else [0, 1, 3, 5, 6])
+            check('a project of this build in %s' % ('0.7.2: FM TONE, every other value as it was; saved there: FM TONE for good' if fm else
+                                                     'wide-types 0.1: as before; saved there: the old project'), got == want, got)
+
+
+def open_(d):
+    """older(), in the older build: what differs in memory, in a stored sound after a save, and the machines it has then"""
+    r = rig()
+    f, n = (open(os.path.join(d, x), 'rb').read() for x in ('old', 'new'))
+    unpack(r, f)
+    la = live(r)
+    unpack(r, n)
+    lb, s = live(r), pack(r)
+    at = {p + i: i for p in places() for i in range(SND)}
+    ends = {KITS + KSZ * k + TAIL + 328 + i for k in range(129) for i in range(4)}      # the kits' sums
+    print(json.dumps(dict(memory=sorted({(x, y) for x, y in zip(la, lb) if x != y}), stored=sorted({hex(at.get(i, -1)) for i in range(SIZE) if f[i] != s[i] and i not in ends}),
+                          types=sorted(set(types_of(s))))))
+
+
 def cells():
     at = {home(t[1]): cell(t[1]) for t in (SAMPLER, MULTI)}
     region = lambda r: {s: b for s, b in r.cf.card.items() if CELL0 <= s < CELL0 + CELLS}
@@ -606,6 +640,9 @@ def cells():
     sound(r, s)
     check('no machine of ours: nothing is written', none == ([], {}) and s[TYPE] == 1 and ticks(r) == [])
     put(s, 0, 5)
+    r.uc.mem_write(SND_S, bytes(s))
+    assert call(r, 'os_sound_load', SND_L, SND_S)
+    check('one with an old number only loaded: nothing is written', ticks(r) == [])
     sound(r, s)
     w = ticks(r)
     check('the two records, where another firmware looks for them', region(r) == at and sorted(w) == sorted(at), [hex(x) for x in w])
@@ -654,10 +691,12 @@ def legacy():
 
 CASES = dict(links=links, old=old, types=types, project=project, record=record_, list=list_, preset=preset_, stores=stores, sysex=sysex, parts=parts, power=power, legacy=legacy)
 if WRITES:
-    CASES['cells'] = cells
+    CASES.update(cells=cells, older=older)
 
 
 def main():
+    if sys.argv[1:2] == ['--open']:
+        return open_(sys.argv[2])
     for c in sys.argv[1:] or CASES:
         print('--- ' + c, flush=True)
         CASES[c]()
