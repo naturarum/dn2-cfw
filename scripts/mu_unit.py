@@ -1287,7 +1287,7 @@ def words():
 def main():
     global R, SU, VS
     if len(sys.argv) > 1 and sys.argv[1] in ('listen', 'crowd'):         # they fill a sound memory of 1 MB: scripts/mu_build.py's SMHU, not SMH or SMHT
-        if os.environ.get('SM_UNIT_BUILD') in ('SMH', 'SMHT', 'SMJ', 'SMJT', 'FB1', 'FB1T', 'FU1', 'FU1T'):
+        if os.environ.get('SM_UNIT_BUILD') in ('SMH', 'SMHT', 'SMJ', 'SMJT', 'FB1', 'FB1T', 'FU1', 'FU1T', 'AL1', 'AL1T'):
             print('SKIP: needs the build with 1 MB of sound memory; leave SM_UNIT_BUILD unset')
             return 1
         os.environ.setdefault('SM_UNIT_BUILD', 'SMJU')
