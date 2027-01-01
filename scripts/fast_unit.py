@@ -11,6 +11,7 @@ machine, which gets what it lacks here: the kit's own task, the OS's USB driver 
   mode      message 44: there and back; what refuses a switch; an answer that never went out; USB CONFIG by hand; the lease
   cable     pulled after every step of a transfer: the rest by SysEx, or ABORT; the card as without the accident
   gone      a host that says nothing any more: after 10 seconds the send is open for SysEx again; a page that comes later
+  starved   the screen keeps the kit's task and the loader waiting for 12 seconds: the send goes on afterwards; for ever: it ends after a minute
   wrong     headers, sums, lengths and an order that are wrong; START where none may be: nothing taken, the rest by SysEx
   drive     the +Drive refuses a block; a journal that has to be written first and cannot
   twice     sample after sample; one broken off, the next one whole; STOP while a block is being written
@@ -37,7 +38,7 @@ ROOT = os.path.dirname(HERE)
 os.environ.setdefault('SM_UNIT_BUILD', 'FU1T')
 sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
-CASES = ('whole', 'mode', 'cable', 'gone', 'wrong', 'drive', 'twice', 'between', 'stuck', 'leave', 'anywhere', 'without', 'cut1', 'cut2')
+CASES = ('whole', 'mode', 'cable', 'gone', 'starved', 'wrong', 'drive', 'twice', 'between', 'stuck', 'leave', 'anywhere', 'without', 'cut1', 'cut2')
 if len(sys.argv) > 1 and sys.argv[1] == 'without':
     os.environ['SM_UNIT_BUILD'] = os.environ['SM_UNIT_BUILD'][:3] + 'N'
 BUILD = os.environ['SM_UNIT_BUILD']
@@ -603,6 +604,59 @@ def gone():
     r.tick(302)
     a, s = r.swap(0), r.state()
     check('nobody comes: back to USB MIDI, the PUT open as after a page that went away today', a['now'] == 2 and a['last'] == 15 and s['flags'] & 1 and not r.tables()[0], [a, s['flags']])
+
+
+def starved():
+    f = R.pattern(3 * 32768 + 100, 1)
+    q = new(fast=False)
+    q.sysex(f, 'S')
+    r = new()
+    r.head(f, 'S')
+    r.usb_blocks(f)
+    for _ in range(60):                                     # interrupts only: two blocks come, no task below the screen runs
+        r.later(1)
+        next(r.host, None)
+    a = r.blocks(0)
+    for _ in range(12):                                     # the screen's pass goes on, for 12 seconds
+        r.tick(1500)
+    b = r.blocks(0)
+    check('both buffers full and no time for the kit\'s task for 12 seconds: the send is not given up', a['asked'] == 2 * BLOCK and a['done'] == 0 and b['state'] == RUN, [a, b])
+    if b['state'] != RUN:
+        return
+    s = r.through()
+    x = r.end()
+    check('and it goes on', s['state'] == DONE and not x, [s, x])
+    same('the card as by SysEx', r, q)
+    r = new()                                               # the same, and the host goes away meanwhile
+    r.head(f, 'S')
+    r.usb_blocks(f)
+    for _ in range(60):
+        r.later(1)
+        next(r.host, None)
+    r.host = None
+    for _ in range(12):
+        r.tick(1500)
+    r.run(50)
+    a = r.blocks(0)
+    r.tick(14000)
+    b = r.blocks(0)
+    r.tick(1100)
+    c = r.blocks(0)
+    check('a host that went away meanwhile: what came is written, 10 seconds later it ends', a['done'] == 2 * BLOCK and b['state'] == RUN and c['state'] == ERROR and c['err'] == 8, [a, b, c])
+    r = new()                                               # and the task never runs again: the send may not hold the mode for good
+    r.head(f, 'S')
+    r.usb_blocks(f)
+    for _ in range(60):
+        r.later(1)
+        next(r.host, None)
+    for _ in range(55):
+        r.tick(1500)
+    a = r.blocks(0)
+    for _ in range(6):
+        r.tick(1500)
+    b = r.blocks(0)
+    check('no time for the kit\'s task at all: after 55 seconds it still waits, after 61 it has ended, nothing written',
+          a['state'] == RUN and b['state'] == ERROR and b['err'] == 8 and b['done'] == 0, [a, b])
 
 
 def wrong():
