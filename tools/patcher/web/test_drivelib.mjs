@@ -64,6 +64,13 @@ const exact = (u, number, p) => same(u.samples.get(number).data, p.frames);
     const dead = setup();
     dead.unit.driveDead = true;
     check((await thrown(D.untilRead(dead.port))).code === 'drive', 'no +Drive at power-on: said so');
+    for (const all of [true, false]) {          // our own tables cannot be read either, or they can
+        const no = setup();
+        no.unit.locked = true;
+        no.unit.driveDead = all;
+        const e = await thrown(all ? D.untilRead(no.port) : D.putSample(no.port, prep(700, 'NEW'), 0));
+        check(/does not help/.test(e.message) && /another firmware/.test(e.message) && !/[Ss]witch (it|the Digitone) off and on/.test(e.message) && !no.unit.samples.size, 'a list it cannot read: what does not help, and what not to do', e.message);
+    }
 }
 
 // ---- reading ----

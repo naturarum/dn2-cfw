@@ -500,17 +500,26 @@ class Run:
         c.data['changed_bytes'] = nbytes
         c.info('%d changed ranges, %d bytes, against the stock main OS (%d -> %d bytes)'
                % (len(ranges), nbytes, len(self.stock_main), len(self.cand_main)))
-        res = bc_static.scan_new(self.stock_main, self.cand_main, ranges)
-        c.data['scan'] = res
+        import bc_known
+        found = bc_static.scan_new(self.stock_main, self.cand_main, ranges)
+        res, taken, stay = bc_known.sort_out(self.cand_main, found, self.stock_main)
+        c.data['scan'], c.data['accepted_words'], c.data['known_words_refused'] = res, taken, stay
+        for t in taken:
+            c.info('KNOWN WORD ' + t)
+        for t in stay:
+            c.info(t)
+
+        def but(kind):
+            return ', but the KNOWN WORD above' if len(res[kind]) < len(found[kind]) else ''
 
         def lst(items, key):
             return ', '.join('%s %s' % (i['site'], i[key]) for i in items[:8]) + \
                 (' ... (%d)' % len(items) if len(items) > 8 else '')
         c.need(not res['flash_refs'], 'no new reference to the NOR driver (0x40134a28-0x4013621c) '
-               'or a flash writer (T1.4 clusters A-D)',
+               'or a flash writer (T1.4 clusters A-D)' + but('flash_refs'),
                'NEW references to flash code: %s' % '; '.join('%s %s -> %s' % (r['site'], r['form'], r['target'])
                                                              for r in res['flash_refs'][:8]))
-        c.need(not res['pushr'], 'no new DSPI PUSHR command word for the flash chip select',
+        c.need(not res['pushr'], 'no new DSPI PUSHR command word for the flash chip select' + but('pushr'),
                'NEW PUSHR command words: %s' % lst(res['pushr'], 'word'))
         c.need(not res['dspi0'], 'no new reference to the DSPI0 registers 0xFC05C000-0xFC05C0FF',
                'NEW DSPI0 register references: %s' % lst(res['dspi0'], 'register'))
