@@ -4,7 +4,7 @@
 USB MIDI parser (0x4011f3c0) and its MIDI task. Answers are read where the OS packs them for USB (0x40004734), as scripts/osup_bridge.py does it.
 
     cd vendor/digikit && uv run python ../../scripts/sme_boot.py NAME -                      once: the cold boot, out/NAME/emu/warm800M.snap
-    cd vendor/digikit && uv run python ../../scripts/remote_unit.py NAME OUT [case ...]
+    cd vendor/digikit && uv run python ../../scripts/remote_unit.py NAME OUT [case ...]      slot_kept and flash_kept only by name, one a run
 
 HOT=NAME2: the build out/NAME2 on NAME's boot (scripts/sme_hot.py).
 
@@ -16,10 +16,12 @@ import random
 import struct
 import sys
 import time
+import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 sys.path.insert(0, os.getcwd())                      # vendor/digikit
+sys.path.insert(0, os.path.join(ROOT, 'vendor/elekloader/examples/multitone-dn2/multitone/conformance'))
 sys.dont_write_bytecode = True
 name, OUT = sys.argv[1], os.path.abspath(sys.argv[2])
 os.makedirs(OUT, exist_ok=True)
@@ -36,12 +38,13 @@ import emu_card  # noqa: E402
 emu_card.patch()
 emu_card.load(os.path.join(E, 'warm800M.snap.card'))
 from emu import live  # noqa: E402
-from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_READ  # noqa: E402
+from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE  # noqa: E402
 from unicorn.m68k_const import UC_M68K_REG_A7, UC_M68K_REG_PC  # noqa: E402
 
 RX_CALLBACK, USB_PARSER, USB_PUT, PANEL_KEYS, PANEL_KNOB = 0x4058e5b8, 0x4011f3c0, 0x40004734, 0x4011fc8c, 0x4011ff0c
 USB_UP, USB_QUEUED, USB_FREE, USB_ENDPOINT = 0x4058f220, 0x4058f224, 0x4058f364, 0xfc0b01c4
 FRONT, BACK, PANEL_LAST, SETTING, MIDI_OUT_ON = 0x402a10c8, 0x402a10cc, 0x445a2e30, 0x405ce940, 0x446488d0
+JOBS = 0x44648930                                    # the OS's queue of jobs, a pointer: the front at +44, the end at +60
 SET_WRITE, KIT, START_MENU = 0x400bb67e, 0x800052a0, 0x40287a60
 STUB = 0x46ff0000
 CODE = bytes.fromhex('4e560000' '48780001' '486e000b' '4eb9') + struct.pack('>I', USB_PARSER) + bytes.fromhex('4e5e' '4e75')
@@ -52,7 +55,7 @@ YES, NO, UP, DOWN, LEFT, RIGHT, SETTINGS, FUNC, SRC, FLTR, AMP, TRIG1 = 10, 12, 
 FRAMES = 0x4058f8d4
 FUNC_MAY = {1, 2, 3, 4, 5, 6, 11, 13, 14, 15, 20, 21, 22, *range(41, 49)}
 WIRE = {**{c: (c - 1 >> 3, c - 1 & 7) for c in range(1, 49)}, **{49 + i: (6, b) for i, b in enumerate((1, 0, 4, 5, 6, 7))}}
-answers, part, pieces, panel, knobs, written = [], bytearray(), [], [], [], []
+answers, part, pieces, panel, knobs, resets, written = [], bytearray(), [], [], [], [], []
 seen = {}
 steps_at = []                                          # (where, the tick counter) of a turn
 clock = {}                                            # what the mod's tick counter is held to
@@ -112,6 +115,7 @@ class Emu(live.LiveEmulator):
         uc.hook_add(UC_HOOK_CODE, lambda u, a, s, d: knobs.append(struct.unpack('>Ii', struct.pack('>2I', *stack(u, 2)))), begin=PANEL_KNOB, end=PANEL_KNOB)
 
         uc.hook_add(UC_HOOK_CODE, lambda u, a, s, d: written.append((stack(u, 3)[0], stack(u, 3)[2])) if stack(u, 1)[0] == SETTING else None, begin=SET_WRITE, end=SET_WRITE)
+        uc.hook_add(UC_HOOK_MEM_WRITE, lambda *a: resets.append(1), begin=0xec090000, end=0xec090000)
 
         tick = int(now_mp.get('rm_tick', '0x40000000'), 16)                       # rm_tick begins with now++: addql #1,now
         code = bytes(uc.mem_read(tick, 64)) if 'rm_tick' in now_mp else b''
@@ -327,10 +331,7 @@ def off():
     wait(0.2)
 
 
-def menu():
-    """SETTINGS > SYSTEM > USB CONFIG > REMOTE CONTROL by hand, and what the setting's byte becomes"""
-    emu._m.uc.mem_write(SETTING, b'DW\x01\x01')                  # ARP OFS IN SCALE is ON
-    written.clear()
+def to_row():
     finger(SETTINGS)
     wait(0.5)
     for _ in range(12):                                          # to the last row, SYSTEM; USB CONFIG is its first one (scripts/um03-usb.script)
@@ -342,6 +343,13 @@ def menu():
     png('menu-top')
     for _ in range(8):                                           # ours is the last row
         finger(DOWN)
+
+
+def menu():
+    """SETTINGS > SYSTEM > USB CONFIG > REMOTE CONTROL by hand, and what the setting's byte becomes"""
+    emu._m.uc.mem_write(SETTING, b'DW\x01\x01')                  # ARP OFS IN SCALE is ON
+    written.clear()
+    to_row()
     png('menu-off')
     before = emu.raw
     finger(YES)
@@ -365,14 +373,18 @@ def menu():
         finger(NO)
 
 
+def first_tick():
+    """the address of the flag that rm_tick has run"""
+    code = rd(int(now_mp['rm_tick'], 16), 96)
+    at = code.find(b'\x4a\x39')                                  # tst.b begun
+    return struct.unpack('>I', code[at + 2:at + 6])[0] if check('the flag of the first tick was found', at >= 0) else 0
+
+
 def factory():
     """a FACTORY RESET from the start-up menu switches it off, once; EMPTY RESET and a plain start do not"""
-    tick = int(now_mp['rm_tick'], 16)
-    code = rd(tick, 96)
-    at = code.find(b'\x4a\x39')                                  # tst.b begun
-    if not check('the flag of the first tick was found', at >= 0):
+    begun = first_tick()
+    if not begun:
         return
-    begun = struct.unpack('>I', code[at + 2:at + 6])[0]
     kept = u32(START_MENU)
     for chosen, want, what in ((0, 3, 'a plain start'), (1, 3, 'bit 0'), (4, 3, 'bit 2'), (2, 1, 'FACTORY RESET')):
         emu._m.uc.mem_write(SETTING, b'DW\x01\x03')
@@ -753,12 +765,147 @@ def wire():
     check('Digiwerk\'s own page is still answered', a is not None and a[:5] == bytes.fromhex('f07d445753'), a and a.hex())
 
 
-CASES = [off, menu, factory, look, arm, press, by_keys, longest, turns, ends, lasts, clock_or_ticks, chords, garbage, wire]
+def please(body=b'\x0a'):
+    """a message to multitone, its RESTART -> its answer: 0 taken, 1 refused"""
+    a = say(bytes.fromhex('f000203c7d03') + pack7(b'\0\1' + body) + b'\xf7')
+    return a and unpack7(a[6:-1])[3]
+
+
+def no_jobs():
+    q = u32(JOBS)
+    return q and u32(q + 44) == u32(q + 60)
+
+
+def shared():
+    """with multitone in the build, started from a slot: the row changes the one setting of all firmwares in the slots, a sector on the +Drive. Digiwerk's own stays.
+    How it is read at power-on: scripts/multitone_unit.py"""
+    if 'mt_shared' not in now_mp:
+        return print('no multitone in this build: there is no shared setting')
+    from mtkit import remote as RC
+    uc, kernel, begun = emu._m.uc, 0x47f00000, first_tick()
+    writes = lambda: [e for e in emu_card.log if e[0] == 'write' and e[1] == RC.SECTOR]
+    sector = lambda: RC.parse(emu_card.store.get(RC.SECTOR, bytes(512)))
+    on = lambda: ask(INFO)[1][36]
+    emu._m.ensure(kernel)
+    uc.mem_write(kernel, struct.pack('>4I', 0x4d544b54, 1, kernel + 0x100, 0) + bytes(0xf0) + struct.pack('>I', 1))      # Multitone's kernel has started this firmware
+    setting(0)
+    written.clear()
+    to_row()
+    check('never set: its own, off, and no sector written', on() == 0 and not writes())
+    finger(LEFT)
+    check('left while it shows off already: off for all, stored', sector() == (1, RC.OFF) and len(writes()) == 1, (sector(), writes()))
+    finger(LEFT)
+    check('left again: nothing more is written', len(writes()) == 1, writes())
+    finger(YES)
+    check('YES: on for all', on() == 1 and sector() == (1, RC.ON) and ask(SCREEN, b'\x02\0')[0] == OK, (on(), sector()))
+    png('menu-shared-on')
+    later_use = struct.pack('>I', 0x1234) + bytes(488) + b'next'
+    body = RC.make(RC.ON)[:12] + later_use
+    emu_card.store[RC.SECTOR] = body + struct.pack('>I', zlib.crc32(body))
+    finger(LEFT)
+    check('left: off for all, what else the sector holds is kept', on() == 0 and sector() == (1, RC.OFF) and emu_card.store[RC.SECTOR][12:508] == later_use, sector())
+    check('Digiwerk\'s own setting was never written', not written and rd(SETTING + 3, 1)[0] & 2 == 0, written)
+    finger(RIGHT)
+    setting(1)
+    kept = u32(START_MENU)
+    uc.mem_write(START_MENU, struct.pack('>I', 2))
+    uc.mem_write(begun, b'\0')
+    wait(0.5)
+    uc.mem_write(START_MENU, struct.pack('>I', kept))
+    check('a FACTORY RESET: never set again, and its own is off', sector() == (1, RC.NEVER) and on() == 0 and not rd(SETTING + 3, 1)[0] & 2, (sector(), on()))
+    newer = emu_card.store[RC.SECTOR] = RC.make(RC.OFF, version=2)
+    n = len(writes())
+    finger(RIGHT)
+    check('a sector of a later version is not written over: its own is on', on() == 1 and rd(SETTING + 3, 1)[0] & 2 and emu_card.store[RC.SECTOR] == newer and len(writes()) == n)
+    emu_card.store[RC.SECTOR] = RC.make(RC.ON)
+    uc.mem_write(kernel, bytes(16))                              # flashed as the OS
+    finger(LEFT)
+    check('not started from a slot: its own, the sector stays', on() == 0 and not rd(SETTING + 3, 1)[0] & 2 and sector() == (1, RC.ON) and len(writes()) == n)
+    for _ in range(4):
+        finger(NO)
+
+
+def restart():
+    """with multitone in the build: its RESTART (7D 03, command 10) is taken only while REMOTE CONTROL is on"""
+    if 'mt_tick' not in now_mp:
+        return print('no multitone in this build: there is no restart')
+    # with a job in the queue the kit answers 0, waits 5 seconds and drops the restart: without this no reset would prove nothing
+    setting(0)
+    check('the OS\'s queue of jobs is empty', until(no_jobs, 60), u32(JOBS))
+    check('RESTART while it is off: refused', please() == 1)
+    check('a request to take an erase back: taken, as everything else of Multitone\'s', please(b'\x0c' + bytes(12) + b'STOP') == 0)
+    wait(7)
+    check('nothing restarted in 7 s, the queue empty', not resets and no_jobs())
+    setting(1)
+    check('while it is on: taken, nobody has to have the keys', not armed() and please() == 0)
+    until(lambda: resets, 20)
+    check('and it restarts', bool(resets))
+
+
+def forms():
+    """RESTART in other shapes through the OS's USB parser while it is off. Many more, against the kit's receiver itself: scripts/restart_unit.py"""
+    if 'mt_tick' not in now_mp:
+        return print('no multitone in this build: there is no restart')
+    good = bytes.fromhex('f000203c7d03') + pack7(b'\0\1\x0a') + b'\xf7'
+    setting(0)
+    check('off, the queue empty', until(no_jobs, 60))
+    for what, parts in (('in two parts, half a second apart', (good[:8], good[8:])), ('byte by byte', [good[k:k + 1] for k in range(len(good))]),
+                        ('a MIDI clock inside', (good[:9] + b'\xf8' + good[9:],)), ('begun twice', (good[:5] + good,)), ('cut short, then whole', (good[:9], good)),
+                        ('without an end, then a note', (good[:-1], bytes((0x90, 60, 100)))), ('twice in one', (good + good,)),
+                        ('500 bytes behind it', (good[:-1] + bytes(500) + b'\xf7',)), ('700 bytes behind it', (good[:-1] + bytes(700) + b'\xf7',)),
+                        ('between two other questions', (HEAD + pack7(b'\0\7\x21') + b'\xf7' + good + HEAD + pack7(b'\0\x08\x21') + b'\xf7',))):
+        answers.clear()
+        for p in parts:
+            emu.post_midi(p)
+            wait(0.5 if len(parts) == 2 else 0.05)
+        wait(0.5)
+        said = [unpack7(a[6:-1])[3] for a in answers if a[:6] == good[:6]]
+        check(what + ': never taken', 0 not in said and not resets, said)
+    wait(7)
+    check('nothing restarted in 7 s more, the queue empty', not resets and no_jobs())
+    check('the plain one is still refused', please() == 1)
+
+
+def pending(slot, ends):
+    """a RESTART that was taken and has to wait, on a build started from a slot (guest-ok has not reported) or a flashed one (the OS has a job);
+    then REMOTE CONTROL is switched off, or not; then what it waited for is over"""
+    def case():
+        if 'mt_tick' not in now_mp:
+            return print('no multitone in this build: there is no restart')
+        setting(1)
+        check('on, the queue empty', until(no_jobs, 60))
+        at = int(now_mp['gok_waits'], 16) if slot else u32(JOBS) + 44
+        free = u32(at)
+        emu._m.uc.mem_write(at, struct.pack('>I', 1 if slot else free + 4))
+        check('RESTART: taken', please() == 0)
+        wait(1.0)
+        check('it waits', not resets)
+        if ends:
+            setting(0)
+            wait(0.3)
+        emu._m.uc.mem_write(at, struct.pack('>I', free))
+        until(lambda: resets, 7)
+        if ends:
+            check('switched off: the RESTART that waited does not come', not resets)
+            setting(1)
+            wait(1)
+            check('nor when it is on again', not resets)
+        else:
+            check('left on: it restarts', bool(resets))
+    case.__name__ = ('slot_' if slot else 'flash_') + ('off' if ends else 'kept')
+    case.__doc__ = 'a RESTART waits, %s, and REMOTE CONTROL is %s' % ('started from a slot' if slot else 'flashed', 'switched off' if ends else 'left on')
+    return case
+
+
+# the last two restart, and nothing runs after that: they come only by name, each in a run of its own
+WAITING = [pending(slot, ends) for ends in (True, False) for slot in (True, False)]
+
+CASES = [off, menu, factory, look, arm, press, by_keys, longest, turns, ends, lasts, clock_or_ticks, chords, garbage, wire, forms, shared, *WAITING, restart]
 until(lambda: emu.raw is not None and emu.stats['emu_s'] > 1.0, 20.0)
 if not u32(MIDI_OUT_ON):
     emu._m.uc.mem_write(MIDI_OUT_ON, struct.pack('>I', 1))
 for f in CASES:
-    if f.__name__ in sys.argv[3:] or len(sys.argv) < 4:
+    if f.__name__ in sys.argv[3:] or len(sys.argv) < 4 and f not in WAITING[-2:]:
         t = time.monotonic()
         print('---- %s: %s' % (f.__name__, f.__doc__), flush=True)
         f()

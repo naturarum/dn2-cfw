@@ -18,6 +18,7 @@ os.environ.setdefault('SM_UNIT_BUILD', 'MT1T')
 sys.dont_write_bytecode = True
 import shared_unit as SU  # noqa: E402
 import sme_rig as R  # noqa: E402
+from permit import Permit  # noqa: E402
 from mtkit import identity as I, mtdata as M  # noqa: E402
 from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_WRITE, m68k_const as K  # noqa: E402
 
@@ -359,6 +360,7 @@ def restart_while_held():
             uc.mem_map(a & ~0xfff, 0x1000)
     uc.hook_add(UC_HOOK_MEM_WRITE, lambda uc, *_: (reset.append(1), uc.emu_stop()), begin=0xec090000, end=0xec090000)
     uc.mem_write(DATA, bytes.fromhex('f000203c7d03' + '000001' + '0a' + 'f7'))
+    Permit(u.r.cf)                                                      # remote-dn2 may be in the build too: REMOTE CONTROL is on
     u.call('_router', DATA, 11, 2)
     u.w(0xfc07000c, 0x7fffffff)
     try:

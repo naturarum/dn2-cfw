@@ -13,9 +13,12 @@ import zlib
 
 os.environ.setdefault('SM_UNIT_BUILD', 'MT1T')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'vendor/elekloader/examples/multitone-dn2/multitone/conformance'))
 sys.dont_write_bytecode = True
 import shared_unit as SU  # noqa: E402
 import sme_rig as R  # noqa: E402
+from mtkit import remote as RC  # noqa: E402
+from permit import Permit  # noqa: E402
 from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_WRITE  # noqa: E402
 
 SU.R = R
@@ -99,6 +102,7 @@ class Unit:
         self.uc.mem_write(IMAGE, bank() + bytes(range(1, 252)) * 40)
         self.uc.mem_write(0x400015a0, b'\x4e\x75')  # the OS's lock of the +Drive
         self.cf.mp['_router'] = 0x4012194e
+        self.permit = Permit(self.cf)                           # with remote-dn2 in the build too: REMOTE CONTROL is on
         self.uc.hook_add(UC_HOOK_MEM_WRITE, lambda uc, *_: (self.reset.append(1), uc.emu_stop()), begin=0xec090000, end=0xec090000)
         r.wlog = []
 
@@ -359,7 +363,29 @@ def during_a_save():
     check('asked again: it restarts', bool(u.reset))
 
 
-for f in (answers, install, forget, lock, erase, flashed, restart, stopped, refused, during_a_save):
+def shared():
+    """REMOTE CONTROL is one setting for all firmwares in Multitone's slots: read at power-on, Digiwerk's own counts while it was never set.
+    What the row does is in remote_unit.py"""
+    if not Unit().permit.there:
+        return print('no remote-dn2 in this build')
+    broken = RC.make(RC.ON)[:-1] + b'\0'
+    for what, slot, sector, own, want in (
+            ('no such sector, its own off', True, None, 0, 0), ('no such sector, its own on', True, None, 1, 1), ('never set, its own on', True, RC.make(RC.NEVER), 1, 1),
+            ('on, its own off', True, RC.make(RC.ON), 0, 1), ('off, its own on', True, RC.make(RC.OFF), 1, 0), ('broken, its own off', True, broken, 0, 0),
+            ('of a later version, its own off', True, RC.make(RC.ON, version=2), 0, 0), ('on, but flashed as the OS, its own off', False, RC.make(RC.ON), 0, 0),
+            ('off, but flashed as the OS, its own on', False, RC.make(RC.OFF), 1, 1)):
+        u = Unit(slot=slot)
+        if sector:
+            u.card[RC.SECTOR] = sector
+        u.uc.mem_write(0x405ce940, b'DW\1' + bytes([own << 1]))
+        u.cf.mp['_remote'] = u.permit.real
+        u.r.wlog.clear()
+        u.cf.call('mt_h_boot')
+        got = u.cf.call('_remote')
+        check('the shared setting %s: REMOTE CONTROL is %s, 0 sectors written' % (what, 'on' if want else 'off'), got == want and not u.r.wlog, (got, u.r.wlog))
+
+
+for f in (shared, answers, install, forget, lock, erase, flashed, restart, stopped, refused, during_a_save):
     print('--', f.__name__)
     f()
 print('FAILED %d' % bad if bad else 'all pass')
