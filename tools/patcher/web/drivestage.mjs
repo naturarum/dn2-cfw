@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '..', '..', '..');
 const OUT = join(ROOT, 'out', 'patcher', 'web-ms02');
-const FILES = ['drive.html', 'drive.css', 'drive.js', 'drivelib.js', 'drivefake.js', 'packfiles.js', 'msmsfz.js', 'dom.js', 'drivelist.js', 'packedit.js', 'multiedit.js', 'style.css', 'library.html', 'library.css', 'library.js',
+const FILES = ['drive.html', 'drive.css', 'drive.js', 'drivelib.js', 'drivefast.js', 'drivefake.js', 'packfiles.js', 'msmsfz.js', 'dom.js', 'drivelist.js', 'packedit.js', 'multiedit.js', 'style.css', 'library.html', 'library.css', 'library.js',
                'look.js', 'lcd.js', 'art.js', 'smplib.js', 'smpimage.js', 'fakeunit.js'];
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, 'identity'), { recursive: true });

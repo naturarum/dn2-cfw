@@ -626,6 +626,7 @@ function pieceBody(frames, at) {
 //   signal   a Cancel: nothing stays on the +Drive
 //   resume   { number }: this very sample was being sent when the Digitone stopped answering; it goes on where it was
 //   onOpen   (number) => void: the number it will have, for resume
+//   fast     { send }: drivefast.js's, when the page has the fast USB channel open
 //   gate     f => f(): what surrounds the last step, which changes the library (the page keeps its reading apart from it)
 // -> the sample as the library holds it
 export async function putSample(port, p, folder, onProgress = () => {}, opt = {}) {
@@ -652,6 +653,8 @@ export async function putSample(port, p, folder, onProgress = () => {}, opt = {}
         }
         if (opt.onOpen)
             opt.onOpen(number);
+        if (opt.fast)
+            s = await opt.fast.send(port, p, s, onProgress, opt);       // what gets through over the fast channel (drivefast.js); the rest, or all, below
         const r = await sendPieces(port, p, s, onProgress, opt);
         if (r === 'done') {
             const e = await readBack(port, number);
