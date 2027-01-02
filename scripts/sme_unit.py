@@ -96,6 +96,20 @@ def codegen():
     data = [(mp[k], mp[k] + n) for k, n in (('bm_sin', 256), ('bm_mark', 1024), ('bm_font', 100)) if k in mp]          # the start-up animation's (linked with FB1)
     links = min((v for k, v in mp.items() if (k.startswith('ev_') or k == 'param_rows') and lo <= v < hi), default=hi)
 
+    # a switch's table right behind its jump, jmp (2,%pc,%dn.l): words, each the way from the table to a case. The cases lie behind it, so it ends
+    # where the nearest of them begins. Multitone's receiver has one; 1198 1420 in it is two such words, no move. Read as nop, so that the code
+    # behind it is taken apart from its first instruction on
+    plain = bytearray(code)
+    for p in range(0, len(code) - 6, 2):
+        if code[p:p + 2] == b'\x4e\xfb' and code[p + 2] & 0x8f == 0x08 and code[p + 3] == 2:
+            at = end = p + 4
+            near = 0x8000
+            while end - at < near and end + 2 <= len(code):
+                near = min(near, struct.unpack('>H', code[end:end + 2])[0])
+                end += 2
+            plain[at:end] = b'\x4e\x71' * ((end - at) // 2)
+    code = bytes(plain)
+
     def scan(code):
         with tempfile.NamedTemporaryFile(suffix='.bin') as tf:
             tf.write(code)

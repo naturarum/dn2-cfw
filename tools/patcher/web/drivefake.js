@@ -35,6 +35,7 @@ export class FakeDrive {
         this.held = !!opt.held;
         this.unread = opt.unread || 0;      // ms from now
         this.driveDead = false;             // no +Drive at power-on
+        this.locked = false;                // a list of others that it cannot read: nothing is written
         this.drive = 0;                     // its last result
         this.put = null;                    // { entry, number, outline, data, received, sum, pending, finish }
         this.sound = new Map();             // number -> bytes in the sound memory
@@ -237,8 +238,8 @@ export class FakeDrive {
         const part = j && j.step === STEP.LOADING ? Math.min(j.bytes, (this.now() - j.from) * this.loadSpeed) : 0;
         return buildState({ version: this.version,
             flags: (p ? FLAG.PUT : 0) | (p && (p.pending || p.finish) ? FLAG.WRITING : 0) | (j ? FLAG.BUSY : 0) | (this.held ? FLAG.HELD : 0)
-                | (this.drive || this.driveDead ? FLAG.DRIVE : 0) | (unread ? FLAG.UNREAD : 0),
-            step: j ? j.step : 0, drive: this.driveDead ? -1 : this.drive, revLib: this.revLib, revSlots: this.revSlots,
+                | (this.drive || this.driveDead || this.locked ? FLAG.DRIVE : 0) | (unread ? FLAG.UNREAD : 0),
+            step: j ? j.step : 0, drive: this.locked ? -20 : this.driveDead ? -1 : this.drive, revLib: this.revLib, revSlots: this.revSlots,
             freeBytes: this.totalBytes - this.usedBytes, totalBytes: this.totalBytes, samples: this.samples.size, folders: this.folders.size,
             received: p ? p.received : 0, done: this.done + part, total: this.total, soundUsed: this.soundOf(this.named()),
             soundTotal: SOUND_BYTES, projectSlot: this.project.slot, slotsUsed: this.list.slice(0, SLOTS).filter(Boolean).length, projectName: this.project.name, generation: this.generation });
@@ -279,6 +280,8 @@ export class FakeDrive {
             return st(ST.OK);
         if (this.driveDead || this.now() < this.readAt)
             return st(this.driveDead ? ST.DRIVE : ST.BUSY);
+        if (this.locked && cmd === CMD.PUT)
+            return st(ST.DRIVE);
         if (READS.has(cmd))
             return this.read(cmd, b);
         const p = this.put;

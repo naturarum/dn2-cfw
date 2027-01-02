@@ -15,6 +15,7 @@ import * as P from './packfiles.js';
 import { pickZone, keyName, noteInName, zonesOfNames } from './msmsfz.js';
 import { List, SlotMap } from './drivelist.js';
 import { Edit, editOfDraft, editOfZones, soundFrames } from './packedit.js';
+import { fastChannel } from './drivefast.js';
 import { Editor, drawShape, drawOutline, shapeOf } from './multiedit.js';
 
 const params = new URLSearchParams(location.search), DEMO = params.has('demo');
@@ -125,6 +126,7 @@ async function connect() {
                         corruptOnce: FAULTS.has('sum') }, others: FAULTS.has('others') ? 6e9 : 0 });
                 if (FAULTS.has('failed')) conn.unit.faults.failAtLoad.add(conn.unit.list[2].number);
                 conn.unit.driveDead = FAULTS.has('dead');
+                conn.unit.locked = FAULTS.has('locked');
                 window.demoUnit = conn.unit;
             }
             conn.name = 'the stand-in';
@@ -150,6 +152,7 @@ async function connect() {
 }
 
 const isDigitone = p => /digitone/i.test(p.name || '');
+const fast = fastChannel({ conn, link: midiLink, isDigitone, say: sayUnit, after: $('connect'), sending: () => uploads.length > 0 });       // drivefast.js
 
 async function choosePort(mine) {
     const outs = [...conn.midi.outputs.values()].filter(p => p.state !== 'disconnected'), ins = [...conn.midi.inputs.values()].filter(p => p.state !== 'disconnected');
@@ -176,6 +179,7 @@ async function choosePort(mine) {
 }
 
 function portsChanged() {
+    if (fast.moving()) return;              // it changes its USB mode and comes back
     const all = [...conn.midi.outputs.values(), ...conn.midi.inputs.values()], here = p => p && all.some(q => q.id === p.id && q.state === 'connected');
     if (conn.ready && (!here(conn.out) || !here(conn.inp))) {
         lose('The Digitone was disconnected. Connect it again to go on. Files that wait are kept.');
@@ -216,6 +220,7 @@ async function attach(link, mine) {
             render();
             wasBusy = true;                     // it may have loaded its samples while the library was read
         });
+        fast.attached(port);
         announce(`Connected. Project ${projectTitle()}, ${saying([...lib.samples.keys()]) || 'nothing'} on the +Drive.`);
         pump();
         editor.fetchAll();
@@ -225,6 +230,7 @@ async function attach(link, mine) {
 }
 
 function lose(text) {
+    fast.lost();
     if (conn.port) conn.port.close();
     conn.ready = false;
     conn.port = null;
@@ -394,7 +400,7 @@ function renderState() {
     wide('sound-bar', some(st.soundUsed / st.soundTotal, 0.01));
     const bad = lib.slots.filter(x => x.state === D.SLOT.BAD).length, none = lib.slots.filter(x => x.state === D.SLOT.NOROOM).length;
     let kind = 'ready', text = 'Connected', button = '';
-    if (st.unread) { kind = 'unread'; text = 'Reading its +Drive after switching on'; }
+    if (st.unread && st.drive !== D.LOCKED) { kind = 'unread'; text = 'Reading its +Drive after switching on'; }
     else if (st.held) { kind = 'held'; text = 'Its last starts did not finish loading, so SAMPLER is silent until you load the samples.'; button = 'Load the samples'; }
     else if (st.busy && st.step === D.STEP.LOADING) { kind = 'load'; text = st.total && st.done <= st.total ? `Loading ${D.sizeText(st.done)} of ${D.sizeText(st.total)}` : 'Loading samples'; }
     else if (st.busy && st.step === D.STEP.CHECKING) { kind = 'load'; text = 'Checking what it loaded'; }
@@ -402,7 +408,7 @@ function renderState() {
     else if (st.busy && st.step === D.STEP.SAVING) { kind = 'save'; text = 'Saving to the +Drive'; }
     else if (st.putOpen) { kind = 'receive'; text = 'Receiving'; }
     else if (st.busy) { kind = 'save'; text = 'Working'; }
-    else if (st.driveError) { kind = 'drive'; text = `The +Drive refused the last thing it was asked to write (${st.drive}). Switch the Digitone off and on.`; }
+    else if (st.driveError) { kind = 'drive'; text = D.driveSays(st, `the +Drive refused the last thing it was asked to write (${st.drive}). Switch the Digitone off and on.`).replace(/^t/, 'T'); }
     else if (bad || none) {
         kind = 'bad'; button = 'Load again';
         text = [bad && `${many(bad, 'slot')} damaged on the +Drive: send the file again.`, none && `${many(none, 'slot')} without room in the sound memory: remove others.`].filter(Boolean).join(' ');
@@ -1430,7 +1436,7 @@ async function deliver(job, port) {
     const twin = job.twin, folder = twin ? (lib.folders.has(twin.folder) ? twin.folder : 0) : await folderFor(job), p = { ...await soundOf(job), name: twin ? twin.name : job.name };
     if (signal.aborted) throw new D.LibError('Cancelled.', 'cancel');
     const e = await D.putSample(port, p, folder, x => { say(`Sending ${p.name}: ${D.sizeText(x.done)} of ${D.sizeText(x.total)}`, x.done / x.total); panelNow(); }, {
-        signal, resume: job.resume, onOpen: n => { job.resume = { number: n }; job.ended = false; },
+        signal, resume: job.resume, fast: job.resume ? undefined : await fast.ready(), onOpen: n => { job.resume = { number: n }; job.ended = false; },
         // its last step changes the library: in the lane, and the model follows at once
         gate: f => lane(async () => {
             job.ended = true;                                       // from here on it may be there, whatever is heard of it

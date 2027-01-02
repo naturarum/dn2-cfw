@@ -110,7 +110,9 @@ below. For each one: who made it, its licence, and what we use from it.
 
 - **By** w0ts: <https://github.com/w0ts/multitone>
 - **Licence:** AGPL-3.0-or-later; its firmware kit (`kit/`) also MIT, and that is how we use it.
-- **What we use:** the kit's report of a good start (`mtguest.c`), in our mod `guest-ok-dn2`, with its notice beside it.
+- **What we use:** the kit's report of a good start (`mtguest.c`), in our mod `guest-ok-dn2`, its fast USB channel
+  (`mtusb`), in `fast-usb-dn2`, and its code for records and wide machine types (`mtdata`), in `wide-types-dn2`, each with
+  its notice beside it.
   Facts: which memory Multitone keeps for itself, and what a slot asks of a firmware.
 
 ### digirta

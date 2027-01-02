@@ -27,6 +27,9 @@ Negative controls (no emulated boot; each must FAIL the named check):
                 jsr 0x401354d6 / jsr (d16,pc) to 0x401357ce / move.l #0x840200d8,d0 /
                 lea 0xfc05c034,a0 / move.l #0xb0b0dada,0x48000000 /
                 move.l #0x080200c7,d0 (a one-frame chip erase)  -> 7
+  n6g..n6i      the words bc_known.py knows, without what makes them harmless: the
+                table of Multitone's receiver alone / the USB descriptor of
+                fast-usb-dn2 alone / 0x04020002 at an even address   -> 7
   p1-btst       main OS with btst #6,d2; cmpi.b #0x20,d2 (look like EOQ frames
                 as raw words), no device runs                 -> incomplete, 7 passes
   m1-string     main OS with the unreachable "Unsupported downgrade" message
@@ -238,6 +241,7 @@ def build(only):
     if want('n5-panelword'):
         cases['n5-panelword'] = (n5[0], quick + ['--intended-main', n5[1]],
                                  {'verdict': 'refuse', 'fail': [6], 'pass': [1, 2, 3, 4, 5]})
+    import bc_known
     site = 0x40100100
     six = {
         'n6a-jsrabs': [(site, bytes.fromhex('4eb9401354d6'))],
@@ -246,6 +250,9 @@ def build(only):
         'n6d-dspi0': [(site, bytes.fromhex('41f9fc05c034'))],
         'n6e-magic': [(site, bytes.fromhex('23fcb0b0dada48000000'))],
         'n6f-ce': [(site, bytes.fromhex('203c080200c7'))],
+        'n6g-table': [(site, bc_known.FGSITES)],
+        'n6h-usb': [(site, bc_known.XF_OURS)],
+        'n6i-even': [(site, bytes.fromhex('04020002'))],
     }
     for name, edits in six.items():
         if want(name):
