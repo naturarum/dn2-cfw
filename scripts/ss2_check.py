@@ -6,6 +6,8 @@
           28 Dec 2026, out/SCR1/brand_model.py's b, here in Python), the screen filled with 1s before each call; black at the end;
   tick    ss_tick counts a view's frames from 0, asks for a redraw each time, switches the lights off once, at the last
           frame, and does nothing after it;
+  panel   the seven rounds with the panel's serial line as it is, 15,625 bytes a second through the OS's ring of 4 KB: the OS's writer
+          never has to wait, which would stop every task below the UI's, and there are at least 15 pictures a second;
   cost    instructions a frame, mean and worst;
   sites   the four patched places hold what mod.json says.
 
@@ -89,6 +91,33 @@ def main():
     check('tick', first == (3, [('base', VIEW), ('redraw', VIEW)] * 3)
           and end == (FRAMES, [('base', VIEW), ('redraw', VIEW), ('base', VIEW), ('lights', 0), ('redraw', VIEW), ('base', VIEW), ('base', VIEW)])
           and not seen, dict(first_count=first[0], end=[e[0] for e in end[1]], lights_off_at_opening=len(seen)))
+    # 10 bytes for each 8 x 8 pixels that change and one to show them (0x40131fd2, 0x40131f04), the ring's state where the writer reads it
+    def parts(f):
+        b = model(f)
+        return [[b[y + i][x:x + 8] for i in range(8)] for y in range(0, 64, 8) for x in range(0, 128, 8)]
+    cf.m.ensure(0xfc045474)
+    for a in (0x4058e5d8, 0x4058e5dc):
+        w(a, 0)
+    now, queue, waited, most, last, gap, drawn, old = 0.0, 0.0, 0.0, 0, 0, 0, 0, parts(LEN)
+    for f in range(LEN, 8 * LEN):
+        due = (f - LEN) / 30                                                # a tick that had to wait for the writer comes late
+        queue, now = max(0.0, queue - 15625 * max(0.0, due - now)), max(now, due)
+        uc.mem_write(0xfc045474, struct.pack('>H', int(queue)))             # what the DMA has left
+        uc.mem_write(0xfc04547c, struct.pack('>H', 0))
+        w(0x4058e5d0, 0)
+        w(VIEW + 0x7c, f - 1)
+        seen.clear()
+        cf.call('ss_tick', VIEW)
+        if ('redraw', VIEW) not in seen:
+            continue
+        new = parts(f)
+        n = 1 + 10 * sum(x != y for x, y in zip(new, old))
+        full = max(0.0, queue + n - 4096)
+        waited, now, queue, old = waited + full / 15625, now + full / 15625, queue + n - full, new
+        most, gap, last, drawn = max(most, queue), max(gap, f - (last or f)), f, drawn + 1
+    seen.clear()
+    check('panel', waited == 0 and gap <= 2, dict(seconds=round(7 * LEN / 30, 1), ui_waits_s=round(waited, 1), most_in_the_ring=round(most),
+          pictures_a_second=round(drawn / (7 * LEN / 30), 1), longest_gap_in_30ths=gap))
     at = lambda a, n: bytes(uc.mem_read(a, n)).hex()
     sites = {hex(a): at(a, n) for a, n in ((0x4002cd88, 4), (0x4002e43a, 6), (0x40205ca4, 4), (0x40205cc0, 4))}
     check('sites', sites == {'0x4002cd88': '307c0384', '0x4002e43a': '4eb9%08x' % cf.mp['ss_lights'],

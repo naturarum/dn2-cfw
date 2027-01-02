@@ -24,7 +24,7 @@ const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '..', '.
 const DIR = /^[a-z0-9]+$/.test(process.argv[2] || '') ? `web-${process.argv[2]}` : 'web', OUT = join(ROOT, 'out', 'patcher', DIR);
 const { build: id, version } = JSON.parse(readFileSync(join(HERE, 'release.json'), 'utf8'));
 const FILES = ['index.html', 'style.css', 'app.js', 'art.js', 'lcd.js', 'tour.js', 'dn2patch.js', 'unzip.js', 'osupdate.js',
-               'drive.css', 'drive.js', 'drivelib.js', 'drivefake.js', 'drivelist.js', 'dom.js', 'multiedit.js', 'packedit.js', 'packfiles.js', 'msmsfz.js',
+               'drive.css', 'drive.js', 'drivelib.js', 'drivefast.js', 'drivefake.js', 'drivelist.js', 'dom.js', 'multiedit.js', 'packedit.js', 'packfiles.js', 'msmsfz.js',
                'library.css', 'library.js', 'look.js', 'smplib.js', 'smpimage.js', 'fakeunit.js'];
 const PAGES = [['drive.html', 'library.html', [['href="library.html"', 'href="library-0.6.html"'], ['href="drive.html"', 'href="library.html"']]],
                ['library.html', 'library-0.6.html', [['href="drive.html"', 'href="library.html"']]]];        // [the file, its name on the site, its links]
