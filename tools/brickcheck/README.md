@@ -64,7 +64,7 @@ Nothing talks to hardware. The unit's code runs under Unicorn and stops before a
 | 4 | Checksum and seal | independently: the content checksum, and the HMAC-SHA256 trailer with the key derived from the stock bootstrap (checked first on stock's own seal). On the device's code: the bootstrap's verify-and-commit `0x80003c9c` must reach UPGRADING (`0x80003ce8`), and the main OS validator `0x400dbdb0` must return 1 |
 | 5 | The device depacker gives exactly the intended main OS at both stages | the bootstrap's boot path from `0x80000ee4` (section lookup, flash read to `0x40400000`, depack to `0x40000400`, jump into the main OS) and section 4's loader `0x8000357c` (stage `0x40200000`, in place), both run on the stock code with the candidate as flash. Output must equal the intended image and the run must enter the main OS. The bootstrap's depacker must read the stream to its own end (8 + the length word at its start), its end marker; the stored section may run on past it only by up to 3 zero bytes that make its length a multiple of 4, as elekloader's writer pads it (stock needs none). Both in-place margins are reported and must be at least 1 byte. The Python depack (dt2/elz) must agree |
 | 6 | Protected ranges unchanged in the unpacked main OS | the panel MCU blob from `0x402F7D40` to the end of the stock image, its version word `0x402f7d44`, the updater `FUN_400dbbd8`, and the four ranges in T1.6's profile (panel updater and helpers, panel firmware, NOR driver `0x40134A28-0x4013621C`, upgrade writer `FUN_40139104`) |
-| 7 | Static diff **tripwire** (not the gate): nothing new that can touch the flash | in bytes that differ from stock: no absolute or pc-relative reference into the NOR driver or to a flash writer (T1.4 clusters A to D), no DSPI PUSHR command word for the flash chip select (`0x8402_00XX`, `0x0802_00XX`, `0x8002_00XX` and the other CONT/EOQ/CTCNT forms) as a long-immediate operand, nor as a raw word in the forms that cannot be a ColdFire instruction (top byte `0x80/0x84/0x88/0x8C/0x04`, non-zero command byte), no word in the DSPI0 register block `0xFC05C000-0xFC05C0FF`, no `0xB0B0DADA`, no computed `movea.l #base; adda.l #disp; jsr (An)` into the driver. A reference built another way is **not** seen: the gate is check 6 (driver + writer byte-identical) and check 12 |
+| 7 | Static diff **tripwire** (not the gate): nothing new that can touch the flash | in bytes that differ from stock: no absolute or pc-relative reference into the NOR driver or to a flash writer (T1.4 clusters A to D), no DSPI PUSHR command word for the flash chip select (`0x8402_00XX`, `0x0802_00XX`, `0x8002_00XX` and the other CONT/EOQ/CTCNT forms) as a long-immediate operand, nor as a raw word in the forms that cannot be a ColdFire instruction (top byte `0x80/0x84/0x88/0x8C/0x04`, non-zero command byte), no word in the DSPI0 register block `0xFC05C000-0xFC05C0FF`, no `0xB0B0DADA`, no computed `movea.l #base; adda.l #disp; jsr (An)` into the driver. A reference built another way is **not** seen: the gate is check 6 (driver + writer byte-identical) and check 12. Two words are known to be harmless at one exact place each (`bc_known.py`, below); the verdict names each one it lets pass |
 | 8 | Emulated cold boot reaches the main screen | digikit: `emu.extract`, a cold boot to 400M instructions, then `tools/emucheck.py --device dn2` for 600M more (T1.1's flow). emucheck must PASS and the main screen must latch. The screen is saved as `emu/main-screen.png`. A watch on every NOR write/erase/protect entry and on DSPI0 PUSHR must see no write, erase or protect command in either phase |
 | 9 | The STARTUP menu is still reachable | T1.5's harness on the candidate's container: FUNC held must stop in the menu key loop with the same screen as stock; no key must boot normally to the loader (the self-upgrade does not force the menu); a silent panel must take the section-4 path as stock does; OS UPGRADE must reach READY TO RECEIVE with no flash read; no run may reach the bootstrap's flash erase or program |
 | 10 | Diff report | every changed byte range of the unpacked main OS, with address, length and the functions it touches (`out/decomp/main_os/functions.tsv`), plus which sections differ |
@@ -85,6 +85,28 @@ Nothing talks to hardware. The unit's code runs under Unicorn and stops before a
   code paths that only run on real hardware are not exercised.
 - Check 9 runs the stock bootstrap. Because check 2 keeps section 2 and its entry stock, the
   candidate only changes what the bootstrap reads from flash.
+
+## The two known words of check 7
+
+Check 7 looks at bytes, so data can hold a word it refuses. `bc_known.py` lists two such words. There is no rule for data in general and no switch. One passes only if
+all of this holds; anything else is refused as before, and the report says which point failed:
+
+- the data around the word is byte for byte the known one, and it is in the file once
+- elekloader's loader is the known one, so it is clear where the data lies when the unit runs
+- its address occurs only in the one function that reads it, at the known places, and no pc-relative instruction points at it. What the stock OS has there itself does not count
+- that function, and what it calls while it holds the address, are the code that was read by a person (SHA-256, without the addresses a new link moves)
+
+| Word | Where | What reads it |
+|---|---|---|
+| `0x401353AE` | first entry of `mt_fg_sites`, in the receiver of Multitone's kit (w0ts/multitone cb613ab) | `mt_rx`: it turns the address into an offset in an offered firmware and compares bytes there. It is not called |
+| `0x04020002` | four bytes at an odd address in the USB descriptor of `fast-usb-dn2` | `xf_ready`: it copies the descriptor byte by byte |
+
+Another compiler, other flags or a newer kit give other code: the build is refused until somebody has read it again and entered its sums. An address computed from
+pieces is not seen, as everywhere in check 7.
+
+```sh
+venv/bin/python tools/brickcheck/known_test.py out/MT01/MT01.main.bin     # unpacked main OS images of builds with one of the two
+```
 
 ## Self-test
 
@@ -107,6 +129,7 @@ It builds its test files under `out/brickcheck/selftest/` and checks:
 | n4-stream | one main OS stream bit flipped, resealed | refuse: check 5 |
 | n5-panelword | panel firmware version word changed, `--intended-main` | refuse: check 6 (5 passes) |
 | n6a..n6f | one new instruction: `jsr` abs to page program, `jsr (d16,pc)` to block erase, a PUSHR word, a DSPI0 address, a `0xB0B0DADA` store, a one-frame chip erase `move.l #0x080200c7,d0` | refuse: check 7 |
+| n6g..n6i | the words of `bc_known.py` without what makes them harmless: the table alone, the USB descriptor alone, `0x04020002` at an even address | refuse: check 7 |
 | p1-btst | `btst #6,d2; cmpi.b #0x20,d2` added (they look like PUSHR words as raw bytes), no device runs | incomplete: check 7 passes |
 | m1-string | the unreachable "Unsupported downgrade" message changed to "Unsupported DOWNGRADE", full run | accept |
 | n7-big | 300,000 random bytes appended to the main OS | refuse: check 3 |

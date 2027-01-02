@@ -286,9 +286,20 @@ STAB['DW70'] = ('MS5A', DW7_MODS, [('MN2', 'morph-names'), 'PT1', 'DW2', 'BM4', 
 STAB['DW71'] = ('MS5A', DW7_MODS, [('HF1', ('lfo-dejavu', 'boot-mark')), ('MN2', 'morph-names'), 'PT1', 'DW2', 'SF2', 'DT3', 'SS2', ('SMJ', SM_MODS)])
 # DW72 (12-30, notes/FB01-foundation-build.md): 0.7.2. 0.7.1 linked below 0x47800000 and with 1.12 in the container's version field, as Multitone asks of a
 # firmware in one of its slots; the build's name and release come from build-name, which is written here for each such build; guest-ok reports a good start
-LOW = {'DW72': '0.7.2'}      # builds linked in the low window -> what the start-up animation says before the name
+LOW = {'DW72': '0.7.2', 'FU01': '0.7.2', 'MT01': '0.7.2', 'RM01': '0.7.2'}      # builds linked in the low window -> what the start-up animation says before the name
 STAB['DW72'] = ('MS5A', DW7_MODS + ['guest-ok', 'build-name'],
                 [('FB1', ('param-grow', 'boot-mark', 'guest-ok', 'build-name') + SM_MODS), ('HF1', 'lfo-dejavu'), ('MN2', 'morph-names'), 'PT1', 'DW2', 'SF2', 'DT3', 'SS2'])
+# FU01: DW72 with fast-usb (samples as raw USB blocks when the browser has WebUSB; elekloader's examples/fast-usb-dn2/README.md) and the sample-store that
+# takes them, by scripts/fu_build.py. A test build, not played yet. The next build has it by taking this line's list
+STAB['FU01'] = ('MS5A', DW7_MODS + ['guest-ok', 'build-name', 'fast-usb'],
+                [('FU1', ('param-grow', 'boot-mark', 'guest-ok', 'build-name', 'fast-usb') + SM_MODS), ('HF1', 'lfo-dejavu'), ('MN2', 'morph-names'), 'PT1', 'DW2', 'SF2', 'DT3', 'SS2'])
+# MT01: DW72 with multitone, for a slot of Multitone (elekloader's examples/multitone-dn2/README.md), by scripts/mt_build.py. A test build, not played yet.
+# It runs flashed too. The next build has it by taking this line's list
+STAB['MT01'] = ('MS5A', DW7_MODS + ['guest-ok', 'build-name', 'multitone'],
+                [('MT1', ('param-grow', 'boot-mark', 'guest-ok', 'build-name', 'multitone') + SM_MODS), ('HF1', 'lfo-dejavu'), ('MN2', 'morph-names'), 'PT1', 'DW2', 'SF2', 'DT3', 'SS2'])
+# RM01: DW72 with remote, the screen and the keys over USB (elekloader's examples/remote-dn2/README.md), by scripts/rm_build.py. A test build, not played yet
+STAB['RM01'] = ('MS5A', DW7_MODS + ['guest-ok', 'build-name', 'remote'],
+                [('RM1', ('param-grow', 'boot-mark', 'guest-ok', 'build-name', 'remote') + SM_MODS), ('HF1', 'lfo-dejavu'), ('MN2', 'morph-names'), 'PT1', 'DW2', 'SF2', 'DT3', 'SS2'])
 # DSPs that stopped on the unit: never packed again
 DEAD = {'RC9A': 'no sound and no frames on the unit, twice (DW09 12-27, RV02 12-28; notes/MR04 section 9)',
         'RC9B': 'stops in the reverb\'s first loop on the unit (RV03 12-28; notes/MR04 section 10)',
@@ -330,6 +341,9 @@ WHERE.append(os.path.join(OUT, 'HF1', 'mods'))      # lfo-dejavu 0.4 and boot-ma
 WHERE.append(os.path.join(OUT, 'SMJ', 'mods'))      # sample-store 1.4 (the shared library), sample-machine 1.4 (a sample lock's first move)
 WHERE.append(os.path.join(OUT, 'SMJT', 'mods'))     # the same with SMP_TEST
 WHERE.append(os.path.join(OUT, 'FB1', 'mods'))      # 0.7.2's mods (scripts/fb_build.py)
+WHERE.append(os.path.join(OUT, 'FU1', 'mods'))      # the same with fast-usb 0.1 and the sample-store for it (scripts/fu_build.py)
+WHERE.append(os.path.join(OUT, 'MT1', 'mods'))      # the same with multitone 0.2 (scripts/mt_build.py)
+WHERE.append(os.path.join(OUT, 'RM1', 'mods'))      # the same with remote 0.1 (scripts/rm_build.py)
 log = T.log
 
 
